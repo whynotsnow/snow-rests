@@ -52,9 +52,9 @@ corepack pnpm install
 corepack pnpm dev
 ```
 
-`dev` 脚本会依次准备 Content 和字体子集，再启动 `astro dev --host`。字体准备使用输入 Hash 缓存；源字体、配置和字符集没有变化时不会重复压缩。
+`dev` 脚本会依次运行 `content:prepare`、`dev-content:prepare`、`font:prepare`，然后以 development 内容模式启动 `astro dev --host`。字体准备使用输入 Hash 缓存；源字体、配置和字符集没有变化时不会重复压缩。
 
-`predev` 会先运行环境校验；`dev` 会在启动前运行内容同步脚本。如果未配置内容分离，同步脚本会直接退出并继续使用本地内容。必须保持 `content:prepare → font:prepare → astro dev` 的顺序，否则外部 Content 中的新字符不会进入字体子集。
+`predev` 会先运行环境校验；`dev` 会在启动前准备外部内容和 production 加测试文章的开发 overlay。如果未配置内容分离，同步脚本会继续使用本地内容。保持 `content:prepare → dev-content:prepare → font:prepare → astro dev` 的顺序，确保 overlay 内容可用且新字符进入字体子集。
 
 字体相关命令：
 

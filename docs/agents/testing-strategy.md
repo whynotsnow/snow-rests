@@ -97,9 +97,9 @@ Development overlay is a conflict discovery mechanism, not a conflict repair mec
 | `pnpm test:e2e:shell` | Navigation and responsive Shell contracts |
 | `pnpm test:e2e:full` | All Playwright regression specs |
 | `pnpm build:astro` | Content/font preparation plus the Astro build stage, without Pagefind |
-| `pnpm verify:full` | Static checks, fast tests, full E2E, and complete production build |
+| `pnpm verify:full` | Local script for static checks, fast tests, full E2E, and complete production build |
 
-Pre-commit uses staged-file categories for local static gates and never runs browser tests. Local `test:plan` and `test:affected` favor fast, determined checks and report full-regression recommendations as risks instead of executing `verify:full`. Pull request and ordinary `main` push CI consume the CI-mode impact plan. Weekly scheduled runs, manual full runs, releases, and risk-based escalation keep L6 as the mapping safety net. `pnpm test:impact:check` guards `src/components/modules/**` and `tests/e2e/**` so newly added paths cannot silently fall through to full validation in CI.
+Pre-commit uses staged-file categories for local static gates and never runs browser tests. Local `test:plan` and `test:affected` favor fast, determined checks and report full-regression recommendations as risks instead of executing `verify:full`. `verify:full` is a local package script, not the CI `full` group. CI additionally runs Agent Workspace validation and Markdown lint, and invokes declaration checks through its quality job. Pull request and ordinary `main` push CI consume the CI-mode impact plan. Weekly scheduled runs, manual full runs, releases, and risk-based escalation keep L6 as the mapping safety net. `pnpm test:impact:check` guards `src/components/modules/**` and `tests/e2e/**` so newly added paths cannot silently fall through to full validation in CI.
 
 ## Handoff Evidence
 

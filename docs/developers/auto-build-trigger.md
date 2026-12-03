@@ -2,6 +2,8 @@
 
 外部内容仓库的新提交不会自动改变部署。触发事件必须携带要发布的完整 commit SHA，代码仓库不能在构建时重新解析 branch 或远端 HEAD。
 
+本文后续 workflow 片段是接入示例。当前 `.github/workflows/CI.yml` 尚未监听 `repository_dispatch`，内容仓库自动触发尚未启用。手动 dispatch 也必须由调用方提供并校验完整内容 SHA；不要直接复制示例作为现行生产发布流程。
+
 ## Repository Dispatch
 
 内容仓库可以在提交后向代码仓库发送 `repository_dispatch`。事件负载至少包含当前 SHA：
@@ -46,10 +48,11 @@ jobs:
           node-version: lts/*
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build
 ```
 
-当前项目 CI 明确设置 `ENABLE_CONTENT_SYNC=false`。正式启用 dispatch 前，需要把目标 build job 改为上述 external 配置；不要同时保留 workflow 级别的 `false` 覆盖。
+当前 `snow build CI` 明确设置 `ENABLE_CONTENT_SYNC=false`。正式接入前，需要在受控 Candidate 构建路径解析并固定 SHA，同时保留完整校验、产物登记和 Admin 审批；不要新增绕过现有发布流程的独立生产部署 job。
 
 如果该 dispatch 目标是生产部署，workflow 还必须保留完整 CI 与部署审批步骤：
 

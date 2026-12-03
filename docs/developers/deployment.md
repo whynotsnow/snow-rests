@@ -2,6 +2,8 @@
 
 项目输出 Astro 静态站点。常规生产部署必须由 `snow-base` Admin 选择 `blog/site` candidate 并 dispatch GitHub Actions `snow build CI` 的 `selected-artifact` 路径，在完整 CI 校验、Vercel prebuilt 产物 digest 校验和 artifact-bound approval 后发布。不要从本机、Vercel Dashboard 或平台 Git 自动部署入口直接发布生产。
 
+仓库另有两个手动 workflow：`backfill-vercel-artifacts.yml` 只为符合条件的历史部署补档，`validate-backfill-fixture.yml` 只验证 fixture 的 artifact 往返。二者都不替代 `snow build CI` 的常规生产发布流程。内容自动触发目前未接入，详见[内容更新触发构建](./auto-build-trigger.md)。
+
 本地和 CI 使用相同构建命令验证静态产物：
 
 ```bash
