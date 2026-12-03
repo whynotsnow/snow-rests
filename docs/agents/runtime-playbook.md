@@ -275,7 +275,6 @@ Use:
 - Keep global frame protection compatible with same-origin feature frames: `X-Frame-Options: SAMEORIGIN`.
 - Add or keep `Content-Security-Policy: frame-ancestors 'self'` when only embedding ancestors need to be constrained.
 - Do not remove frame protection entirely just to fix the internal iframe.
-- For the Live2D companion, verify `/live2d-companion/live2d-host.html` response headers and the `#l2d-iframe` load path together.
 
 ### vercel-git-autodeploy-approval-bypass
 

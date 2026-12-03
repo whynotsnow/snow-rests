@@ -102,7 +102,6 @@ function isVendorStaticAsset(file) {
 		"public/assets/js/twikoo.nocss.js",
 		"public/assets/js/mermaid-11.17.2.min.js",
 		"public/assets/css/twikoo.css",
-		"public/live2d-companion/l2d-widget.min.js",
 	].includes(file);
 }
 

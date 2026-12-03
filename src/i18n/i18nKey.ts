@@ -19,8 +19,6 @@ enum I18nKey {
 	tocEmpty = "tocEmpty",
 	floatingTools = "floatingTools",
 	displaySettings = "displaySettings",
-	companionShow = "companionShow",
-	companionHide = "companionHide",
 
 	// 网站通知
 	siteNotice = "siteNotice",

@@ -180,7 +180,6 @@
 				"src/components/modules/floating-tools/BackToTop.astro",
 				"src/components/modules/floating-tools/settings/**",
 				"src/components/ui/local-icons.ts",
-				"src/config/live2d-companion.ts",
 				"src/config/music.ts"
 			],
 			"groups": [
@@ -192,10 +191,6 @@
 				"design",
 				"floating-tools"
 			]
-		},
-		{
-			"patterns": ["public/live2d-companion/**"],
-			"groups": ["astro", "floating-tools"]
 		},
 		{
 			"patterns": ["public/assets/js/mermaid-*.min.js"],

@@ -187,8 +187,7 @@
 			"id": "same-origin-iframe-frame-policy",
 			"cluster": "deployment-security",
 			"symptoms": [
-				"same-site iframe fails in production with X-Frame-Options deny",
-				"Live2D companion iframe stays unloaded even though the static host file exists"
+				"same-site iframe fails in production with X-Frame-Options deny"
 			],
 			"playbook": "docs/agents/runtime-playbook.md#same-origin-iframe-frame-policy"
 		},

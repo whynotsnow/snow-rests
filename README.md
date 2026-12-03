@@ -21,7 +21,7 @@
 - 面向分类、标签、归档、推荐和文章详情的 service layer View Model。
 - 更明确的页面 Shell、Banner、右栏支持区和移动端布局策略。
 - 独立的 Design System、Semantic token 和页面级 visual contract。
-- Activity Center、Floating Tools、Music Player、Live2D Companion 等 browser runtime modules。
+- Activity Center、Floating Tools、Music Player 等 browser runtime modules。
 - 内容分离、字体子集、Pagefind、Feed、OG 图片和部署自动化。
 - Agent Workspace Spec 与 adjacent sidecar planning，用于长期 AI-assisted maintenance。
 
@@ -61,7 +61,7 @@ Mizuki 仅作为历史来源和适用许可证/版权追溯对象保留。项目
 
 - **内容架构不同**：从页面直接读取内容，变成 `src/services/core`、Content Store、Route Index、Taxonomy 和详情渲染队列组成的内容工程管线。
 - **页面架构不同**：从传统主题页面和 Widget 组织，变成薄路由、页面服务、View Model 和展示组件分层。
-- **运行时架构不同**：Activity Center、Floating Tools、Music Player、Live2D Companion、Shell Panels 等已经形成独立 runtime modules。
+- **运行时架构不同**：Activity Center、Floating Tools、Music Player、Shell Panels 等已经形成独立 runtime modules。
 - **视觉架构不同**：已经形成独立的 Design System，包括 tokens、themes、patterns 和 compatibility layer。
 - **部署体系不同**：已经接入 Snow Base Admin、Candidate、selected-artifact、artifact digest、approval 和 run-bound smoke，不再是普通博客主题的部署模式。
 - **内容和规划治理不同**：外部内容仓库、Agent Workspace Spec、impact-based testing、sidecar planning 都属于本项目自己的工程系统。
@@ -78,7 +78,7 @@ Mizuki 仅作为历史来源和适用许可证/版权追溯对象保留。项目
 | 页面 Shell 重构 | 从 Sidebar/Widget placement 模式，转向 Banner、Navbar、Main Shell、support slot 和 Container Query 驱动的布局策略。 |
 | Design System 重构 | 从分散样式变量和页面局部样式，转向 `src/design` 管理 token、Theme、Foundation、Pattern 和 Legacy compatibility。 |
 | 文章详情重构 | 从路由页承载复杂展示，转向 `PostDetailPage`、Post support、共享 TOC 契约、Markdown 统一样式入口和详情 service。 |
-| 浏览器运行时重构 | 从散落脚本和通用工具，转向 Activity Center、Floating Tools、Music Player、Live2D Companion、Shell Panels 等模块独立拥有状态。 |
+| 浏览器运行时重构 | 从散落脚本和通用工具，转向 Activity Center、Floating Tools、Music Player、Shell Panels 等模块独立拥有状态。 |
 | 配置体系重构 | 从单一 `src/config.ts` 堆叠配置，转向 `src/config/` 分模块维护，并保留 `src/config.ts` 作为兼容导出入口。 |
 | 构建与内容分离 | 从本地内容直接构建，扩展到外部内容仓库固定 commit、开发 overlay、字体子集、Pagefind、Feed 和 OG 图片生成。 |
 | 工程规范严格化 | 从经验式维护，转向 impact-based testing、pre-commit gate、Design check、Markdown lint、Agent Workspace validation 和 sidecar execution gate。 |
@@ -202,8 +202,8 @@ pnpm dev:prod-content
 
 - Navbar、Banner、Main Shell 和页面切换动画由 Shell runtime 统一协调。
 - Activity Center 展示站点通知和文章阅读状态。
-- Floating Tools 统一承载 Theme、Music、Settings、Floating TOC、Back to Top 和 Live2D Companion 入口。
-- Music Player、Live2D Companion、Twikoo 评论和通知状态均由所属模块维护浏览器状态。
+- Floating Tools 统一承载 Theme、Music、Settings、Floating TOC、Back to Top。
+- Music Player、Twikoo 评论和通知状态均由所属模块维护浏览器状态。
 
 ### 开发与维护
 

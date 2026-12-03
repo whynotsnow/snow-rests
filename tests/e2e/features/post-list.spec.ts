@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { E2E_CATEGORY } from "../../support/content-fixtures";
 import { gotoPage } from "../../support/navigation";
-import { useStoredPreference } from "../../support/preferences";
 
 test("fixed Grid view follows the post Feed container width", async ({
 	page,
@@ -604,7 +603,6 @@ test("legacy post list storage does not imply desktop page layout preference", a
 test("post list keeps Astro snapshots and switches to Svelte for tag pagination", async ({
 	page,
 }) => {
-	await useStoredPreference(page, "live2d-companion-mounted", "0");
 	await page.setViewportSize({ width: 1440, height: 900 });
 
 	const expectSharedCardStructure = async (renderer: "astro" | "svelte") => {
@@ -719,7 +717,6 @@ test("category filter keeps one visual and responsive contract in tag mode", asy
 test("category tag index prefetches when idle and is reused for tag navigation", async ({
 	page,
 }) => {
-	await useStoredPreference(page, "live2d-companion-mounted", "0");
 	let indexRequests = 0;
 	page.on("request", (request) => {
 		if (new URL(request.url()).pathname === E2E_CATEGORY.tagApiPath) {

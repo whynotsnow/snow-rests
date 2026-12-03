@@ -23,7 +23,6 @@
 | [配置说明](./developers/configuration.md) | 站点配置、环境变量、特色页面和 URL 工具。 |
 | [维护指南](./developers/maintenance.md) | 定期检查、依赖更新、生成文件和高风险区域。 |
 | [项目来源与维护边界](./developers/project-lineage.md) | Mizuki 历史来源、许可证边界和独立维护原则。 |
-| [Live2D Companion 维护指南](./developers/live2d-companion-maintenance.md) | 看板娘组件架构、配置、iframe、拖拽、模型和验证规则。 |
 | [Twikoo 评论组件维护方案](./developers/twikoo-maintenance.md) | Twikoo vendored CSS、主题变量桥接、升级和验证流程。 |
 | [内容分离](./developers/content-separation.md) | 外部内容仓库配置、私有仓库和故障排查。 |
 | [内容仓库结构](./developers/content-repository.md) | 分离内容仓库的推荐目录和写作规范。 |
@@ -88,7 +87,6 @@ docs/
 │   ├── content-guide.md
 │   ├── configuration.md
 │   ├── maintenance.md
-│   ├── live2d-companion-maintenance.md
 │   ├── content-separation.md
 │   ├── content-repository.md
 │   ├── migration-guide.md

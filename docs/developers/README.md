@@ -13,7 +13,6 @@
 | [Codex 提示音](./codex-sound-cues.md) | 本机 Codex 提示音预览、配置和事件说明。 |
 | [维护指南](./maintenance.md) | 定期检查、依赖更新、生成文件和高风险区域。 |
 | [项目来源与维护边界](./project-lineage.md) | Mizuki 历史来源、许可证边界和独立维护原则。 |
-| [Live2D Companion 维护指南](./live2d-companion-maintenance.md) | 看板娘组件架构、配置、iframe、拖拽、模型和验证规则。 |
 | [Twikoo 评论组件维护方案](./twikoo-maintenance.md) | Twikoo vendored CSS、主题变量桥接、升级和验证流程。 |
 
 ## 内容与配置

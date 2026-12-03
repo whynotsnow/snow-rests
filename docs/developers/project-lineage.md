@@ -27,7 +27,7 @@
 
 - **内容架构不同**：从页面直接读取内容，变成 `src/services/core`、Content Store、Route Index、Taxonomy 和详情渲染队列组成的内容工程管线。
 - **页面架构不同**：从传统主题页面和 Widget 组织，变成薄路由、页面服务、View Model 和展示组件分层。
-- **运行时架构不同**：Activity Center、Floating Tools、Music Player、Live2D Companion、Shell Panels 等已经形成独立 runtime modules。
+- **运行时架构不同**：Activity Center、Floating Tools、Music Player、Shell Panels 等已经形成独立 runtime modules。
 - **视觉架构不同**：已经形成独立的 Design System，包括 tokens、themes、patterns 和 compatibility layer。
 - **部署体系不同**：已经接入 Snow Base Admin、Candidate、selected-artifact、artifact digest、approval 和 run-bound smoke，不再是普通博客主题的部署模式。
 - **内容和规划治理不同**：外部内容仓库、Agent Workspace Spec、impact-based testing、sidecar planning 都属于本项目自己的工程系统。

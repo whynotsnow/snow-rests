@@ -107,13 +107,7 @@ export default [
 	 * Ignore generated files
 	 */
 	{
-		ignores: [
-			"dist/**",
-			"node_modules/**",
-			".astro/**",
-			".vercel/**",
-			"public/live2d-companion/l2d-widget.min.js",
-		],
+		ignores: ["dist/**", "node_modules/**", ".astro/**", ".vercel/**"],
 	},
 
 	/**

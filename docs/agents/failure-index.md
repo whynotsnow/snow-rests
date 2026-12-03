@@ -82,7 +82,7 @@ This index clusters known failure patterns so agents can recognize them quickly 
 
 ### same-origin-iframe-frame-policy
 
-- Symptom: a same-origin iframe, such as the Live2D companion host, fails in production with `X-Frame-Options` set to `deny`.
+- Symptom: a same-origin iframe, such as a feature host, fails in production with `X-Frame-Options` set to `deny`.
 - Playbook: [same-origin-iframe-frame-policy](./runtime-playbook.md#same-origin-iframe-frame-policy)
 
 ### vercel-git-autodeploy-approval-bypass
