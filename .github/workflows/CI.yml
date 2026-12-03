@@ -235,7 +235,6 @@ jobs:
             contains(needs.plan.outputs.groups, '"post-list"') ||
             contains(needs.plan.outputs.groups, '"post-detail"') ||
             contains(needs.plan.outputs.groups, '"post-support-toc"') ||
-            contains(needs.plan.outputs.groups, '"site-notice"') ||
             contains(needs.plan.outputs.groups, '"activity-center"') ||
             contains(needs.plan.outputs.groups, '"floating-tools"') ||
             contains(needs.plan.outputs.groups, '"floating-toc"') ||
@@ -277,9 +276,6 @@ jobs:
             - name: Run Post Support TOC test
               if: ${{ !contains(needs.plan.outputs.groups, '"full"') && contains(needs.plan.outputs.groups, '"post-support-toc"') }}
               run: pnpm exec playwright test tests/e2e/features/post-detail.spec.ts -g "post support TOC owns internal overflow without sidebar scrollbar"
-            - name: Run Site Notice suite
-              if: ${{ !contains(needs.plan.outputs.groups, '"full"') && contains(needs.plan.outputs.groups, '"site-notice"') }}
-              run: pnpm exec playwright test tests/e2e/features/site-notice.spec.ts
             - name: Run Activity Center suite
               if: ${{ !contains(needs.plan.outputs.groups, '"full"') && contains(needs.plan.outputs.groups, '"activity-center"') }}
               run: pnpm exec playwright test tests/e2e/features/activity-center.spec.ts

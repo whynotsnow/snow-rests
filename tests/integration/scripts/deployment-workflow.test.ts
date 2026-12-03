@@ -166,6 +166,8 @@ describe("CI impact group coverage", () => {
 		expect(fastTests).toContain(`'"full"'`);
 		for (const group of browserGroups)
 			expect(browserTests).toContain(`'"${group}"'`);
+		expect(workflow).not.toContain("site-notice.spec.ts");
+		expect(impactMap.groups).not.toHaveProperty("site-notice");
 		expect(browserTests).toContain(`'"full"'`);
 		expect(build).toContain('"astro-build"');
 		expect(build).toContain('"full"');

@@ -369,21 +369,6 @@
 		},
 		{
 			"patterns": [
-				"src/services/site-notice.ts",
-				"src/content/notifications/**",
-				"src/components/modules/activity-center/**"
-			],
-			"groups": [
-				"lint",
-				"type",
-				"declaration-type",
-				"astro",
-				"integration",
-				"activity-center"
-			]
-		},
-		{
-			"patterns": [
 				"src/config/category-slugs.ts",
 				"src/data/category-assets.ts",
 				"src/pages/category/**",
@@ -520,10 +505,6 @@
 		{
 			"patterns": ["tests/e2e/features/post-detail.spec.ts"],
 			"groups": ["test-type", "post-detail", "post-support-toc"]
-		},
-		{
-			"patterns": ["tests/e2e/features/site-notice.spec.ts"],
-			"groups": ["test-type", "activity-center"]
 		},
 		{
 			"patterns": ["tests/e2e/features/activity-center.spec.ts"],
