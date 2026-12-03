@@ -123,6 +123,7 @@ CI 失败、取消、超时或无法确认成功时，生产部署 job 不得进
 
 GitHub repository 的 `production` environment 需要配置以下 secrets/variables：
 
+- `ADMIN_RECEIPT_PUBLIC_KEYS`（variable）：Admin 签名 Receipt 的 Ed25519 公钥 JSON 映射。selected-artifact 消费审批时，workflow 将它交给固定版本的审批 Action 验证消费 Receipt；只配置公开 key，不放入 signing private key。
 - `DEPLOY_APPROVAL_TOKEN`（secret）：现有 legacy/break-glass deployment service token。普通 Candidate、selected-artifact、artifact promotion、smoke evidence 和 backfill 路径已改用下列独立 OAuth Client；selected-artifact 不再读取或校验该 token。该 token 在 rollback window 内保留，不在本次迁移中删除或撤销。只有手动选择 `mode=legacy-break-glass` 的 job 才能通过显式 `DEPLOY_APPROVAL_WORKFLOW_MODE=legacy-break-glass` 使用它；该 job 仍要求非空 `break_glass_reason`、`production` Environment gate 和 owner approval，直到 rollback 验证、迁移后 smoke 与 owner 确认完成。
 - `SNOW_BASE_DEPLOYMENT_APPROVAL_CLIENT_ID`（variable）：Snow Admin 中 `blog-production-deployment-approval` OAuth Client ID。该 Client 只授予 `deployments:request` 和 `deployments:verify`，用于 contract、artifact registration、approval request/status 和 approval consume。
 - `SNOW_BASE_DEPLOYMENT_APPROVAL_CLIENT_SECRET`（secret）：上述 approval OAuth Client Secret。workflow 在每个短操作前重新换取约 15 分钟有效的 Bearer token；轮询 approval 时也按次轮换，避免 15 分钟等待跨越 token TTL。

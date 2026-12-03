@@ -374,6 +374,9 @@ describe("Vercel artifact workflow contract", () => {
 		expect(workflow).toContain(
 			"approval-id: ${{ steps.request-approval.outputs.approval-id }}",
 		);
+		expect(workflow).toContain(
+			"receipt-public-keys: ${{ vars.ADMIN_RECEIPT_PUBLIC_KEYS }}",
+		);
 		expect(workflow).toContain("always() && github.event_name");
 		expect(deploymentRunReporter).toContain(
 			"/api/v1/deployments/runs/update",

@@ -1076,6 +1076,7 @@ jobs:
                   approval-id: ${{ steps.request-approval.outputs.approval-id }}
                   artifact-id: ${{ inputs.artifact_id }}
                   artifact-digest: ${{ inputs.artifact_digest }}
+                  receipt-public-keys: ${{ vars.ADMIN_RECEIPT_PUBLIC_KEYS }}
             - name: Report deployment run in progress
               id: report-deployment-run-start
               env:
