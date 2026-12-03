@@ -110,7 +110,7 @@ describe("development content overlay", () => {
 		);
 	});
 
-	it("fails when two category names resolve to the same slug", () => {
+	it("accepts category aliases that resolve to the same canonical taxonomy", () => {
 		const rootDir = createTempProject();
 		writePost(
 			rootDir,
@@ -123,9 +123,29 @@ describe("development content overlay", () => {
 			"category: 技术",
 		);
 
+		expect(() => prepareDevelopmentContent({ rootDir })).not.toThrow();
+	});
+
+	it("fails when Astro derives the same collection ID from nested index files", () => {
+		const rootDir = createTempProject();
+		writePost(rootDir, "src/content/posts/topic.md");
+		writePost(rootDir, "tests/content/posts/topic/index.md");
+
 		expect(() => prepareDevelopmentContent({ rootDir })).toThrow(
-			/分类 slug 冲突 "tech"[\s\S]*建议: 为测试分类配置独立 slug/,
+			/文章集合 ID 冲突 "topic"[\s\S]*production:topic\.md[\s\S]*test:topic\/index\.md/,
 		);
+	});
+
+	it("canonicalizes known category aliases before overlay conflict checks", () => {
+		const rootDir = createTempProject();
+		writePost(
+			rootDir,
+			"src/content/posts/technology.md",
+			"category: Technology",
+		);
+		writePost(rootDir, "tests/content/posts/tech.md", "category: 技术");
+
+		expect(() => prepareDevelopmentContent({ rootDir })).not.toThrow();
 	});
 
 	it("exposes structured issues for callers", () => {

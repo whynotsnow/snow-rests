@@ -3,13 +3,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-
-export const DEFAULT_PRODUCTION_POSTS_RELATIVE = "src/content/posts";
-export const DEFAULT_TEST_POSTS_RELATIVE = "tests/content/posts";
-export const DEFAULT_OVERLAY_POSTS_RELATIVE = "src/.content-dev/posts";
-
-const MARKDOWN_PATTERN = /\.(md|mdx|markdown)$/i;
-const FORBIDDEN_ALIAS_CHARACTER_PATTERN = /[?#\\]/;
 const CATEGORY_DEFINITIONS = new Map([
 	["技术", "tech"],
 	["technology", "tech"],
@@ -23,6 +16,13 @@ const CATEGORY_DEFINITIONS = new Map([
 	["教程", "tutorials"],
 	["guides", "guides"],
 ]);
+
+export const DEFAULT_PRODUCTION_POSTS_RELATIVE = "src/content/posts";
+export const DEFAULT_TEST_POSTS_RELATIVE = "tests/content/posts";
+export const DEFAULT_OVERLAY_POSTS_RELATIVE = "src/.content-dev/posts";
+
+const MARKDOWN_PATTERN = /\.(md|mdx|markdown)$/i;
+const FORBIDDEN_ALIAS_CHARACTER_PATTERN = /[?#\\]/;
 
 export class ContentOverlayError extends Error {
 	/** @param {string[]} issues */
@@ -108,6 +108,13 @@ function stripMarkdownExtension(relativePath) {
 	return relativePath.replace(MARKDOWN_PATTERN, "");
 }
 
+function collectionIdKey(relativePath) {
+	return stripMarkdownExtension(relativePath)
+		.replace(/(?:^|\/)index$/i, "")
+		.normalize("NFC")
+		.toLocaleLowerCase("en-US");
+}
+
 function readFrontmatter(content) {
 	if (!content.startsWith("---\n")) return "";
 	const endIndex = content.indexOf("\n---", 4);
@@ -135,7 +142,7 @@ function resolveCategory(category) {
 	if (!name) return undefined;
 	const key = name.toLocaleLowerCase("en-US");
 	return {
-		name,
+		name: key === "technology" ? "技术" : name,
 		slug: CATEGORY_DEFINITIONS.get(key) ?? toSlug(name),
 	};
 }
@@ -308,6 +315,7 @@ function addCategoryIssues(issues, posts) {
 function assertNoConflicts(files, fsApi) {
 	const issues = [];
 	const overlayPaths = new Map();
+	const collectionIds = new Map();
 	for (const file of files) {
 		const key = file.relativePath
 			.normalize("NFC")
@@ -323,6 +331,20 @@ function assertNoConflicts(files, fsApi) {
 			);
 		}
 		overlayPaths.set(key, file);
+		if (MARKDOWN_PATTERN.test(file.relativePath)) {
+			const idKey = collectionIdKey(file.relativePath);
+			const previous = collectionIds.get(idKey);
+			if (previous) {
+				issues.push(
+					explainConflict(
+						`文章集合 ID 冲突 "${idKey}"`,
+						[describePost(previous), describePost(file)],
+						"重命名文件或目录，确保 Astro 内容集合 ID 唯一。",
+					),
+				);
+			}
+			collectionIds.set(idKey, file);
+		}
 	}
 
 	const posts = [];
