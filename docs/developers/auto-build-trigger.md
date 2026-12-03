@@ -71,7 +71,7 @@ jobs:
   run: node scripts/oauth-client-token.mjs
 
 - name: Preflight deployment approval contract
-  uses: whynotsnow/snow-base-deployment-approval-action@76c3396eaa0635ef8de2c8668b77d939a292cbac
+  uses: whynotsnow/snow-base-deployment-approval-action@f909b58e9326b8a51a96420c2c53fc92aecf605f
   with:
     operation: contract
     token: ${{ env.DEPLOYMENT_SERVICE_TOKEN }}

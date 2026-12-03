@@ -35,7 +35,7 @@ const canonicalWorkflowTarOptions = CANONICAL_GNU_TAR_OPTIONS.map((option) =>
 ).join(" ");
 const canonicalDigestCommand = `tar ${canonicalWorkflowTarOptions} -cf - -C .vercel output | sha256sum | awk '{print $1}'`;
 const deploymentApprovalAction =
-	"whynotsnow/snow-base-deployment-approval-action@76c3396eaa0635ef8de2c8668b77d939a292cbac";
+	"whynotsnow/snow-base-deployment-approval-action@f909b58e9326b8a51a96420c2c53fc92aecf605f";
 const deploymentRunReporter = fs.readFileSync(
 	path.resolve(
 		import.meta.dirname,

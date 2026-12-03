@@ -574,7 +574,7 @@ jobs:
                   DEPLOYMENT_OAUTH_SCOPES: deployments:request,deployments:verify
               run: node scripts/oauth-client-token.mjs
             - name: Preflight deployment approval contract
-              uses: whynotsnow/snow-base-deployment-approval-action@76c3396eaa0635ef8de2c8668b77d939a292cbac
+              uses: whynotsnow/snow-base-deployment-approval-action@f909b58e9326b8a51a96420c2c53fc92aecf605f
               with:
                   operation: contract
                   token: ${{ env.DEPLOYMENT_SERVICE_TOKEN }}
@@ -589,7 +589,7 @@ jobs:
                   DEPLOYMENT_OAUTH_SCOPES: deployments:run-update
               run: node scripts/oauth-client-token.mjs
             - name: Report Candidate in progress
-              uses: whynotsnow/snow-base-deployment-approval-action@76c3396eaa0635ef8de2c8668b77d939a292cbac
+              uses: whynotsnow/snow-base-deployment-approval-action@f909b58e9326b8a51a96420c2c53fc92aecf605f
               with:
                   operation: candidate-callback
                   token: ${{ env.DEPLOYMENT_SERVICE_TOKEN }}
@@ -790,7 +790,7 @@ jobs:
               run: node scripts/oauth-client-token.mjs
             - name: Register site candidate artifact
               id: register
-              uses: whynotsnow/snow-base-deployment-approval-action@76c3396eaa0635ef8de2c8668b77d939a292cbac
+              uses: whynotsnow/snow-base-deployment-approval-action@f909b58e9326b8a51a96420c2c53fc92aecf605f
               with:
                   operation: register-artifact
                   token: ${{ env.DEPLOYMENT_SERVICE_TOKEN }}
@@ -839,7 +839,7 @@ jobs:
                   DEPLOYMENT_OAUTH_SCOPES: deployments:run-update
               run: node scripts/oauth-client-token.mjs
             - name: Report Candidate completion
-              uses: whynotsnow/snow-base-deployment-approval-action@76c3396eaa0635ef8de2c8668b77d939a292cbac
+              uses: whynotsnow/snow-base-deployment-approval-action@f909b58e9326b8a51a96420c2c53fc92aecf605f
               with:
                   operation: candidate-callback
                   token: ${{ env.DEPLOYMENT_SERVICE_TOKEN }}
@@ -901,7 +901,7 @@ jobs:
                   DEPLOYMENT_OAUTH_SCOPES: deployments:request,deployments:verify
               run: node scripts/oauth-client-token.mjs
             - name: Preflight deployment approval contract
-              uses: whynotsnow/snow-base-deployment-approval-action@76c3396eaa0635ef8de2c8668b77d939a292cbac
+              uses: whynotsnow/snow-base-deployment-approval-action@f909b58e9326b8a51a96420c2c53fc92aecf605f
               with:
                   operation: contract
                   token: ${{ env.DEPLOYMENT_SERVICE_TOKEN }}
@@ -1013,7 +1013,7 @@ jobs:
               run: node scripts/oauth-client-token.mjs
             - name: Request or reuse selected artifact approval
               id: request-approval
-              uses: whynotsnow/snow-base-deployment-approval-action@76c3396eaa0635ef8de2c8668b77d939a292cbac
+              uses: whynotsnow/snow-base-deployment-approval-action@f909b58e9326b8a51a96420c2c53fc92aecf605f
               with:
                   operation: request-approval
                   token: ${{ env.DEPLOYMENT_SERVICE_TOKEN }}
@@ -1065,7 +1065,7 @@ jobs:
                   DEPLOYMENT_OAUTH_SCOPES: deployments:request,deployments:verify
               run: node scripts/oauth-client-token.mjs
             - name: Consume selected artifact approval
-              uses: whynotsnow/snow-base-deployment-approval-action@76c3396eaa0635ef8de2c8668b77d939a292cbac
+              uses: whynotsnow/snow-base-deployment-approval-action@f909b58e9326b8a51a96420c2c53fc92aecf605f
               with:
                   operation: consume-approval
                   token: ${{ env.DEPLOYMENT_SERVICE_TOKEN }}
