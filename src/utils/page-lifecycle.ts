@@ -94,6 +94,8 @@ export function onPageLifecycle(
 	event: PageLifecycleEvent,
 	callback: PageLifecycleCallback,
 ): () => boolean {
+	const isLateFirstLoadSubscriber =
+		event === "first-load" && firstLoadDispatched;
 	if (!callbacks.has(event)) {
 		callbacks.set(event, new Set());
 	}
@@ -101,9 +103,7 @@ export function onPageLifecycle(
 	callbacks.get(event)?.add(callback);
 	ensureLifecycle();
 
-	if (event === "first-load" && firstLoadDispatched) {
-		callback({});
-	}
+	if (isLateFirstLoadSubscriber) callback({});
 
 	return () => callbacks.get(event)?.delete(callback) ?? false;
 }
