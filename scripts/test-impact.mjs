@@ -56,7 +56,7 @@ function changedFiles() {
 		return gitLines([
 			"diff",
 			"--name-only",
-			"--diff-filter=ACMR",
+			"--diff-filter=ACMRD",
 			`${base}...HEAD`,
 		]);
 	}
@@ -65,11 +65,11 @@ function changedFiles() {
 			"diff",
 			"--cached",
 			"--name-only",
-			"--diff-filter=ACMR",
+			"--diff-filter=ACMRD",
 		]);
 	}
 	return [
-		...gitLines(["diff", "HEAD", "--name-only", "--diff-filter=ACMR"]),
+		...gitLines(["diff", "HEAD", "--name-only", "--diff-filter=ACMRD"]),
 		...gitLines(["ls-files", "--others", "--exclude-standard"]),
 	];
 }
