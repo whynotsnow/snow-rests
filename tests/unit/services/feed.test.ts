@@ -4,6 +4,7 @@ vi.mock("@/services/core/content-store", () => ({
 	getContentStore: vi.fn(),
 }));
 import {
+	buildFeedPreviewPosts,
 	buildFeedItems,
 	escapeXmlAttribute,
 	escapeXmlText,
@@ -45,6 +46,22 @@ function buildPost(
 }
 
 describe("feed service", () => {
+	it("sorts feed previews by publication date and excludes hidden posts", () => {
+		const posts = buildFeedPreviewPosts([
+			buildPost("old-pinned", {
+				pinned: true,
+				published: new Date("2024-01-01T00:00:00.000Z"),
+			}),
+			buildPost("new", {
+				published: new Date("2026-01-01T00:00:00.000Z"),
+			}),
+			buildPost("draft", { draft: true }),
+			buildPost("encrypted", { encrypted: true }),
+		]);
+
+		expect(posts.map(({ id }) => id)).toEqual(["new", "old-pinned"]);
+	});
+
 	it("builds body-free items with stable summary fallbacks and filtering", () => {
 		const items = buildFeedItems(
 			[

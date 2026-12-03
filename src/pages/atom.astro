@@ -4,10 +4,9 @@ import { formatDateToYYYYMMDD } from "@utils/date-utils";
 import { Icon } from "astro-icon/components";
 import I18nKey from "../i18n/i18nKey";
 import { i18n } from "../i18n/translation";
-import { getContentStore } from "@/services/core/content-store";
+import { getFeedPreviewPosts } from "@/services/feed";
 
-const store = await getContentStore();
-const recentPosts = store.posts.slice(0, 6);
+const recentPosts = await getFeedPreviewPosts();
 ---
 
 <MainGridLayout

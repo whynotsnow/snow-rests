@@ -44,7 +44,22 @@ export function buildFeedItems(
 ): FeedItemViewModel[] {
 	return posts
 		.filter((post) => !post.encrypted && !post.draft)
+		.sort((a, b) => b.published.getTime() - a.published.getTime())
 		.map((post) => toFeedItem(post, site));
+}
+
+export function buildFeedPreviewPosts(
+	posts: readonly PostIndexEntry[],
+): PostIndexEntry[] {
+	return posts
+		.filter((post) => !post.encrypted && !post.draft)
+		.toSorted((a, b) => b.published.getTime() - a.published.getTime())
+		.slice(0, 6);
+}
+
+export async function getFeedPreviewPosts(): Promise<PostIndexEntry[]> {
+	const { posts } = await getContentStore();
+	return buildFeedPreviewPosts(posts);
 }
 
 export async function getFeedPosts(site: URL): Promise<FeedItemViewModel[]> {
