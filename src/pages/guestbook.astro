@@ -1,0 +1,27 @@
+---
+import Comment from "@components/comment/index.astro";
+import TwikooHead from "@components/comment/TwikooHead.astro";
+import PageHeader from "@components/page/PageHeader.astro";
+import { commentConfig, GUESTBOOK_PATH } from "@/config/comments";
+import I18nKey from "@/i18n/i18nKey";
+import { i18n } from "@/i18n/translation";
+import MainGridLayout from "@/layouts/MainGridLayout.astro";
+
+const title = i18n(I18nKey.guestbook);
+const description = i18n(I18nKey.guestbookDescription);
+const enabled = Boolean(commentConfig.enable && commentConfig.twikoo);
+---
+
+<MainGridLayout {title} {description} canonicalUrl={GUESTBOOK_PATH} layoutPolicy="content">
+	{enabled && <TwikooHead slot="head" />}
+	<div class="card-base ds-surface-card px-9 py-6" data-guestbook>
+		<PageHeader {title} subtitle={description} />
+		{
+			enabled ? (
+				<Comment {enabled} path={GUESTBOOK_PATH} bare />
+			) : (
+				<p>{i18n(I18nKey.guestbookUnavailable)}</p>
+			)
+		}
+	</div>
+</MainGridLayout>

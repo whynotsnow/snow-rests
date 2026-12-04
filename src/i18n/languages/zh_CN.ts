@@ -12,6 +12,10 @@ export const zh_CN: Translation = {
 	[Key.navLinks]: "链接",
 	[Key.navMy]: "我的",
 	[Key.navAbout]: "关于",
+	[Key.guestbook]: "留言",
+	[Key.guestbookDescription]:
+		"打个招呼，或者聊聊这个博客。想讨论一篇文章，可以在原文下回复。",
+	[Key.guestbookUnavailable]: "留言暂未开放。",
 	[Key.navOthers]: "其他",
 
 	[Key.tags]: "标签",

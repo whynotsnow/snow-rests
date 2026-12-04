@@ -181,6 +181,7 @@ export enum LinkPreset {
 	Skills = 8,
 	Timeline = 9,
 	Devices = 10,
+	Guestbook = 11,
 }
 
 export type NavBarLink = {

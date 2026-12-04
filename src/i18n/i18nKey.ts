@@ -9,6 +9,9 @@ enum I18nKey {
 	navLinks = "navLinks",
 	navMy = "navMy",
 	navAbout = "navAbout",
+	guestbook = "guestbook",
+	guestbookDescription = "guestbookDescription",
+	guestbookUnavailable = "guestbookUnavailable",
 	navOthers = "navOthers",
 
 	tags = "tags",

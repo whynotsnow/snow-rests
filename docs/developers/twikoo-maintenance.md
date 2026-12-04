@@ -4,6 +4,8 @@
 
 ## 当前集成边界
 
+站级留言位于 `/guestbook/`，复用文章页的评论组件、Twikoo 初始化和 Snow Base Admin 审核。留言页的线程键固定为 `/guestbook/`，文章继续按各自的 canonical path 读取评论。站级和文章评论分别查询各自线程。
+
 Twikoo 相关文件分为三层：
 
 | 层级 | 文件 | 职责 |

@@ -12,6 +12,10 @@ export const ja: Translation = {
 	[Key.navLinks]: "リンク",
 	[Key.navMy]: "私の",
 	[Key.navAbout]: "情報",
+	[Key.guestbook]: "ゲストブック",
+	[Key.guestbookDescription]:
+		"ご挨拶やブログへのご感想をどうぞ。記事については、その記事のコメント欄でお聞かせください。",
+	[Key.guestbookUnavailable]: "現在、ゲストブックは受け付けていません。",
 	[Key.navOthers]: "その他",
 
 	[Key.tags]: "タグ",

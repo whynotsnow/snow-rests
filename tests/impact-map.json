@@ -325,6 +325,7 @@
 		{
 			"patterns": [
 				"src/pages/about.astro",
+				"src/pages/guestbook.astro",
 				"src/pages/friends.astro",
 				"src/components/friends/**",
 				"src/components/page/**"

@@ -12,6 +12,10 @@ export const en: Translation = {
 	[Key.navLinks]: "Links",
 	[Key.navMy]: "My",
 	[Key.navAbout]: "About",
+	[Key.guestbook]: "Guestbook",
+	[Key.guestbookDescription]:
+		"Say hello or share a thought about the blog. For a specific post, please reply on the post itself.",
+	[Key.guestbookUnavailable]: "The guestbook is currently closed.",
 	[Key.navOthers]: "Others",
 
 	[Key.tags]: "Tags",

@@ -1,3 +1,4 @@
+import { GUESTBOOK_PATH } from "../config/comments";
 import I18nKey from "../i18n/i18nKey";
 import { i18n } from "../i18n/translation";
 import { LinkPreset, type NavBarLink } from "../types/config";
@@ -57,5 +58,10 @@ export const LinkPresets: { [key in LinkPreset]: NavBarLink } = {
 		name: i18n(I18nKey.devices),
 		url: "/devices/",
 		icon: "material-symbols:devices",
+	},
+	[LinkPreset.Guestbook]: {
+		name: i18n(I18nKey.guestbook),
+		url: GUESTBOOK_PATH,
+		icon: "material-symbols:chat-bubble-outline",
 	},
 };

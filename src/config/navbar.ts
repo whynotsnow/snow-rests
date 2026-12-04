@@ -4,6 +4,7 @@ import {
 	type NavBarLink,
 } from "../types/config";
 import { siteConfig } from "./site";
+import { commentConfig } from "./comments";
 
 type FeaturePageKey = keyof typeof siteConfig.featurePages;
 type NavBarItem = NavBarLink | LinkPreset;
@@ -44,6 +45,9 @@ const navBarAutoConfig: AutoNavBarConfig = {
 	],
 	featureItems: featurePageNavItems,
 	extraLinks: [
+		...(commentConfig.enable && commentConfig.twikoo
+			? [LinkPreset.Guestbook]
+			: []),
 		{
 			name: "About",
 			url: "/about/",

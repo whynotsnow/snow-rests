@@ -140,6 +140,8 @@ Route derivation is a build-time service responsibility. A post with an alias ge
 
 ## Routing
 
+The guestbook at `/guestbook/` reuses the Twikoo comment component and uses a fixed thread key. Post detail continues to derive each thread key from the post's canonical path.
+
 Important routes:
 
 | Route file | Responsibility |

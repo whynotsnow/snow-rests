@@ -679,7 +679,7 @@ test("Twikoo assets are discoverable in head and init before DOMContentLoaded", 
 	);
 });
 
-test("Twikoo receives canonical path for current post routes", async ({
+test("Twikoo uses separate thread keys for articles and the guestbook", async ({
 	page,
 }) => {
 	await page.route("**/assets/css/twikoo.css", async (route) => {
@@ -724,6 +724,31 @@ test("Twikoo receives canonical path for current post routes", async ({
 		el: "#tcomment",
 		path: E2E_POSTS.writing.path,
 	});
+
+	await page.locator('#navbar-links-container a[href="/guestbook/"]').click();
+	await expect(page).toHaveURL(/\/guestbook\/$/);
+	await expect(page.locator("link[rel='canonical']")).toHaveAttribute(
+		"href",
+		/\/guestbook\/$/,
+	);
+	await expect(
+		page.getByRole("heading", { name: "留言", exact: true }),
+	).toBeVisible();
+	await expect(
+		page.locator("#tcomment[data-twikoo-state='ready']"),
+	).toBeVisible();
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() =>
+					(
+						window as typeof window & {
+							__twikooInitCalls?: Array<{ path?: string }>;
+						}
+					).__twikooInitCalls?.at(-1)?.path,
+			),
+		)
+		.toBe("/guestbook/");
 });
 
 test("Twikoo comment card stays collapsed until the widget renders", async ({
