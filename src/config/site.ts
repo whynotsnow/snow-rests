@@ -6,8 +6,8 @@ export const SITE_LANG = "zh_CN"; // 语言代码，例如：'en', 'zh_CN', 'ja'
 export const SITE_TIMEZONE = 8; //设置你的网站时区 from -12 to 12 default in UTC+8
 
 export const siteConfig: SiteConfig = {
-	title: "雪有所驻，思有所栖，事有所存",
-	subtitle: "Where thoughts settle and stories remain.",
+	title: "Snow Rests",
+	subtitle: "雪有所驻，思有所栖，事有所存",
 	siteURL: "https://blog.whynotsnow.com/",
 	siteStartDate: "2026-01-01",
 
@@ -113,7 +113,7 @@ export const siteConfig: SiteConfig = {
 			enable: true, // 在主页显示自定义文本
 			title: "Snow Rests", // 主页横幅主标题
 
-			subtitle: ["Where thoughts settle and stories remain."],
+			subtitle: ["雪有所驻，思有所栖，事有所存"],
 			typewriter: {
 				enable: false, // 启用副标题打字机效果
 
