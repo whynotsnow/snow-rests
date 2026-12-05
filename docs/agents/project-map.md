@@ -1,6 +1,6 @@
 # Architecture
 
-This project is an independently maintained Astro, Svelte, and Tailwind CSS static blog system. It originated from Mizuki 8.2 but now follows its own service-oriented architecture, so pages and components do not need to know the raw content implementation.
+This project is an independently maintained Astro, Svelte, and Tailwind CSS static blog system. It follows its own service-oriented architecture, so pages and components do not need to know the raw content implementation.
 
 ## Runtime Model
 

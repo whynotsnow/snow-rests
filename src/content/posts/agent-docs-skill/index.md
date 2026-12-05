@@ -179,7 +179,7 @@ flowchart LR
 
 ## 📌 在 blog 项目中如何被使用
 
-当前 blog 项目的 README 已经按 `agent-docs` 思路重新定位：它不再逐条记录所有 Mizuki 改动，而是说明项目身份、Mizuki 8.2 基线、接近 `Mizuki 9.0.0` 级别的工程化迭代、Coding Agent 支持、快速开始和文档入口。
+当前 blog 项目的 README 已经按 `agent-docs` 思路重新定位：它聚焦项目身份、当前工程能力、Coding Agent 支持、快速开始和文档入口，并在致谢部分简要说明早期基础。
 
 详细内容则按读者拆分：
 

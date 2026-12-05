@@ -1,6 +1,6 @@
 # 项目架构
 
-`Snow Rests` 是独立维护的 Astro + Svelte 静态博客系统。它早期源自 Mizuki 8.2，但当前的页面、内容、配置和 Agent 协作边界均由本仓库独立维护。
+`Snow Rests` 是独立维护的 Astro + Svelte 静态博客系统。当前的页面、内容、配置和 Agent 协作边界均由本仓库维护。
 
 ## 运行模型
 

@@ -1,6 +1,6 @@
 # Agent Guide
 
-This repository is an independently maintained Astro + Svelte personal blog system. It originated from Mizuki 8.2 but now follows its own architecture and maintenance route.
+This repository is an independently maintained Astro + Svelte personal blog system with its own architecture and maintenance route.
 
 Use this file as the first stop before changing code. The goal is to keep AI-agent work predictable, easy to review, and aligned with the current architecture.
 
@@ -159,7 +159,7 @@ If Playwright cannot run, do not treat Browser as an execution fallback; route P
 - Code comments are for human maintainers and should be written in Chinese. Keep them short and explain key reasons, boundaries, or maintenance traps; AI-agent constraints belong in `AGENTS.md` and `docs/agents/*`, not in business-code comments.
 - Store machine-specific paths, personal identities, raw command output, and unreviewed runtime observations under `.agent-workspace/local/`, `.agent-workspace/raw/`, or `.agent-workspace/quarantine/`. These directories are private and ignored by Git.
 - Only promote sanitized, reusable knowledge into tracked Agent Workspace Spec documents. Follow `docs/agents/disclosure-policy.md` and run `node .agent-workspace/tools/agent-workspace.mjs validate` before committing.
-- Preserve local customizations in `src/config.ts`; this repository is intentionally personal and is not an upstream-compatible Mizuki copy.
+- Preserve local customizations in `src/config.ts`; this repository is a personal project with its own architecture and maintenance route.
 - UI changes must consume the project Design layer in `src/design/` when an existing Semantic token or `ds-` Pattern covers the requirement. Primitive `--color-*` tokens are Design-only, module-local tokens should reference Semantic tokens, and `src/design/` must not contain Astro or Svelte components. Read `docs/developers/design-system.md` before non-trivial UI work.
 
 ## Documentation Reading Rules

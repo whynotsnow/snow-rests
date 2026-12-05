@@ -1,11 +1,8 @@
 # Snow Rests
 
-> Where thoughts settle and stories remain.
->
-> 雪憩
-> 让思绪沉淀，让故事留下
+> 雪有所驻，思有所栖，事有所存
 
-> 本项目是 `whynotsnow` 独立维护的 **Snow Rests** Astro + Svelte 个人博客与内容工程系统。它早期源自 [Mizuki 8.2](https://github.com/LyraVoid/Mizuki/tree/8.2)，并吸收迭代了 8.2 之后的部分能力；当前已经在内容管线、页面架构、Design System、runtime modules、部署治理和 Agent 协作方面形成独立技术路线，工程化重构规模接近原有 Mizuki 9.0.0 级别的目标，但不代表跟随或复刻 Mizuki 9.0.0 发布。
+> 本项目由 `whynotsnow` 独立维护，是基于 Astro 与 Svelte 的个人博客和内容工程系统。项目围绕内容管线、页面架构、Design System、浏览器运行时、部署治理和 Agent 协作持续演进。
 
 [![Node.js >= 22](https://img.shields.io/badge/node.js-%3E%3D22-brightgreen)](https://nodejs.org/)
 [![pnpm 10](https://img.shields.io/badge/pnpm-10-blue)](https://pnpm.io/)
@@ -25,7 +22,7 @@
 - 内容分离、字体子集、Pagefind、Feed、OG 图片和部署自动化。
 - Agent Workspace Spec 与 adjacent sidecar planning，用于长期 AI-assisted maintenance。
 
-这个仓库更适合作为个人站点工程继续演进，不建议直接当作上游 Mizuki 的通用主题模板使用。
+本仓库面向个人站点的长期维护，不作为通用主题模板使用。
 
 ## 面向 Coding Agent 的项目支持
 
@@ -46,45 +43,6 @@
 这三个 skill 的公开基线维护在 [whynotsnow/agent-skills](https://github.com/whynotsnow/agent-skills)。项目内会通过系列文章持续说明它们如何配合使用，当前入口见 [Coding Agent 三件套总览](./src/content/posts/coding-agent-skills.md)。
 
 对 Coding Agent 来说，这个仓库的核心约束是：先读入口规则，再按 task scope 读取最小必要文档；实现时尊重 service layer、Design layer 和 runtime module boundary；验证时按 impact-based testing 选择命令；产出时明确说明实际跑过的 checks 和未覆盖的 residual risks。
-
-## Snow Rests：项目历史来源与独立维护
-
-本项目早期源自 [Mizuki 8.2](https://github.com/LyraVoid/Mizuki/tree/8.2)，并在此基础上吸收、演进了 8.2 之后的部分特性。经过长期重构后，项目已经与 Mizuki 原项目形成技术路线分叉；当前项目拥有独立的内容管线、服务层、Design System、浏览器运行时模块、部署体系和 Agent 协作治理，不再以兼容 Mizuki 或同步其版本为维护目标。
-
-原项目曾以 Mizuki 9.0.0 级别的工程化升级作为描述参照；当前仓库的内容工程化规模接近这一目标，但这不是对上游 Mizuki 9.0.0 发布状态的声明，也不是版本兼容承诺。
-
-Mizuki 仅作为历史来源和适用许可证/版权追溯对象保留。项目维护者是 [whynotsnow](https://github.com/whynotsnow)，后续功能、版本和架构均以本仓库为准。详细边界见 [项目来源与维护边界](./docs/developers/project-lineage.md)。
-
-## 主要重构方向
-
-这些变化不是零散功能叠加，而是对原 Mizuki 项目维护模型的一次长期重构。它们覆盖了 8.2 基线之后的持续演进，已经达到技术路线分叉的程度：
-
-- **内容架构不同**：从页面直接读取内容，变成 `src/services/core`、Content Store、Route Index、Taxonomy 和详情渲染队列组成的内容工程管线。
-- **页面架构不同**：从传统主题页面和 Widget 组织，变成薄路由、页面服务、View Model 和展示组件分层。
-- **运行时架构不同**：Activity Center、Floating Tools、Music Player、Shell Panels 等已经形成独立 runtime modules。
-- **视觉架构不同**：已经形成独立的 Design System，包括 tokens、themes、patterns 和 compatibility layer。
-- **部署体系不同**：已经接入 Snow Base Admin、Candidate、selected-artifact、artifact digest、approval 和 run-bound smoke，不再是普通博客主题的部署模式。
-- **内容和规划治理不同**：外部内容仓库、Agent Workspace Spec、impact-based testing、sidecar planning 都属于本项目自己的工程系统。
-- **维护目标不同**：上游面向通用主题，当前项目面向个人站点、长期维护和 Coding Agent 协作。
-
-重构目标是让内容、页面、配置、视觉和浏览器运行时各自有清晰 owner，降低历史来源对当前架构和维护边界的隐式耦合。
-
-| 方向 | 从上游模板到当前项目的变化 |
-| --- | --- |
-| 内容管线重构 | 从页面直接消费内容，转向 `src/services/core` 统一构建 Content Store、RouteIndex、Taxonomy、PostIndexEntry 和详情页渲染队列。 |
-| 路由与服务分层 | 从厚页面和混合逻辑，转向薄 `src/pages`、页面级 `src/services`、展示型组件和模块本地 runtime。 |
-| 分类发现体系 | 从基础分类/标签跳转，转向分类 Hub、最近更新、推荐阅读、具体分类分页、Tag 筛选和按需 JSON 索引。 |
-| 首页信息架构 | 从传统文章分页列表，转向最近更新、推荐阅读和分类入口组合，首页 Profile 由页面显式拥有。 |
-| 页面 Shell 重构 | 从 Sidebar/Widget placement 模式，转向 Banner、Navbar、Main Shell、support slot 和 Container Query 驱动的布局策略。 |
-| Design System 重构 | 从分散样式变量和页面局部样式，转向 `src/design` 管理 token、Theme、Foundation、Pattern 和 Legacy compatibility。 |
-| 文章详情重构 | 从路由页承载复杂展示，转向 `PostDetailPage`、Post support、共享 TOC 契约、Markdown 统一样式入口和详情 service。 |
-| 浏览器运行时重构 | 从散落脚本和通用工具，转向 Activity Center、Floating Tools、Music Player、Shell Panels 等模块独立拥有状态。 |
-| 配置体系重构 | 从单一 `src/config.ts` 堆叠配置，转向 `src/config/` 分模块维护，并保留 `src/config.ts` 作为兼容导出入口。 |
-| 构建与内容分离 | 从本地内容直接构建，扩展到外部内容仓库固定 commit、开发 overlay、字体子集、Pagefind、Feed 和 OG 图片生成。 |
-| 工程规范严格化 | 从经验式维护，转向 impact-based testing、pre-commit gate、Design check、Markdown lint、Agent Workspace validation 和 sidecar execution gate。 |
-| 文档与 Agent 维护 | 从 README 记录改动，转向 `docs/developers/`、`docs/agents/`、Agent Workspace Spec 和 sidecar 分工维护。 |
-
-如果未来确实需要参考 Mizuki 或其他外部项目的实现，必须先进行许可证和来源审计，再按当前项目的服务层、Design System 和 runtime module 边界重新实现；不得直接恢复上游旧目录、Widget placement 或配置模式。
 
 ## 技术栈
 
@@ -254,4 +212,6 @@ pnpm dev:prod-content
 
 ## 许可证与致谢
 
-本仓库保留适用的开源许可文件，并在 [项目来源与维护边界](./docs/developers/project-lineage.md) 中记录 Mizuki 历史来源、许可证边界和当前独立维护范围。当前仓库中的个人内容、配置、图片和站点数据不应被视为可复用模板默认值。
+感谢 [Mizuki 8.2](https://github.com/LyraVoid/Mizuki/tree/8.2) 项目及其贡献者为 Snow Rests 的早期发展提供基础。Snow Rests 目前由 `whynotsnow` 独立维护。
+
+本仓库保留适用的开源许可文件。许可证范围与维护规则见[项目维护与许可证说明](./docs/developers/project-lineage.md)；仓库中的个人内容、配置、图片和站点数据不应被视为可复用模板默认值。

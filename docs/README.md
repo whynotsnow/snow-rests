@@ -1,6 +1,6 @@
 # 文档中心
 
-这里是 `Snow Rests` 的项目文档入口。项目早期源自 Mizuki 8.2，但当前已独立维护。正式说明是 `Where thoughts settle and stories remain.`（雪憩，让思绪沉淀，让故事留下）。
+这里是 `Snow Rests` 的项目文档入口。本站由 `whynotsnow` 独立维护，当前标语是“雪有所驻，思有所栖，事有所存”。
 
 文档按读者拆分：
 
@@ -22,7 +22,7 @@
 | [分类管理](./developers/category-management.md) | 分类新增、展示资产、Tag 治理、路由验证和数据库迁移边界。 |
 | [配置说明](./developers/configuration.md) | 站点配置、环境变量、特色页面和 URL 工具。 |
 | [维护指南](./developers/maintenance.md) | 定期检查、依赖更新、生成文件和高风险区域。 |
-| [项目来源与维护边界](./developers/project-lineage.md) | Mizuki 历史来源、许可证边界和独立维护原则。 |
+| [项目维护与许可证说明](./developers/project-lineage.md) | 项目维护范围、开源许可证归属和外部代码审查原则。 |
 | [Twikoo 评论组件维护方案](./developers/twikoo-maintenance.md) | Twikoo vendored CSS、主题变量桥接、升级和验证流程。 |
 | [内容分离](./developers/content-separation.md) | 外部内容仓库配置、私有仓库和故障排查。 |
 | [内容仓库结构](./developers/content-repository.md) | 分离内容仓库的推荐目录和写作规范。 |
