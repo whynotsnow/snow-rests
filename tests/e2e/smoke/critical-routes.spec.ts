@@ -8,7 +8,7 @@ test("home page renders", async ({ page }) => {
 	const response = await gotoPage(page, "/");
 
 	expect(response?.ok()).toBe(true);
-	await expect(page).toHaveTitle(/怎么不下雪/);
+	await expect(page).toHaveTitle(/雪有所驻，思有所栖，事有所存/);
 	await expect(page.locator("body")).toContainText("怎么不下雪");
 	expect(errors).toEqual([]);
 });
