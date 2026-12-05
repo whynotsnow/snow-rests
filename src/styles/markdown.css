@@ -6,6 +6,7 @@
   color: var(--text-primary);
   font-family: var(--font-body);
   font-size: var(--text-body-size);
+  font-weight: var(--text-weight-regular);
   line-height: var(--text-body-leading);
 
   > :where(p, ul, ol, blockquote) {
@@ -16,7 +17,8 @@
     max-width: var(--text-heading-measure);
     color: var(--text-primary);
     font-family: var(--font-heading);
-    line-height: 1.4;
+    font-weight: var(--text-weight-semibold);
+    line-height: var(--text-section-leading);
     overflow-wrap: break-word;
     text-wrap: pretty;
     word-break: normal;
@@ -30,10 +32,12 @@
 
   h1 {
     font-size: var(--text-article-h1);
+    font-weight: var(--text-weight-bold);
   }
 
   h2 {
     font-size: var(--text-article-h2);
+    font-weight: var(--text-weight-bold);
   }
 
   h3 {
@@ -47,6 +51,10 @@
   h5,
   h6 {
     font-size: var(--markdown-minor-heading-size);
+  }
+
+  strong {
+    font-weight: var(--text-weight-bold);
   }
 
   :is(h1, h2, h3, h4, h5, h6) {

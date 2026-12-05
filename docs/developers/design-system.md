@@ -38,7 +38,7 @@ Primitive → Semantic → Theme/Pattern → Component
 
 `--status-info`、`--status-success`、`--status-warning`、`--status-danger` 表示状态强调色，不直接表示背景或正文颜色。Feature 应基于状态强调色与 `--surface-*`、`--border-*` 组合局部 Surface 和边界；Form、Toast、Badge、Site Notice 等功能因此可以共享状态语言，而不必共享相同的背景强度。
 
-Typography 中，Astro Font API 注入的 `--font-latin` 与 `--font-cjk` 只表示具体字体资源；当前 `--font-latin` 由 Zen Maru Gothic 生成 ASCII 子集，`--font-cjk` 由 Lolita V2 生成 CJK 子集。`src/design/tokens/typography.css` 使用它们组合语义级 `--font-body`，并继续派生 `--font-heading`。Feature 应消费 `--font-body`、`--font-heading` 或 `--font-mono`，不能直接绑定字体文件、Hash URL 或 Font API 生成的 Family Name。
+Astro Font API 注入的 `--font-latin`、`--font-cjk` 和 `--font-reading` 是字体资源变量。Feature 消费 Design 的语义字体栈。通用界面和控件使用系统无衬线 `--font-ui`，正文和内容标题使用 Noto Sans SC `--font-body` / `--font-heading`，Banner、文字站名和 Navbar 的桌面与移动导航文字使用 Zen Maru Gothic 与 Lolita V2 组成的 `--font-brand`，代码使用 `--font-mono`。Noto Sans SC 覆盖 400–700。正文用 400，次级标题用 600，主标题用 700。共用字重与行高由 Typography token 定义。
 
 Typography 规范化采用分批迁移。第一批覆盖首页、分类页、文章详情页、相册页、日记页、About 页、友链页，以及这些页面直接展示或条件渲染的组件链路：`src/pages/index.astro`、`src/pages/posts/`、`src/pages/albums.astro`、`src/pages/albums/`、`src/pages/diary.astro`、`src/pages/about.astro`、`src/pages/friends.astro`、`src/components/home/`、`src/components/category/`、`src/components/post-detail/`、`src/components/post-toc/`、`src/components/albums/`、`src/components/diary/`、`src/components/friends/`、`src/components/page/`、`src/components/filter-tabs/`、`PostMeta`、`MobileTOC`、`FloatingTOC`、评论入口、License、Markdown wrapper、`src/components/modules/post-list/`、`src/components/modules/diary/`、相册样式和 Markdown 样式。`projects`、`devices`、`skills`、`anime`、RSS/Atom、404、播放器、设置面板等暂时按 Legacy Typography Debt 保留，只有进入后续批次时才迁移。
 
@@ -46,7 +46,7 @@ Typography 规范化采用分批迁移。第一批覆盖首页、分类页、文
 
 迁移前后使用 `pnpm typography:inventory` 盘点第一批范围内的 Tailwind `text-*`、裸 `font-size`、已 token 化 `font-size` 和无效 Typography token。该命令当前是软约束，目标是先缩小第一批债务；当第一批收敛后，再考虑把新增裸字号接入 `pnpm design:check` 门禁。
 
-公共 Typography 阶梯使用 `--text-*-size` 命名，优先覆盖第一批迁移需要的 UI 字号。第一批迁移完成后，实际字号阶梯不再按历史视觉值逐个保留，而是收敛为少量稳定档位，并保证相邻独立档位至少相差 `2px`：12px、14px、16px、18px、20px、28px 与流式 Page/Article Heading。`Meta`、`UI Emphasis` 等仍可作为业务语义存在，但它们映射到最近的稳定档位，不再制造 13px、15px 这类中间尺寸。既有 `--text-small`、`--text-meta`、`--text-title` 作为兼容别名保留，但新 Feature 应优先引用新的 `--text-*-size` 阶梯；业务 token 例如 `--post-card-title-size`、`--category-filter-control-size` 应引用公共阶梯，而不是直接写裸字号。
+公共 Typography 阶梯使用 `--text-*-size` 命名，优先覆盖第一批迁移需要的 UI 字号。第一批迁移完成后，实际字号阶梯不再按历史视觉值逐个保留，而是收敛为少量稳定档位，并保证相邻独立档位至少相差 `2px`：12px、14px、16px、18px、20px、28px 与流式 Page/Article Heading。`Meta`、`UI Emphasis` 等仍可作为业务语义存在，但它们映射到最近的稳定档位，不再制造 13px、15px 这类中间尺寸。Markdown 章节标题 H2、H3、H4 使用 24px、20px、18px。既有 `--text-small`、`--text-meta`、`--text-title` 作为兼容别名保留，但新 Feature 应优先引用新的 `--text-*-size` 阶梯；业务 token 例如 `--post-card-title-size`、`--category-filter-control-size` 应引用公共阶梯，而不是直接写裸字号。
 
 | Token | 语义 | 主要用途 |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ Typography 规范化采用分批迁移。第一批覆盖首页、分类页、文
 | `--text-meta-size` | Meta, alias to UI | 日期、分类、状态说明、次级信息 |
 | `--text-body-regular-size` | Body Regular, 16px | 小块正文、分享标题、评论标题 |
 | `--text-ui-emphasis-size` | Emphasis UI, alias to Body Regular | 侧栏模块标题、强调控件 |
-| `--text-body-size` | Article Body, 16-17px | Markdown 正文阅读流 |
+| `--text-body-size` | Article Body, 16px | Markdown 正文阅读流 |
 | `--text-section-title-size` | Section Title, 18px | 区块标题、移动目录标题、统计数字 |
 | `--text-card-title-size` | Card Title, 20px | 文章卡片、分类筛选标题 |
 | `--text-list-title-size` | List Title, 28px | 列表模式文章标题 |
@@ -98,7 +98,7 @@ Navbar 外层高度由 `--navbar-shell-height` 所有；`--main-content-offset` 
 
 Light Theme 在 Semantic 层提供默认值，`:root.dark` 只重映射主题相关 token。Wallpaper 模式通过 body class 重映射 Card Surface；组件不得自行重新计算 Light/Dark 颜色。
 
-文章详情页在普通模式使用 `ds-surface-card` 作为阅读卡片边界。上方文章卡片与 `post-detail__after-flow` 后置卡片共享同一外层宽度；两张卡片内部的 Header、正文、封面、分享、许可、评论、最后修改和上下篇导航共享同一条 `--width-reading-wide` rail，以减少大屏时阅读内容与右侧 support aside 的空隙，并避免正文流与后置区块左右漂移。Wallpaper transparent/full-wall 模式在同一阅读卡片上额外增加 blur，以保证复杂背景上的可读性。
+文章详情页在普通模式使用 `ds-surface-card` 作为阅读卡片边界。上方文章卡片与 `post-detail__after-flow` 后置卡片共享同一外层宽度；两张卡片内部的 Header、正文、封面、分享、许可、评论、最后修改和上下篇导航共享同一条 `--width-reading-wide` rail，以减少大屏时阅读内容与右侧 support aside 的空隙，并保持共同的起始边缘。文章段落、列表、图片、代码块和表格使用完整阅读区，左右边界与文章标题对齐。Wallpaper transparent/full-wall 模式在同一阅读卡片上额外增加 blur，以保证复杂背景上的可读性。
 
 ## 新增或修改视觉规则
 

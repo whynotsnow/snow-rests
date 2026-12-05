@@ -51,6 +51,10 @@
   padding-inline: var(--navbar-brand-padding-inline);
 }
 
+#navbar :is(.navbar__brand, .navbar__links, #nav-menu-panel) {
+  font-family: var(--font-brand);
+}
+
 #navbar :is(.navbar__brand, .navbar__link) {
   color: var(--navbar-control-color);
   transition:
@@ -66,6 +70,14 @@
 
 #navbar :is(.navbar__brand-content, .navbar__link, .dropdown-content) {
   font-size: var(--navbar-font-size);
+}
+
+#navbar :is(.navbar__link, .dropdown-item, .nav-item-text) {
+  font-weight: var(--text-weight-semibold);
+}
+
+#navbar .nav-item-text {
+  font-size: var(--text-ui-size);
 }
 
 #navbar :is(.navbar__links, .navbar__actions) {

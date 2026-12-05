@@ -27,6 +27,7 @@
 }
 
 .banner-text-overlay {
+  font-family: var(--font-brand);
   align-items: center;
   justify-content: center;
   padding: var(--banner-text-padding);

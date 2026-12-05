@@ -502,6 +502,65 @@ test("post detail flow keeps article blocks on one content rail", async ({
 	expect(railState.overflow).toBeLessThanOrEqual(0);
 });
 
+test("post prose uses the 16px reading font and shares the full rail with code", async ({
+	page,
+}) => {
+	for (const width of [320, 390, 1440]) {
+		await page.setViewportSize({ width, height: 900 });
+		await gotoPage(page, E2E_POSTS.writing.path);
+
+		const typography = await page
+			.locator(".post-detail__content")
+			.evaluate(async (content) => {
+				await document.fonts.ready;
+				const paragraph = content.querySelector("section > p")!;
+				const heading = content.querySelector("h2")!;
+				const code = content
+					.querySelector(".expressive-code")!
+					.getBoundingClientRect();
+				const prose = paragraph.getBoundingClientRect();
+				const rail = content.getBoundingClientRect();
+				const shell = content
+					.closest(".post-detail__shell")!
+					.getBoundingClientRect();
+				const style = getComputedStyle(paragraph);
+				return {
+					fontFamily: style.fontFamily,
+					fontSize: style.fontSize,
+					lineHeight: Number.parseFloat(style.lineHeight),
+					headingSize: getComputedStyle(heading).fontSize,
+					headingWeight: getComputedStyle(heading).fontWeight,
+					readingFontLoaded: [...document.fonts].some(
+						(font) =>
+							font.family.includes("Noto Sans SC") &&
+							font.weight === "400 700" &&
+							font.status === "loaded",
+					),
+					proseStart: prose.left,
+					proseWidth: prose.width,
+					codeStart: code.left,
+					codeWidth: code.width,
+					railStart: rail.left,
+					railEnd: rail.right,
+					railWidth: rail.width,
+					shellEnd: shell.right,
+				};
+			});
+
+		expect(typography.fontFamily).toContain("Noto Sans SC");
+		expect(typography.readingFontLoaded).toBe(true);
+		expect(typography.fontSize).toBe("16px");
+		expect(typography.lineHeight).toBeCloseTo(29.6);
+		expect(typography.headingSize).toBe("24px");
+		expect(typography.headingWeight).toBe("700");
+		expect(typography.proseStart).toBeCloseTo(typography.railStart);
+		expect(typography.railEnd).toBeLessThanOrEqual(typography.shellEnd);
+		expect(typography.proseWidth).toBeCloseTo(typography.railWidth);
+		expect(typography.codeStart).toBeCloseTo(typography.railStart);
+		expect(typography.codeWidth).toBeCloseTo(typography.railWidth);
+	}
+});
+
 test("Twikoo comment actions keep canonical path and do not jump to page top", async ({
 	page,
 }) => {

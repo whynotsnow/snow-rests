@@ -85,7 +85,7 @@ const { model } = Astro.props;
 		border-radius: var(--radius-md);
 		color: var(--text-secondary);
 		font-size: var(--category-hub-tab-size);
-		font-weight: 700;
+		font-weight: var(--text-weight-semibold);
 		line-height: 1.2;
 		transition:
 			border-color var(--motion-fast) var(--motion-ease-standard),
@@ -112,9 +112,9 @@ const { model } = Astro.props;
 	.category-hub-title {
 		color: var(--text-primary);
 		font-family: var(--font-heading);
-		font-size: var(--post-card-title-size);
-		font-weight: 800;
-		line-height: 1.25;
+		font-size: var(--text-page-title-size);
+		font-weight: var(--text-weight-bold);
+		line-height: var(--text-heading-leading);
 		letter-spacing: 0;
 	}
 

@@ -34,6 +34,7 @@
   width: 100%;
   overflow: hidden;
   border-radius: var(--radius-lg);
+  font-family: var(--font-body);
 }
 
 .post-list-card__content {
@@ -48,7 +49,7 @@
   margin-bottom: 0.75rem;
   color: var(--text-primary);
   font-size: var(--post-card-list-title-size);
-  font-weight: 700;
+  font-weight: var(--text-weight-bold);
 }
 
 .post-list-card__title:hover {
@@ -371,12 +372,13 @@
 
 .post-list.grid-mode .post-list-card__title {
   display: block;
-  block-size: 1.4em;
+  block-size: calc(1em * var(--text-section-leading));
   margin-bottom: var(--post-card-section-gap);
   overflow: hidden;
   color: var(--text-primary);
   font-size: var(--post-card-title-size);
-  line-height: 1.4;
+  font-weight: var(--text-weight-semibold);
+  line-height: var(--text-section-leading);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

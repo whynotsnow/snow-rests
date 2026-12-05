@@ -18,6 +18,7 @@
   container-name: post-detail;
   container-type: inline-size;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-grid-gap);
   width: 100%;
   overflow: visible;
@@ -38,6 +39,7 @@
 
 .post-detail__reader-flow {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-grid-gap);
 }
 
@@ -88,8 +90,9 @@
   position: relative;
   color: var(--text-primary);
   font-family: var(--font-heading);
-  font-size: var(--text-title);
-  line-height: 1.25;
+  font-size: var(--text-page-title-size);
+  font-weight: var(--text-weight-bold);
+  line-height: var(--text-heading-leading);
   overflow-wrap: break-word;
   text-wrap: pretty;
   word-break: normal;
