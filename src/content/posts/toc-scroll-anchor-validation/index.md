@@ -3,7 +3,7 @@ title: 文章目录与锚点导航
 published: 2026-08-16
 updated: 2026-08-19
 description: 说明当前博客文章目录的生成方式、桌面和移动端入口，以及长文锚点导航的维护建议。
-image: ''
+image: ./toc-scroll-anchor-validation-cover.webp
 author: whynotsnow
 lang: zh_CN
 tags: [功能说明, 导航, TOC, Markdown]

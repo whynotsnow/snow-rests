@@ -3,7 +3,7 @@ title: Markdown 图片网格画廊
 published: 2026-08-19
 updated: 2026-08-19
 description: 说明当前博客如何使用 :::grid 指令组织文章图片，控制列数、比例、裁剪方式，并接入独立的 Fancybox 灯箱分组。
-image: ''
+image: ./image-grid-gallery-cover.webp
 author: whynotsnow
 lang: zh_CN
 tags: [写作规范, Markdown, 图片网格, Fancybox]

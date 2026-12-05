@@ -3,7 +3,7 @@ title: 加密文章能力说明
 published: 2026-08-15
 updated: 2026-08-19
 description: 说明当前博客的文章加密字段、访问路径、解锁体验和目录生成边界。
-image: ''
+image: ./encrypted-post-cover.webp
 author: whynotsnow
 lang: zh_CN
 encrypted: true

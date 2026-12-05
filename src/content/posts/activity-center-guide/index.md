@@ -3,7 +3,7 @@ title: 网站通知与 Activity Center
 published: 2026-08-17
 updated: 2026-08-19
 description: 说明当前博客如何通过通知集合和 Activity Center 展示站点公告、更新提醒和重要提示。
-image: ''
+image: ./activity-center-guide-cover.webp
 author: whynotsnow
 lang: zh_CN
 tags: [功能说明, 通知, Activity Center]

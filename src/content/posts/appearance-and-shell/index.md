@@ -3,7 +3,7 @@ title: 外观设置与页面 Shell
 published: 2026-08-18
 updated: 2026-12-03
 description: 说明当前博客的导航、横幅、壁纸、明暗主题、音乐播放器等界面能力。
-image: ''
+image: ./appearance-and-shell-cover.webp
 author: whynotsnow
 lang: zh_CN
 tags: [功能说明, 站点配置, 外观设置, 导航]

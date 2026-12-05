@@ -3,7 +3,7 @@ title: 当前博客功能总览
 published: 2026-08-10
 updated: 2026-08-19
 description: 从内容、导航、个性化、媒体和发布输出几个方面说明当前博客已经启用的核心功能。
-image: ./cover.webp
+image: ./site-feature-guide-cover.webp
 author: whynotsnow
 lang: zh_CN
 tags: [功能说明, 站点配置, Astro, Svelte]

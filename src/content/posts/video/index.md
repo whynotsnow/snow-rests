@@ -3,7 +3,7 @@ title: 在文章中嵌入视频
 published: 2026-08-14
 updated: 2026-08-19
 description: 说明如何在 Markdown 文章中嵌入 YouTube、Bilibili 等外部视频，并保持页面可读性。
-image: ''
+image: ./video-cover.webp
 author: whynotsnow
 lang: zh_CN
 tags: [写作规范, Markdown, 视频, 媒体]

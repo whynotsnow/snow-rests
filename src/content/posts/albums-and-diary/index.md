@@ -3,7 +3,7 @@ title: 相册与日记页面
 published: 2026-08-18
 updated: 2026-08-19
 description: 说明当前博客已启用的相册和日记页面，以及本地图片、显式图片清单和静态日记数据的维护方式。
-image: ''
+image: ./albums-and-diary-cover.webp
 author: whynotsnow
 lang: zh_CN
 tags: [功能说明, 维护说明, 相册, 日记]

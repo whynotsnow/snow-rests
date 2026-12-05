@@ -3,7 +3,7 @@ title: agent-project-sidecar：让计划与执行可追踪
 published: 2026-08-28
 updated: 2026-08-28
 description: 介绍 agent-project-sidecar skill 是什么、解决什么问题、如何使用、内部工作方式，以及它在当前 blog 项目中的落地方式。
-image: ''
+image: ./agent-project-sidecar-skill-cover.webp
 author: whynotsnow
 lang: zh_CN
 tags: [Coding Agent, Sidecar, Planning, 工程化]

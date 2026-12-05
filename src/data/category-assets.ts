@@ -30,8 +30,8 @@ export const categoryAssets: Record<string, CategoryAsset> = {
 		description:
 			"记录当前博客系统的功能说明、写作规范、内容维护和发布输出。",
 		image: {
-			src: "/assets/desktop-banner/6.webp",
-			alt: "博客技术 category cover",
+			src: "/images/category/blog-tech.webp",
+			alt: "博客系统维护与发布流程的二次元插画",
 			position: "center",
 		},
 	},
@@ -39,8 +39,8 @@ export const categoryAssets: Record<string, CategoryAsset> = {
 		description:
 			"用于验证博客内容管线、分类、标签、分页和文章详情的测试内容。",
 		image: {
-			src: "/assets/desktop-banner/5.webp",
-			alt: "测试内容 category cover",
+			src: "/images/category/test-content.webp",
+			alt: "博客测试内容与质量校验的二次元插画",
 			position: "center",
 		},
 	},

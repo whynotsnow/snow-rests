@@ -3,7 +3,7 @@ title: Coding Agent 三件套总览
 published: 2026-08-28
 updated: 2026-08-28
 description: 从当前博客的工程化演进出发，说明为什么需要 agent-docs、agent-workspace 和 agent-project-sidecar 三个 skill 协同工作。
-image: ''
+image: ./coding-agent-skills-cover.webp
 author: whynotsnow
 lang: zh_CN
 tags: [Coding Agent, Agent Docs, Agent Workspace, Sidecar, 工程化]

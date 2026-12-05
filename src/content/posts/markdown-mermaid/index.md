@@ -3,7 +3,7 @@ title: Mermaid 图表写作
 published: 2026-08-13
 updated: 2026-08-29
 description: 说明如何在文章中使用 Mermaid 绘制流程图、时序图、状态图和占比图。
-image: ''
+image: ./markdown-mermaid-cover.webp
 author: whynotsnow
 lang: zh_CN
 tags: [写作规范, Markdown, Mermaid, 图表]

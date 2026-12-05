@@ -3,7 +3,7 @@ title: agent-workspace：让 Agent 操作有本地契约
 published: 2026-08-28
 updated: 2026-08-28
 description: 介绍 agent-workspace skill 是什么、解决什么问题、如何使用、内部工作方式，以及它在当前 blog 项目中的落地方式。
-image: ''
+image: ./agent-workspace-skill-cover.webp
 author: whynotsnow
 lang: zh_CN
 tags: [Coding Agent, Agent Workspace, Manifest, 工程化]

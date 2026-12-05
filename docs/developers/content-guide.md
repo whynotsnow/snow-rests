@@ -81,7 +81,13 @@ alias: ""
 pnpm new-post -- my-post-title
 ```
 
-脚本会在 `src/content/posts` 下创建 Markdown 文件。
+脚本会创建 `src/content/posts/my-post-title/index.md`。每篇文章使用独立目录，正文和封面等专属资源放在一起；封面可命名为 `my-post-title-cover.webp`，并通过相对路径引用：
+
+```yaml
+image: ./my-post-title-cover.webp
+```
+
+文章专属图片由 Astro 从 Markdown 所在目录编译。多个文章或页面共用的图片仍放在 `public/images`，并使用站内绝对路径引用。
 
 ## 分类和标签
 

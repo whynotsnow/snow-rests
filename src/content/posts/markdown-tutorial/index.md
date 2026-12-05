@@ -3,7 +3,7 @@ title: 文章写作与 Frontmatter
 published: 2026-08-11
 updated: 2026-08-19
 description: 说明当前博客文章的 Markdown 写法、Frontmatter 字段、路由别名和草稿发布规则。
-image: ''
+image: ./markdown-tutorial-cover.webp
 author: whynotsnow
 lang: zh_CN
 tags: [写作规范, 内容维护, Markdown, Frontmatter]

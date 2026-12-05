@@ -3,7 +3,7 @@ title: Markdown 扩展语法
 published: 2026-08-12
 updated: 2026-08-19
 description: 说明当前博客支持的提示块、GitHub 仓库卡片、剧透文本、代码高亮和数学公式等扩展写法。
-image: ''
+image: ./markdown-extended-cover.webp
 author: whynotsnow
 lang: zh_CN
 tags: [写作规范, Markdown, Expressive Code]

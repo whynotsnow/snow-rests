@@ -3,7 +3,7 @@ title: Feed、SEO 与分享输出
 published: 2026-08-19
 updated: 2026-08-19
 description: 说明当前博客如何生成 RSS、Atom、站点地图、摘要、分类索引和 Open Graph 相关输出。
-image: ''
+image: ./feeds-seo-and-og-cover.webp
 author: whynotsnow
 lang: zh_CN
 tags: [发布输出, SEO, RSS, Open Graph]

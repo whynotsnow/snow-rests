@@ -3,7 +3,7 @@ title: 分类与标签组织方式
 published: 2026-08-17
 updated: 2026-08-19
 description: 说明当前博客的分类、标签、分类页分页和 Tag 筛选规则。
-image: ''
+image: ./categories-and-tags-cover.webp
 author: whynotsnow
 lang: zh_CN
 tags: [内容管理, 维护说明, 分类标签]

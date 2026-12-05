@@ -1,7 +1,7 @@
-/* This is a script to create a new post markdown file with front-matter */
+/* This script creates an article folder with a Markdown entry point. */
 
-import fs from "fs";
-import path from "path";
+import fs from "node:fs";
+import path from "node:path";
 
 function getDate() {
 	const today = new Date();
@@ -13,47 +13,49 @@ function getDate() {
 }
 
 const args = process.argv.slice(2);
+if (args[0] === "--") args.shift();
 
-if (args.length === 0) {
+if (args.length === 0 || !args[0].trim()) {
 	console.error(`Error: No filename argument provided
-Usage: npm run new-post -- <filename>`);
-	process.exit(1); // Terminate the script and return error code 1
-}
-
-let fileName = args[0];
-
-// Add .md extension if not present
-const fileExtensionRegex = /\.(md|mdx)$/i;
-if (!fileExtensionRegex.test(fileName)) {
-	fileName += ".md";
-}
-
-const targetDir = "./src/content/posts/";
-const fullPath = path.join(targetDir, fileName);
-
-if (fs.existsSync(fullPath)) {
-	console.error(`Error: File ${fullPath} already exists `);
+Usage: pnpm new-post -- <filename>`);
 	process.exit(1);
 }
 
-// recursive mode creates multi-level directories
-const dirPath = path.dirname(fullPath);
-if (!fs.existsSync(dirPath)) {
-	fs.mkdirSync(dirPath, { recursive: true });
+const inputPath = path.normalize(args[0].trim());
+if (path.isAbsolute(inputPath) || inputPath.split(path.sep).includes("..")) {
+	console.error("Error: Filename must stay inside src/content/posts");
+	process.exit(1);
 }
 
+const relativePostPath = inputPath.replace(/\.(md|mdx)$/i, "");
+const postName = path.basename(relativePostPath);
+if (!postName || postName === "." || postName === path.sep) {
+	console.error("Error: Filename must include an article name");
+	process.exit(1);
+}
+
+const targetDir = path.resolve("./src/content/posts");
+const postDir = path.resolve(targetDir, relativePostPath);
+const fullPath = path.join(postDir, "index.md");
+
+if (fs.existsSync(fullPath)) {
+	console.error(`Error: File ${fullPath} already exists`);
+	process.exit(1);
+}
+
+fs.mkdirSync(postDir, { recursive: true });
+
 const content = `---
-title: ${args[0]}
+title: ${postName}
 published: ${getDate()}
 description: ''
 image: ''
 tags: []
 category: ''
-draft: false 
+draft: false
 lang: ''
 ---
 `;
 
-fs.writeFileSync(path.join(targetDir, fileName), content);
-
+fs.writeFileSync(fullPath, content);
 console.log(`Post ${fullPath} created`);
