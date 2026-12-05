@@ -109,10 +109,12 @@ export async function GET({
 	const avatarBuffer = fs.readFileSync(`./src/${profileConfig.avatar}`);
 	const avatarBase64 = `data:image/png;base64,${avatarBuffer.toString("base64")}`;
 
-	let iconPath = "./public/favicon/favicon.ico";
-	if (siteConfig.favicon.length > 0) {
-		iconPath = `./public${siteConfig.favicon[0].src}`;
-	}
+	const pngFavicon = siteConfig.favicon.find((favicon) =>
+		favicon.src.toLowerCase().endsWith(".png"),
+	);
+	const iconPath = pngFavicon
+		? `./public${pngFavicon.src}`
+		: "./public/favicon/favicon.png";
 	const iconBuffer = fs.readFileSync(iconPath);
 	const iconBase64 = `data:image/png;base64,${iconBuffer.toString("base64")}`;
 
