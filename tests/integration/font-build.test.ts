@@ -13,18 +13,26 @@ function runFontCommand(...args: string[]) {
 		{
 			cwd: rootDir,
 			encoding: "utf8",
+			timeout: 20_000,
 		},
 	);
 }
 
 describe("font build pipeline", () => {
-	it("produces deterministic, current WOFF2 packages", () => {
-		runFontCommand();
-		const firstManifest = fs.readFileSync(manifestPath, "utf8");
+	// 冷缓存需要生成品牌字体和可变阅读字体，给 CI 留出子集化时间。
+	it(
+		"produces deterministic, current WOFF2 packages",
+		{ timeout: 30_000 },
+		() => {
+			runFontCommand();
+			const firstManifest = fs.readFileSync(manifestPath, "utf8");
 
-		expect(runFontCommand("--check")).toContain("Font build check passed");
+			expect(runFontCommand("--check")).toContain(
+				"Font build check passed",
+			);
 
-		runFontCommand();
-		expect(fs.readFileSync(manifestPath, "utf8")).toBe(firstManifest);
-	});
+			runFontCommand();
+			expect(fs.readFileSync(manifestPath, "utf8")).toBe(firstManifest);
+		},
+	);
 });
