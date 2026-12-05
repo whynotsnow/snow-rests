@@ -3,6 +3,7 @@ title: Snow Rests 的发展历程：几次重要转变
 published: 2026-12-05
 updated: 2026-12-06
 description: 从个人 Blog 的构想到早期技术验证，再到 Agent 时代的重启、主题选型与多轮重构，记录项目如何逐渐独立为 Snow Rests。
+image: ./snow-rests-history-cover.webp
 author: whynotsnow
 lang: zh_CN
 tags: [站点历程, 工程化, Astro, Coding Agent]
