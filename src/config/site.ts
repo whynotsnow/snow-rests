@@ -6,8 +6,8 @@ export const SITE_LANG = "zh_CN"; // 语言代码，例如：'en', 'zh_CN', 'ja'
 export const SITE_TIMEZONE = 8; //设置你的网站时区 from -12 to 12 default in UTC+8
 
 export const siteConfig: SiteConfig = {
-	title: "怎么不下雪的blog",
-	subtitle: "此中有真意，欲辨已忘言",
+	title: "雪有所驻，思有所栖，事有所存",
+	subtitle: "Where thoughts settle and stories remain.",
 	siteURL: "https://blog.whynotsnow.com/",
 	siteStartDate: "2026-01-01",
 
@@ -37,7 +37,7 @@ export const siteConfig: SiteConfig = {
 		// 显示模式："text-icon" 显示图标+文本，"logo" 仅显示Logo
 		mode: "logo",
 		// 顶栏标题文本
-		text: "怎么不下雪",
+		text: "Snow Rests",
 		// 顶栏标题图标路径，默认使用 public/assets/home/home.webp
 		icon: "assets/home/home.webp",
 		// 网站Logo图片路径
@@ -111,14 +111,9 @@ export const siteConfig: SiteConfig = {
 
 		homeText: {
 			enable: true, // 在主页显示自定义文本
-			title: "怎么不下雪", // 主页横幅主标题
+			title: "Snow Rests", // 主页横幅主标题
 
-			subtitle: [
-				"时间在我与世界之间穿过",
-				"塑造了灵魂",
-				"留下空白",
-				"等待雪与回忆的到来",
-			],
+			subtitle: ["Where thoughts settle and stories remain."],
 			typewriter: {
 				enable: false, // 启用副标题打字机效果
 
