@@ -86,7 +86,6 @@
 
 .post-detail__title {
   position: relative;
-  max-width: var(--text-heading-measure);
   color: var(--text-primary);
   font-family: var(--font-heading);
   font-size: var(--text-title);
