@@ -1,54 +1,17 @@
+> 雪有所驻，思有所栖，事有所存。
 
-This website is **Snow Rests**: an independently maintained **Astro** and **Svelte** blog system with its own content pipeline, service layer, and design system.
+## 关于站长
 
-> Where thoughts settle and stories remain.
->
-> 雪憩
-> 让思绪沉淀，让故事留下
+这里的站长是「怎么不下雪」。我在这里记录个人站点建设、内容工程、Astro 与 Svelte 的实践，以及 Coding Agent 协作；也会用日记和相册留下日常片段。
+
+文章会尽量保留问题背景、尝试过程和最后的取舍。如果你也在做类似的事，欢迎在相关文章下交流。
+
+## 关于这个站点
+
+**Snow Rests** 是一处个人博客，由 Astro 与 Svelte 构建，文章使用 Markdown 编写。这里主要分享技术实践和站点建设记录，也保留日常内容。
+
+你可以从[文章归档](/archive/)按时间浏览，或从[分类页](/category/)按主题查找；[日记](/diary/)、[相册](/albums/)和[友链](/friends/)则是站点的其他内容入口。订阅更新可使用 [RSS](/rss.xml)。
+
+站点支持明暗主题、横幅与壁纸切换，文章提供分类、标签、搜索和目录等浏览方式。源码公开在 GitHub：
 
 ::github{repo="whynotsnow/snow-rests"}
-
-## 🌟 Theme Features
-
-### 🎨 Design & User Experience
-- **Modern & Elegant Design** - Clean, minimalist interface with beautiful typography
-- **Fully Responsive** - Optimized for all devices from mobile to desktop
-- **Dark/Light Mode** - Automatic theme switching with smooth transitions
-- **Beautiful Typography** - Enhanced readability with JetBrains Mono font
-- **Smooth Animations** - Fluid page transitions and interactive elements
-
-### 🔍 Content & Search
-- **Advanced Search** - Powered by [Pagefind](https://pagefind.app/) for fast, accurate results
-- **Enhanced Markdown** - Extended syntax with code highlighting and math support
-- **Interactive Table of Contents** - Auto-scroll navigation for long articles
-- **RSS Feed Generation** - Stay updated with automatic feed generation
-- **Reading Time Estimation** - Know how long articles take to read
-- **Post Categorization** - Organize content with tags and categories
-
-
-
-### 📱 Special Pages
-- **Anime Tracking Page** - Track your anime watching progress with ratings
-- **Friends Links Page** - Showcase friend websites with beautiful cards
-- **Diary/Moments Page** - Share life moments like social media posts
-- **Archive Page** - Organized timeline view of all posts
-- **About Page** - Customizable personal introduction (this page!)
-
-### 🛠 Technical Features
-- **Enhanced Code Blocks** - Powered by [Expressive Code](https://expressive-code.com/)
-- **Math Support** - LaTeX rendering with KaTeX for mathematical expressions
-- **Image Optimization** - PhotoSwipe gallery with lazy loading
-- **SEO Optimized** - Built-in sitemap and meta tags for better search visibility
-- **Performance Optimized** - Fast loading with caching and optimization
-- **Comment System Ready** - Integration support for Twikoo comments
-
-### 🎯 Advanced Markdown Features
-- **Callouts & Admonitions** - Beautiful info boxes with `> [!NOTE]`, `> [!TIP]`, `> [!WARNING]`
-- **Mathematical Equations** - Write LaTeX math with `$inline$` and `$$block$$` syntax
-- **GitHub Cards** - Embed repository cards with `::github{repo="user/repo"}`
-- **Syntax Highlighting** - Advanced code highlighting with line numbers
-- **Copy Code Buttons** - Easy code copying functionality
-
----
-
-*Built with ❤️ using Astro and inspired by modern web design principles.*
