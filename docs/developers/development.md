@@ -81,6 +81,8 @@ pnpm build
 
 字体子集必须在 `astro build` 之前生成。Astro Font API 从 `.font-build/` 读取 WOFF2，生成带 Hash 的 `/_astro/fonts/` 产物；原始 TTF 存放在 `scripts/fonts/source/`，不能放在 `src/assets/` 或 `public/`，避免被 Vite/Astro 当作可发布静态资源复制到 `dist/_astro/`。
 
+Noto Sans SC 源字体固定于 [Google Fonts 上游版本](https://github.com/google/fonts/tree/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/notosanssc)，通过 HarfBuzz 生成 400–700 可变字重的阅读子集。开发和测试模式还会收集相应的文章内容。许可证随站点发布于 `licenses/noto-sans-sc.txt`。
+
 如果启用了外部服务，构建可能依赖对应环境变量或网络访问。
 
 ## 检查

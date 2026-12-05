@@ -1,5 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
+import {
+	DEVELOPMENT_POSTS_CONTENT_BASE,
+	resolveBlogContentMode,
+	resolvePostsContentBase,
+} from "../../src/content-source.ts";
 
 const TEXT_EXTENSIONS = new Set([
 	".astro",
@@ -16,6 +21,7 @@ const TEXT_EXTENSIONS = new Set([
 
 const CJK_CHARACTER =
 	/[\u3000-\u303f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/u;
+const READING_CHARACTER = /[\p{Script=Latin}\p{Script=Han}\p{P}\p{N}]/u;
 
 const CJK_SAFELIST =
 	"0123456789，。！？；：‘’“”（）【】《》、·—…「」『』示例歌曲艺术家";
@@ -47,9 +53,10 @@ function walkTextFiles(directory, files = []) {
 	return files;
 }
 
-function addCjkCharacters(content, characters) {
+/** @param {Set<string>} characters */
+function addCharacters(content, characters, pattern) {
 	for (const character of content) {
-		if (CJK_CHARACTER.test(character)) characters.add(character);
+		if (pattern.test(character)) characters.add(character);
 	}
 }
 
@@ -65,23 +72,28 @@ export function resolveContentDirectory(rootDir, environment = process.env) {
 /**
  * @param {{ rootDir: string, environment?: NodeJS.ProcessEnv }} options
  */
-export function collectSiteCjkCharset({ rootDir, environment = process.env }) {
+function collectSiteCharset(
+	{ rootDir, environment = process.env },
+	pattern,
+	safelist,
+) {
 	if (!rootDir) throw new Error("rootDir is required to collect font text");
 
-	const characters = new Set(CJK_SAFELIST);
+	const characters = new Set(safelist);
 	const sourceDir = path.resolve(rootDir, "src");
 	const localContentDir = path.resolve(rootDir, "src/content");
 	const contentDir = resolveContentDirectory(rootDir, environment);
+	const overlayDir = path.resolve(rootDir, DEVELOPMENT_POSTS_CONTENT_BASE);
 
 	for (const filePath of walkTextFiles(sourceDir)) {
 		if (
-			contentDir !== localContentDir &&
-			(filePath === localContentDir ||
+			filePath.startsWith(`${overlayDir}${path.sep}`) ||
+			(contentDir !== localContentDir &&
 				filePath.startsWith(`${localContentDir}${path.sep}`))
 		) {
 			continue;
 		}
-		addCjkCharacters(fs.readFileSync(filePath, "utf8"), characters);
+		addCharacters(fs.readFileSync(filePath, "utf8"), characters, pattern);
 	}
 
 	if (contentDir !== localContentDir) {
@@ -91,11 +103,34 @@ export function collectSiteCjkCharset({ rootDir, environment = process.env }) {
 			);
 		}
 		for (const filePath of walkTextFiles(contentDir)) {
-			addCjkCharacters(fs.readFileSync(filePath, "utf8"), characters);
+			addCharacters(
+				fs.readFileSync(filePath, "utf8"),
+				characters,
+				pattern,
+			);
+		}
+	}
+
+	if (resolveBlogContentMode(environment) !== "production") {
+		const previewPosts = path.resolve(
+			rootDir,
+			resolvePostsContentBase(environment),
+		);
+		for (const filePath of walkTextFiles(previewPosts)) {
+			addCharacters(
+				fs.readFileSync(filePath, "utf8"),
+				characters,
+				pattern,
+			);
 		}
 	}
 
 	return [...characters].sort().join("");
+}
+
+/** @param {{ rootDir: string, environment?: NodeJS.ProcessEnv }} options */
+export function collectSiteCjkCharset(options) {
+	return collectSiteCharset(options, CJK_CHARACTER, CJK_SAFELIST);
 }
 
 /**
@@ -108,6 +143,12 @@ export function collectCharset(fontPackage, options) {
 			return getAsciiCharset();
 		case "site-cjk":
 			return collectSiteCjkCharset(options);
+		case "site-reading":
+			return collectSiteCharset(
+				options,
+				READING_CHARACTER,
+				getAsciiCharset() + CJK_SAFELIST,
+			);
 		default:
 			throw new Error(
 				`Unknown charset strategy for ${fontPackage.id}: ${fontPackage.charset}`,

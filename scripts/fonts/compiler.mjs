@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Fontmin from "fontmin";
+import subsetFont from "subset-font";
 import {
 	FONT_BUILD_DIR,
 	FONT_BUILD_VERSION,
@@ -169,12 +170,27 @@ export async function prepareFonts({
 			fs.rmSync(temporaryDir, { recursive: true, force: true });
 			fs.mkdirSync(temporaryDir, { recursive: true });
 			try {
-				await compileFont({
-					sourcePath,
-					outputPath,
-					charset,
-					temporaryDir,
-				});
+				if (fontPackage.variation) {
+					const font = await subsetFont(sourceBuffer, charset, {
+						targetFormat: "woff2",
+						variationAxes: { wght: fontPackage.variation },
+						preserveNameIds: [0, 13, 14],
+					});
+					const generatedPath = path.join(
+						temporaryDir,
+						fontPackage.output,
+					);
+					fs.writeFileSync(generatedPath, font);
+					validateWoff2(generatedPath);
+					fs.renameSync(generatedPath, outputPath);
+				} else {
+					await compileFont({
+						sourcePath,
+						outputPath,
+						charset,
+						temporaryDir,
+					});
+				}
 			} finally {
 				fs.rmSync(temporaryDir, { recursive: true, force: true });
 			}

@@ -37,4 +37,17 @@ export const FONT_PACKAGES = [
 		],
 		preload: false,
 	},
+	{
+		id: "reading",
+		family: "Noto Sans SC",
+		cssVariable: "--font-reading",
+		source: "scripts/fonts/source/noto-sans-sc-variable.ttf",
+		output: "noto-sans-sc-reading.woff2",
+		weight: "400 700",
+		variation: { min: 400, max: 700, default: 400 },
+		style: "normal",
+		charset: "site-reading",
+		locales: ["zh-CN"],
+		preload: false,
+	},
 ];

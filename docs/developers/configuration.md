@@ -52,7 +52,7 @@
 
 字体属于 Build 与 Design 基础设施，不再由 `siteConfig` 配置。字体源、字重、字符集策略、Locale 适用范围和 Astro CSS Variable 统一声明在 `scripts/fonts/config.mjs`；原始 TTF 使用小写 ASCII 文件名存放在 `scripts/fonts/source/`，不能放回 `src/assets/` 或 `public/`。
 
-`pnpm font:prepare` 根据当前准备完成的 Content、`src` UI 文本和固定 safelist 生成缓存于 `.font-build/` 的 WOFF2 子集。Astro Font API 再将这些产物发布为带内容 Hash 的 `/_astro/fonts/*.woff2`，并生成 `@font-face` 与 CSS Variable。当前 `--font-latin` 由 Zen Maru Gothic 生成 ASCII 子集，`--font-cjk` 由 Lolita V2 生成 CJK 子集；它们仍只是字体资源变量，语义字体栈由 Design Typography 的 `--font-body`、`--font-heading` 和 `--font-mono` 拥有。
+`pnpm font:prepare` 根据当前准备完成的 Content、`src` UI 文本和固定 safelist 生成缓存于 `.font-build/` 的 WOFF2 子集。Astro Font API 再将这些产物发布为带内容 Hash 的 `/_astro/fonts/*.woff2`，并生成 `@font-face` 与 CSS Variable。当前 `--font-latin` 和 `--font-cjk` 分别提供 Zen Maru Gothic 与 Lolita V2 品牌字子集。`--font-reading` 提供 Noto Sans SC 阅读字子集，覆盖站点用到的简体中文、拉丁字母、数字和标点，保留 400–700 可变字重。浏览器按实际使用请求阅读字，缺字由系统字体回退。语义字体角色见 [Design System](design-system.md)。
 
 新增 Locale 时，在字体包配置中补充 `locales`、`unicodeRange` 和对应字符集策略。只 Preload 当前首屏必需且体积较小的 Latin 字体；其他语言字体应依赖 `unicode-range` 按实际字符加载，或在用户准备切换语言时 Prefetch，不能默认 Preload 全部语言包。
 
