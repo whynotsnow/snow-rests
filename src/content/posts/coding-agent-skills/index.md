@@ -1,97 +1,210 @@
 ---
-title: Coding Agent 三件套总览
+title: 一套自用的 Coding Agent 需求开发工作流
 published: 2026-08-28
-updated: 2026-08-28
-description: 从当前博客的工程化演进出发，说明为什么需要 agent-docs、agent-workspace 和 agent-project-sidecar 三个 skill 协同工作。
+updated: 2026-12-06
+description: 介绍 agent-docs、agent-workspace 与 agent-project-sidecar 三个 Skill 的分工和配合方式，并以一次分类页改造需求为例，完整走一遍从讨论、决策、执行到验收的流程。
 image: ./coding-agent-skills-cover.webp
 author: whynotsnow
 lang: zh_CN
-tags: [Coding Agent, Agent Docs, Agent Workspace, Sidecar, 工程化]
-category: 博客技术
+tags: [Coding Agent, 需求开发, 工程化]
+category: 技术
 draft: false
 pinned: false
 priority: 76
-recommendScore: 64
+recommendScore: 86
 comment: true
 ---
 
-这个博客从 Mizuki 8.2 基线继续演进之后，已经不再是一个“改配置、调样式、加页面”的主题 fork。现在它有独立的 `service layer`、`content pipeline`、`Design System`、`runtime modules`、`impact-based testing`、`Agent Workspace Spec` 和相邻的 `planning sidecar`。这些结构让项目更可维护，也让 Coding Agent 面临更高的上下文要求。
+用 Coding Agent 做需求，常常要在几轮对话里才能把一件事想清楚。第一轮只说想改哪里，第二轮看过现状，才发现问题比原先设想的更宽；方案定下来以后，又可能要换一个 Agent，或者隔几天再回来实现。最容易丢的正是已经谈定的细节：改动确实做出来了，但它有没有解决最初要解决的问题、有没有顺手改掉原来依赖的行为，单看一份代码差异很难回答。
 
-如果没有明确的项目记忆，Agent 很容易重复犯同样的错误：把页面逻辑写回 route page、绕过 Content Store 直接查内容、把 runtime state 放进 service、把一次性运行日志写进公开文档，或者在没有 sidecar 授权的情况下直接实现计划项。
+这套流程由三个 Skill 支撑：`agent-docs`、`agent-workspace` 和 `agent-project-sidecar`。它们各自解决一类问题，组合起来则把「讨论 → 决策 → 执行 → 验收」固定成可查的记录：需求范围、方案取舍、任务拆分和验证证据都写进项目里，而不是只留在某一次对话中。因此开发中断以后，换一个会话、换一个模型，甚至换一个 Agent 接手，都能从这些记录继续往下做。
 
-因此，当前项目把三个 skill 作为长期维护的基础设施：
+下面先看三个 Skill 各自负责什么，再说明它们怎样配合，最后用一次真实的分类页改造需求，把这个流程完整走一遍。
 
-- [agent-docs](https://github.com/whynotsnow/agent-skills/tree/main/skills/agent-docs)
-- [agent-workspace](https://github.com/whynotsnow/agent-skills/tree/main/skills/agent-workspace)
-- [agent-project-sidecar](https://github.com/whynotsnow/agent-skills/tree/main/skills/agent-project-sidecar)
+## Skill 介绍
 
-它们维护在 [whynotsnow/agent-skills](https://github.com/whynotsnow/agent-skills)，目标不是让 Agent 多背几条规则，而是把 AI-assisted maintenance 变成可追踪、可验证、可恢复的工程流程。
+三个 Skill 放在同一个源码仓库里，按当前 Agent 支持的方式安装到相应目录，保留 Skill 文件与引用资料即可。它们可以单独使用，也可以组合使用；组合时的分工大致是：一个管长期知识，一个管过程状态，一个管运行环境与信息边界。 [agent-skills 源码](https://github.com/whynotsnow/agent-skills)
 
-## 这个系列
+### agent-docs：文档规范化与经验复用
 
-本文是总览，后面三篇分别介绍每个 skill：
+`agent-docs` 负责项目文档。它给 README、AGENTS.md、开发者文档和 Agent 文档分别划定职责：README 说明项目是什么、怎样开始；AGENTS.md 规定 Agent 动手前该读什么；开发者文档解释架构与配置；Agent 文档保留项目地图、验证策略和已经踩过的坑。在 Snow Rests 里，这四类文档就这样各归其位。
 
-| 文章 | 关注点 |
-| --- | --- |
-| [agent-docs：让项目文档有稳定 owner](/posts/agent-docs-skill/) | README、AGENTS、`docs/developers/` 和 `docs/agents/` 的职责边界。 |
-| [agent-workspace：让 Agent 操作有本地契约](/posts/agent-workspace-skill/) | `.agent-workspace/manifest.json`、project-local tooling、public knowledge 和 local state。 |
-| [agent-project-sidecar：让计划与执行可追踪](/posts/agent-project-sidecar-skill/) | `../blog.sidecar`、plan items、decisions、runs、validation notes 和 handoffs。 |
+它的重点不是多写文档，而是让文档有条理、可复用。一次排错的过程可以留在任务记录里，但其中能被下次复用的规则，应当被提炼进对应文档：放在哪一类文档、用什么口径描述、由谁维护，都有约定。这样下一个相似问题出现时，先查文档就知道该注意什么，不必再从零推理一遍。
 
-三篇专题不是孤立教程。它们共同回答一个问题：当一个项目越来越复杂时，Coding Agent 应该如何知道“该读什么、能改什么、如何验证、哪里记录”。
+具体做法是：接手项目时先用 `status` 看清有哪些文档入口，再用 `audit` 找出重复或可能过时的规则；做某个需求时，让 Agent 从入口出发，只读相关的几篇；工作完成后，把值得留下的规则补回对应文档，最后用 `validate` 检查文档结构。举例来说，「分类的展示名称可以改，网址里的 slug 尽量保持稳定」是每次维护分类都用得上的约定，应该写进分类管理文档；而这次修改由哪个需求提出、涉及哪些分类、查过哪些旧链接，则可以顺着任务记录去追。 [agent-docs 使用说明](https://github.com/whynotsnow/agent-skills/tree/main/skills/agent-docs)
 
-## 三个 skill 的分工
+### agent-workspace：运行环境与信息边界
 
-`agent-docs` 负责文档结构。它判断什么内容应该留在 README，什么内容应该进入开发者文档，什么内容应该写给 Agent，什么内容不应该被写进公开仓库。
+`agent-workspace` 规定 Agent 在一个项目里怎样操作，以及哪些信息可以离开本地。Snow Rests 用 `.agent-workspace/manifest.json` 声明三件事：公开知识放在哪里、项目自己的工具从哪里运行、本地状态存在哪里。Agent 读过这份清单后，应优先调用项目声明的实现；Skill 只提供通用的查找与使用方法，项目内维护的命令则跟着代码一起演进。
 
-`agent-workspace` 负责工作区契约。它让 Agent 能识别一个项目公开声明了哪些知识、有哪些本地工具、哪些 runtime observation 属于私有状态，以及如何使用项目自己的 validator。
+它管两类边界。一是经验分享：Agent 可能需要确认本机是否具备浏览器测试能力，但机器路径、私有地址和原始日志只在本地使用；可以交接给别人的是简化后的结论，例如「在固定样本上用 Playwright 验证了筛选和后退」，或者「还缺窄屏上的验收」。二是运行环境：完成一次验证需要哪些条件、记录在哪里、下一位维护者怎样复现，也由这份约定写清楚，避免靠猜。
 
-`agent-project-sidecar` 负责计划和执行记录。它把 plans、decisions、runs、validation notes 和 handoffs 放到相邻 sidecar 中，避免产品源码仓库被过程记录淹没。
+在 Snow Rests 里，工作区检查和验证范围都来自仓库自己的命令。
 
-这三个 skill 对应三个不同层级：
+```bash
+node .agent-workspace/tools/agent-workspace.mjs validate
+pnpm test:plan
+```
 
-| 层级 | 负责对象 | 不负责对象 |
+第一条确认工作区约定是否成立，第二条根据本次改动给出需要跑的产品测试。 [agent-workspace 使用说明](https://github.com/whynotsnow/agent-skills/tree/main/skills/agent-workspace)
+
+### agent-project-sidecar：开发留痕与进度恢复
+
+`agent-project-sidecar` 负责需求开发的过程。凡是需要多轮讨论、明确决定和分步验收的工作，都可以放到源码仓库旁边的 Sidecar 里。一个 RM 代表一项完整需求，记录用户遇到了什么、怎样才算做成；Decision 记录选了哪套方案、其他选项为什么暂缓；Task 把需求拆成可以交给开发者执行的工作；Plan 给 Agent 写清实施顺序、范围和检查方式；做完之后，Run 留下验证证据，Handoff 说明还有什么需要接着做。
+
+这个 Skill 的核心能力是开发留痕，以及由留痕换来的可恢复性。所有状态和进度都写进 Sidecar 仓库，与源码一起版本化：需求范围、已定的方案、任务清单、验证证据都不依赖某一次对话存在。开发中途停下来，过几天换一个会话继续、换一个模型继续，甚至换一个 Agent 接手，只要读一遍 Sidecar，就能知道做到哪一步、为什么这样定、还剩什么没做完。
+
+这些记录并不需要都手动写。Task 和 Plan 的初稿、以及状态的推进，都可以交给 Agent：它读过 RM 和 Decision，把需求拆成能独立验收的 Task，写出实施顺序和检查方式；每完成一段，就把验证结论写进 Run，任务状态也随之从 `ready` 走到 `running`、`in_review`，验收后再标成 `done`。开发者主要确认目标、边界和最终结果。
+
+在 Snow Rests，可以从源码仓库运行 `pnpm --silent sidecar:status --json` 查看状态，再读具体的 Task 和 Plan。只改一段摘要，通常用不着建一份完整需求；能独立交付的小改动，也可以按范围单独记录。而对于涉及多个入口或数据约定的改动，Sidecar 记下的决策上下文能让下一次接手的开发者或 Agent 直接读到当初为什么这样选，不必重新推演一遍。 [agent-project-sidecar 使用说明](https://github.com/whynotsnow/agent-skills/tree/main/skills/agent-project-sidecar)
+
+### Skill 分工
+
+| Skill | 负责什么 | 文档与记录 | 规范与指引 |
+| --- | --- | --- | --- |
+| `agent-docs` | 项目规范与架构 | README、AGENTS.md、开发者文档、Agent 文档 | 项目约定怎样做事、以前踩过哪些坑 |
+| `agent-workspace` | Agent 运行环境，项目公开规范 | manifest、工具入口、脱敏后的运行结论 | 该跑哪些命令、哪些信息不能带出本地 |
+| `agent-project-sidecar` | 需求开发情况记录 | RM、Decision、Task、Plan、Run、Handoff | 需求范围、已定的方案、待办任务、验证证据 |
+
+## 三个 Skill 如何配合
+
+三者的边界可以这样理解：`agent-docs` 保存这个项目长期成立的知识，`agent-project-sidecar` 保存这一次需求的过程，`agent-workspace` 规定这些内容在什么环境里产生、哪些可以公开。一次完整的需求开发会依次用到三者：
+
+1. 需求讨论：`agent-docs` 提供现有入口和内容约定，`agent-project-sidecar` 建立 RM，写下读者目标与验收标准。
+2. 方案决策：把候选方案和取舍理由写进 Decision；验证要走哪些命令，按 `agent-workspace` 声明的项目入口确定。
+3. 任务执行：Task 与 Plan 交给 Agent；实现过程、跑过的检查和未覆盖的风险写进 Run。
+4. 评审与验收：回到 RM 核对整体目标；验收通过后，可复用的规则回流到 `agent-docs`，需要交接的结论按 `agent-workspace` 的边界脱敏。
+
+### 开发者与 Agent 分工
+
+执行细节交给 Agent 之后，开发者的角色可以收得很窄：定目标、定取舍、验收结果。中间那些需要耐心的动作，比如读现状、起草 Task、编写 Plan、推进状态、跑验证、写 Run，都可以交给 Agent，只在需要判断的地方停下来。
+
+| 阶段 | 开发者 | Agent |
 | --- | --- | --- |
-| `agent-docs` | 长期项目文档和读者分区 | 计划项状态、运行记录全文、本地机器状态 |
-| `agent-workspace` | 工作区 manifest、公开知识、local tooling、disclosure boundary | 具体计划看板、业务功能实现 |
-| `agent-project-sidecar` | planning records、execution traceability、handoff | 产品源码、正式项目文档、部署配置 |
+| 目标与范围 | 提出需求，确定读者和验收标准 | 读现状，列出受影响的入口与风险 |
+| 方案取舍 | 决定兼容性与产品上的取舍 | 比较候选方案，起草 Decision |
+| 任务与 Plan | 确认边界和优先级 | 拆分 Task，写出实施顺序与检查方式 |
+| 实现与验证 | 抽查关键路径，决定是否返工 | 改代码、跑命令，把结论写进 Run |
+| 状态流转 | 验收通过后确认关闭 | 推进 `ready` → `running` → `in_review`，并附上 Run |
+| 知识沉淀 | 确认哪些规则值得长期保留 | 把可复用的规则写回对应文档 |
 
-## 一次任务如何流动
+任何一步中断，下次重启需求时无论开发者还是 Agent——读三个地方就够了：文档说明项目怎么做事，Sidecar 说明这件事做到哪，workspace 说明该跑什么命令、什么信息不能带出去。
 
-在当前博客中，一次非平凡 Coding Agent 任务通常按下面的顺序运行：
+## 这套工作流实际解决了什么
 
-1. 从 `AGENTS.md` 进入，确认仓库强制规则。
-2. 按任务范围读取 `docs/agents/workflow.md`、`project-map.md`、`runtime-playbook.md` 或对应 `docs/developers/` 文档。
-3. 如果任务来自 sidecar，运行 `pnpm --silent sidecar:status --json`，只执行 `ready` 或 `running` 的 item。
-4. 实现时遵守 `service layer`、`Design layer`、`runtime module` 和 `content pipeline` 的 ownership boundary。
-5. 运行 `pnpm test:plan` 获取 impact-based validation plan。
-6. 按计划运行最小充分验证，例如 `pnpm lint:md`、`pnpm check`、`pnpm test:integration`、`pnpm build:astro` 或 Playwright smoke。
-7. 如果改动触及 Agent Workspace 文件或公开记忆，运行 `node .agent-workspace/tools/agent-workspace.mjs validate`。
-8. 如果产生了可复用失败模式，写入合适的 Agent 文档；如果是计划执行证据，写入 sidecar，而不是塞进 README。
+- 中断可恢复：进度不在对话里，而在 Sidecar 的记录里。换会话、换模型、换 Agent，读记录就能接着做。
+- 决策可追溯：为什么选这套方案、放弃了什么，都写在 Decision 里，下一次改动不必重新推演。
+- 经验可复用：一次性的排错过程留在 Run 里，能复用的规则提炼进文档，下次先查文档而不是先试错。
+- 边界清晰：哪些结论可以公开交接、哪些环境信息只能留在本地，有明确的约定，不会把私有信息带进仓库。
 
-这个流程看起来比“直接改代码”更重，但它解决的是长期维护问题。项目越复杂，随手修复越容易制造下一次误解。
+## 以分类页改造需求为例来实践这个工作流
 
-## 三者配合的关键边界
+下面用一个真实做过的需求把流程走一遍：给 Snow Rests 增加独立分类页，并在分类页里支持标签筛选。站点上的实现已经是最终版本，但为了说明每一步怎样交接，文中出现的 RM、Task、Run 记录与面板截图都是专门整理的模拟数据，不对应任何真实的 Sidecar 条目。
 
-三者最重要的配合点是 ownership boundary。
+### 需求背景
 
-README 是项目入口，不是变更流水账。`docs/developers/` 是人类维护者的中文文档，不承担 Agent 私有运行细节。`docs/agents/` 是 Agent 可复用知识，不存储未脱敏日志。`.agent-workspace/local/` 可以帮助当前 Agent 理解本地环境，但不能被复制到公开文件。`../blog.sidecar` 记录计划和执行证据，但不拥有产品源码。
+Snow Rests 是基于 Astro 与 Svelte 的个人博客，文章按分类和标签组织，页面在构建时静态生成。在早期主题里，分类和标签主要从归档附近进入：归档按时间排列，很适合回答「上个月写了什么」，但第一次来的读者往往只关心主题，比如「有没有写 Astro 的文章」。这类读者得先翻完整份时间列表，才能找到感兴趣的内容。
 
-当这些边界清晰后，Agent 就不会把所有信息都混进一个地方。它会知道：
+更麻烦的是筛选状态无处安放。文章详情页虽然有分类和标签链接，但点进去只能回到归档，读者原来的浏览意图就丢了；想把自己看到的那一组文章发给别人，也没有一个能表达筛选范围的地址。首页的分类卡片同样只承担导航，并没有真正的分类浏览页。
 
-- 项目身份和快速开始写进 README。
-- 架构、配置、部署、内容维护写进 `docs/developers/`。
-- Agent workflow、project map、runtime failures 写进 `docs/agents/`。
-- 本地能力和隐私状态留在 `.agent-workspace/local/`。
-- 计划、决策、验证证据和 handoff 留在 sidecar。
+### 这次要交付什么
 
-## 对 Mizuki 重构的意义
+把读者的动作列出来，需求范围就清楚了。
 
-这个博客相对 Mizuki 8.2 的变化，不只是新功能数量更多，而是维护模型变了。原模板更像一个功能丰富的静态博客主题；当前项目更像一个可持续演进的 content engineering system。
+| 读者的动作 | 验收时应看到的结果 |
+| --- | --- |
+| 想按时间翻看旧文 | 归档仍按时间浏览，不受本次改动影响 |
+| 从首页点「技术」分类 | 进入有文章可读的独立分类页 |
+| 从文章点「Coding Agent」标签 | 到所属分类，并带上这个标签的筛选结果 |
+| 把筛选地址发给别人 | 对方直接打开或刷新后，能得到地址所表达的筛选状态 |
 
-Coding Agent 三件套让这种演进有了配套治理：
+四条里最容易低估的是最后一条：筛选状态写不写进网址，决定了直达、刷新、后退和分享能不能成立，也决定了后面验证要覆盖哪些动作。范围之外的部分同样要写清楚：文章内容模型不动，归档的时间浏览不动，详情页正文不动。
 
-- `agent-docs` 保证文档不会随功能扩展失去 owner。
-- `agent-workspace` 保证 Agent 不会凭经验猜测项目运行边界。
-- `agent-project-sidecar` 保证计划和执行证据不会污染产品源码。
+### 完整流程
 
-这也是当前项目接近 `Mizuki 9.0.0` 级别迭代的重要原因：它不只是在页面和样式上重构，也在把 AI-assisted development、validation、documentation 和 planning 纳入正式工程规范。
+一次需求从讨论到验收，会沿着下面的路径推进；每一段都对应 Sidecar 里的一类记录。
+
+```mermaid
+---
+config:
+  flowchart:
+    rankSpacing: 18
+    nodeSpacing: 24
+    padding: 8
+---
+flowchart TD
+    accTitle: 一项需求从讨论到验收
+    accDescr: 明确读者目标再决定方案，把决定拆成可执行任务，实施后用证据评审和验收，未达到验收条件时回到任务继续处理。
+    Need[需求讨论] --> Decision[记录方案决定]
+    Decision --> Plan[拆分任务和 Plan]
+    Plan --> Work[实现和验证]
+    Work --> Review[评审与验收]
+    Review -->|达到验收条件| Done[更新文档与归档]
+    Review -->|发现缺口| Plan
+```
+
+> 图中的 RM、Decision、Task、Plan、Run、Handoff 都是 `agent-project-sidecar` 里的记录类型；下面的面板截图同样是模拟数据，用来说明这些记录长什么样。
+
+![Sidecar 模拟需求 DEMO-RM-0001 的详情面板，显示需求已定案、分类入口任务已完成、标签筛选任务待验收，以及关联的方案决定和验收标准。](./category-workflow-sidecar-rm.webp)
+
+截图里是一个模拟的 RM：分类入口已经验收，标签筛选还有场景待确认，整个需求因此停在「已定案」。面板同时列出关联的 Decision 和验收标准，评审时可以先用它核对范围，再打开对应任务看 Plan 与 Run。
+
+### 把需求写成可以验收的条目
+
+「给分类单独做一页」，很容易让 Agent 直接去加路由。更稳妥的做法，是先让它读现有内容组织和项目地图，列出已经在服务这件事的入口：分类可能出现在首页卡片里，文章详情有分类和标签链接，原来的归档还留着读者的收藏。只改新页面本身，很难发现这些旧入口仍在走原有路径。
+
+分类这个案例里，落进 RM 的是四条验收动作和一条整体目标：读者能按主题找到文章，并按上面的表逐条确认；标签用静态生成还是客户端筛选，则留待方案比较。在这个阶段，`agent-docs` 帮 Agent 找到现有入口和规则，Sidecar 留下读者目标、当前范围和待讨论的问题。以后判断改动有没有偏题，可以拿页面对照这张表：如果做出一个好看的分类页，却没有修好文章里的标签入口，第三行就仍然交付不了。
+
+### 把选定的方案和取舍留下来
+
+这个需求可以做全静态：把「技术」以及「技术之下的 Astro」都生成为独立页面，链接容易处理，但分类、标签和分页组合一多，构建与维护要面对的地址数量会迅速膨胀。另一种思路是把完整列表和筛选都交给浏览器，代价是普通分类页打开后，要等客户端拿到数据才看得到文章。
+
+Snow Rests 最后选的是折中方案：分类由 Astro 静态生成，第一屏就能看到文章。分类根地址 `/category/tech/` 是第一页，之后从 `/page/2/` 开始；标签留在当前分类内，用 `/category/tech/?tag=coding-agent` 表达筛选。浏览器拿到该分类的紧凑 JSON 索引后完成筛选和分页，`tagPage` 表示筛选结果的页码。索引包含标题、摘要、封面、标签和生成好的 URL，正文仍留在详情页。
+
+这套做法也把一部分复杂度交给了浏览器，因此还要约定它的行为：合法的标签地址应当能直达，未知标签要明确显示空结果，索引请求失败时可以重试；快速切换标签时，较慢的请求不能用旧结果覆盖新结果。普通分类页可以在网络条件允许时，等首屏稳定后预取索引；遇到省流量或慢速网络，则等读者真正进入标签模式再发起请求。
+
+这些理由和随之而来的验证工作，都写进 Decision。后续如果想为某个标签单独做专题页，还能看到当初省下的是大批组合路由；如果确实有一篇足够成熟的专题，也可以就它重新做一次决定。至于分类地址和索引当前怎样工作，则留在维护文档里，供日常查阅。 [分类管理](https://github.com/whynotsnow/snow-rests/blob/main/docs/developers/category-management.md)
+
+### 拆成可以实现和独立检查的任务
+
+方案定了以后，让 Agent 顺着项目地图找入口和代码归属，再拆工作。分类这个例子，可以先把内容索引、基础分类地址和站内链接走通，再交付标签筛选、浏览器导航和失败处理。这样接手的人能分别验证「分类本身可用」和「筛选状态跟着网址走」，评审时也容易看出哪一段影响了现有读者路径。
+
+以筛选任务为例，Plan 可以这样写：
+
+| 项目 | 可以写进 Plan 的内容 |
+| --- | --- |
+| 入口 | 从文章标签、分类控件和可直接访问的筛选地址进入 |
+| 数据与职责 | 内容服务生成链接和紧凑索引，分类组件负责浏览器里的筛选、页码与错误状态 |
+| 约定 | 普通分类页使用静态分页，筛选结果用查询参数表达，首页和详情复用现有链接 |
+| 验收 | 直达、刷新、后退、未知标签、失败重试和跨页切换都要覆盖 |
+| 边界 | 改动集中在分类相关入口和筛选，文章内容模型沿用原有结构 |
+
+有了这些约定，Agent 才能判断代码该改在什么地方。例如普通分类页由 Astro 渲染，进入标签模式后切到 Svelte，但读者看到的仍然是同一套文章卡片；如果两边摘要对不上，就要先查清这两处输入各自怎样挑选摘要，再找出可以复用的卡片数据与渲染规则。页面的查询状态和重试逻辑则留在分类组件里。项目地图和内容约定在这一刻直接起作用，它们让一份可执行的 Plan 落到具体边界。 [分类页的数据构建](https://github.com/whynotsnow/snow-rests/blob/main/src/services/category-page.ts) · [标签筛选客户端](https://github.com/whynotsnow/snow-rests/blob/main/src/components/category/category-page-client.ts)
+
+### 换一个 Agent 继续实现
+
+Plan 准备好之后，下一轮通常只需要指出任务，再说明这次要看到什么。这一节对应的正是工作流里最常见的场景：上一轮可能已经过去好几天，也可能换了模型。交接时不需要重述背景——需求范围、已经定下的方案和剩余任务都在 Sidecar 里，新接手的 Agent 读完这几份记录就能进入状态。下面是一段可以复用的交接写法，假设分类页已经做完，这一轮继续做标签筛选。
+
+> 先读筛选 Task、对应的 Plan 和分类路由决定，确认仓库状态后继续实现。从文章打开 Coding Agent 标签，应在「技术」分类内筛选。用固定文章验证直达、刷新、翻页和失败重试，留下复现入口与检查结果。如果发现现有收藏地址需要改变，先把影响记回需求，再交给维护者决定是否调整地址。
+
+这段话里的「是否改变地址」值得保留。实现时可能会发现，普通分页和标签分页都能显示第二页，很容易想到把两种地址统一成同一个格式；但地址一旦改变，已经分享出去的链接就会受影响，这属于产品和兼容性上的选择。至于用哪个内部函数解析 `tagPage`，只要能满足行为约定，就交给开发者决定。两类判断分开记录之后，Agent 可以继续推进明确的部分，评审也更容易找到真正需要确认的变动。
+
+交接之后，Task 的拆分、Plan 的编写和状态推进同样交给 Agent；开发者只在「是否改变地址」这类取舍上给出结论。
+
+这样的交接在两次对话之间同样成立：Sidecar 提供任务和决定，`agent-docs` 带 Agent 找到分类与内容管线规则，`agent-workspace` 把它引到项目自己的测试入口。如果接手时发现 Plan 引用的文件已经移动，可以先按现行项目地图修正实现位置；如果发现旧链接的行为与 Decision 冲突，就把两边的证据放进同一个问题里，避免后来的人各按一套规则继续做。
+
+### 沿着读者入口验证，再交给维护者评审
+
+任务进入执行后，让 Agent 从仓库自己的命令查影响范围：分类名归一化、URL 生成和分页边界，可以在相应测试里精确检查；站内点击、浏览器历史恢复、请求失败后能否继续，则要在浏览器里实际走一遍。一个能打开的页面，只覆盖了其中一种情况。
+
+自动化验证使用固定的测试文章。正式分类只有几篇文章时，根本看不出第 2 页切换标签后会发生什么；用超过一页的样本，才能检查旧页码有没有被带进新的筛选、切回去是否恢复。还可以让索引请求失败一次，确认重试出现，再恢复请求看结果是否回来。正式内容则用来预览读者实际会看到的标题、封面和入口组合。两种验证各有清楚的目标。 [分类列表测试](https://github.com/whynotsnow/snow-rests/blob/main/tests/e2e/features/post-list.spec.ts)
+
+Run 里可以写明测的是哪个版本和环境、从哪些入口操作、哪些检查通过、哪些还没有覆盖。比如桌面筛选已经通过、窄屏翻页尚未检查，就在交接里留下该用的入口和预期，评审仍然有明确的工作可做。记录中的截图和日志只保留与结论有关的部分。这样评审者既能复跑测试，也能自己在预览里选一个标签，把结果发给另一位读者试用。
+
+验收交互时，还应该加一个与「第一次打开」不同的动作：先收窄到 Coding Agent 标签，刷新，再清除筛选并点击浏览器后退。几个单独页面都能打开，组合起来仍可能丢掉筛选状态。一旦发现这种缺口，就把实际地址、可见结果和复现顺序写回 Task，回到实现继续补；补完先复跑这条路径，再检查与它共享状态的分页和重试是否受影响。
+
+### 验收后把长期知识写回项目
+
+验收这个需求时，要回到最初想解决的问题：读者能否按主题找到文章，能否沿着已有文章继续读下去，分享和返回能否保住他选好的范围。每条 Task 通过各自的检查之后，还要看这些入口组合起来是否满足整个需求。确认通过后，项目文档补上当前规则，Sidecar 保存决定、任务、Run 和交接，任务状态也由 Agent 标成 `done`；如果某次提交直接执行了某个 Task，提交说明可以用 `Sidecar-Task: <id>` 连回它。
+
+后续如果想给「技术」改名，可以先从分类管理文档看名称与 slug 的区别，知道如何保住现有地址；如果要重新考虑标签专题页，就去读当时留下的决定和测试。需求开发到这一步，才真正接得上后面的维护：现在的代码说得清，过去的取舍查得到，下一次想改变行为时，也有办法验证哪些入口会受影响。

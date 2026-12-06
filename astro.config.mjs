@@ -58,6 +58,26 @@ export default defineConfig({
 	trailingSlash: "always",
 
 	output: "static",
+	redirects: {
+		"/posts/site-feature-guide": "/about/#如何浏览",
+		"/posts/appearance-and-shell": "/about/#如何浏览",
+		"/posts/activity-center-guide": "/about/#如何浏览",
+		"/posts/albums-and-diary": "/about/#如何浏览",
+		"/posts/toc-guide": "/about/#如何浏览",
+		"/posts/feeds-seo-and-og": "/about/#如何浏览",
+		"/posts/agent-docs-skill":
+			"/posts/coding-agent-skills/#agent-docs文档规范化与经验复用",
+		"/posts/agent-workspace-skill":
+			"/posts/coding-agent-skills/#agent-workspace运行环境与信息边界",
+		"/posts/agent-project-sidecar-skill":
+			"/posts/coding-agent-skills/#agent-project-sidecar开发留痕与进度恢复",
+		"/posts/categories-and-tags": "/posts/markdown-writing/#分类和标签",
+		"/posts/markdown-extended": "/posts/markdown-writing/#组织正文和目录",
+		"/posts/image-grid-gallery": "/posts/markdown-writing/#图片和画廊",
+		"/posts/markdown-mermaid":
+			"/posts/markdown-writing/#用-mermaid-表达流程",
+		"/posts/embedded-video": "/posts/markdown-writing/#嵌入视频",
+	},
 
 	integrations: [
 		swup({
@@ -135,7 +155,10 @@ export default defineConfig({
 		svelte({
 			preprocess: vitePreprocess(),
 		}),
-		sitemap(),
+		sitemap({
+			filter: (page) =>
+				new URL(page).pathname !== "/posts/encrypted-example/",
+		}),
 	],
 	markdown: {
 		remarkPlugins: [

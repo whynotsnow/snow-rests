@@ -40,7 +40,7 @@
 | 影响面测试 | `pnpm test:plan` 和 `pnpm test:affected` 根据改动路径选择最小充分验证，避免每次文档或局部改动都跑全量回归。 |
 | 失败记忆 | `docs/agents/runtime-playbook.md`、`failure-index.md` 和 `memory.json` 记录可复用的 troubleshooting patterns，减少重复调试。 |
 
-这三个 skill 的公开基线维护在 [whynotsnow/agent-skills](https://github.com/whynotsnow/agent-skills)。项目内会通过系列文章持续说明它们如何配合使用，当前入口见 [Coding Agent 三件套总览](./src/content/posts/coding-agent-skills.md)。
+这三个 skill 的公开基线维护在 [whynotsnow/agent-skills](https://github.com/whynotsnow/agent-skills)。项目内会通过系列文章持续说明它们如何配合使用，当前入口见 [一套自用的 Coding Agent 需求开发工作流](./src/content/posts/coding-agent-skills/index.md)。
 
 对 Coding Agent 来说，这个仓库的核心约束是：先读入口规则，再按 task scope 读取最小必要文档；实现时尊重 service layer、Design layer 和 runtime module boundary；验证时按 impact-based testing 选择命令；产出时明确说明实际跑过的 checks 和未覆盖的 residual risks。
 

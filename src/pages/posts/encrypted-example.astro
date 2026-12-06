@@ -1,0 +1,28 @@
+---
+import Comment from "@components/comment/index.astro";
+import TwikooHead from "@components/comment/TwikooHead.astro";
+import Markdown from "@components/misc/Markdown.astro";
+import PageHeader from "@components/page/PageHeader.astro";
+import { commentConfig } from "@/config/comments";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+
+const path = "/posts/encrypted-example/";
+const title = "加密文章能力说明";
+const enabled = Boolean(commentConfig.enable && commentConfig.twikoo);
+---
+
+<MainGridLayout {title} canonicalUrl={path} layoutPolicy="content">
+	<meta slot="head" name="robots" content="noindex" />
+	{enabled && <TwikooHead slot="head" />}
+	<div class="card-base ds-surface-card px-9 py-6" data-pagefind-ignore="all">
+		<PageHeader {title} />
+		<Markdown class="mt-2">
+			<p>
+				加密文章的写法和公开信息范围已并入
+				<a href="/posts/markdown-writing/#加密文章">《在 Snow Rests 写文章》</a>。
+				原文讨论保留在这里。
+			</p>
+		</Markdown>
+		<Comment {enabled} {path} bare />
+	</div>
+</MainGridLayout>

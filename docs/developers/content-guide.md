@@ -68,6 +68,8 @@ alias: ""
 - `alias` 不能包含 query、hash、反斜杠、控制字符、空路径段、`.`、`..` 或非法 percent encoding。
 - alias 与其他 alias、任意文章文件名发生解码后、NFC 且大小写无关的冲突时，构建会一次性报告所有冲突并终止。
 
+合并已发布文章时，在 `astro.config.mjs` 的 `redirects` 中维护退役地址，优先指向能承接读者问题的章节。Twikoo 以原文章路径关联讨论。《加密文章能力说明》通过 `src/pages/posts/encrypted-example.astro` 保留原路径和评论，写法已并入正式写作指南。
+
 兼容旧版本但不建议新文章继续使用的字段：
 
 - `prevTitle`
@@ -147,11 +149,19 @@ development overlay 是冲突发现机制，不是冲突修复机制。`pnpm dev
 
 tag 重名、标题重名和 draft 状态差异默认允许。需要稳定验证分类页、Tag 分页、文章详情、TOC、Activity Center 或 Floating Tools 时，应更新 `tests/content/posts` 和 `tests/support/content-fixtures.ts`，而不是把测试文章混入生产内容目录。
 
+## 文字扩展和媒体
+
+- 提示块使用 `:::note`、`:::warning` 等容器或 GitHub 风格的 `> [!TIP]`。GitHub 仓库卡片使用 `::github{repo="owner/repo"}`，剧透文本使用 `:spoiler[补充内容]`。代码围栏标注语言，数学公式使用行内单美元符号或块级双美元符号。
+- 图片网格通过 `:::grid` 包裹 Markdown 图片。桌面列数 `columns` 可取 1–6，默认 3。`aspect` 接受正数或如 `16/9` 的比例，默认 `16/10`。`fit` 默认为 `cover`，要保留整张图片时用 `contain`。Markdown 图片 title 优先作为图注，未设置时使用 alt。同组图片共用一个灯箱分组。
+- 视频使用平台提供的 iframe 播放地址，例如 YouTube 的 `/embed/{videoId}` 或 Bilibili 的 `player.bilibili.com/player.html?bvid=…`。填写播放器标题，并在正文附上原视频链接和必要说明。
+
 ## Mermaid 图表
 
 Mermaid 图表用于表达文章中的静态流程、状态、时序和简单比例关系。站点默认使用 `mermaid@11.17.2`，运行时文件固定发布为 `public/assets/js/mermaid-11.17.2.min.js`，并以 `securityLevel: "strict"` 渲染图表；不要依赖 Mermaid 的 HTML label、click 回调或外链交互能力。需要可点击操作或复杂交互时，应使用专门的页面组件，而不是把 Mermaid 当作交互容器。
 
 图表默认按 SVG 的原始宽度显示，空间不足时缩小。窄屏下，缩放控件位于图表下方。
+
+纵向流程图比较高时，可以在该图自己的 Mermaid Frontmatter 中设置 `config.flowchart.rankSpacing`、`nodeSpacing` 或 `padding`，分别调整层距、同层节点间距和节点内边距，保留原有字体大小和流程关系。
 
 生产构建会用 Playwright renderer 在 Markdown 渲染阶段生成初始 SVG，并把结果缓存到本地构建缓存目录。HTML 中会保留 `data-mermaid-code` 作为主题重渲染和失败 fallback 输入，但首屏可见内容应直接是 SVG；开发环境默认仍走客户端渲染 fallback，避免 HMR 时频繁启动浏览器渲染器。需要在本地开发时强制验证构建期 SVG，可设置 `BLOG_MERMAID_PRERENDER=1`；需要临时关闭生产预渲染时可设置 `BLOG_MERMAID_PRERENDER=false`，但正式发布不应关闭。
 

@@ -115,6 +115,8 @@ Shell 自有的顶部 Navigation Progress 使用 Semantic `--accent` 与 Motion 
 8. Astro 文章卡片消费可序列化的 `PostCardViewModel`；分类 Tag JSON 使用不含重复 `meta` 的 `ClientPostCard`，Svelte 在首屏稳定后按网络条件 idle 预取，或在合法 Tag 模式立即加载这份索引。
 9. RSS 与 Atom 只从 `PostIndexEntry` 构建 `FeedItemViewModel`，正文采用 `description || excerpt || title` 摘要语义。Feed 不读取 RawPost、不渲染 Markdown；Atom 通过 XML serializer 统一转义文本和属性。
 
+发布发现入口包括 `/rss.xml`、`/atom.xml` 和构建时生成的站点地图。文章卡片和社交分享说明取自文章元数据。动态 Open Graph 图片由 `src/config/site.ts` 的 `generateOgImages` 控制，路由位于 `src/pages/og/[...slug].png.ts`。
+
 数据层级如下：
 
 ```text
