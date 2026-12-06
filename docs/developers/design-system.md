@@ -98,7 +98,7 @@ Navbar 外层高度由 `--navbar-shell-height` 所有；`--main-content-offset` 
 
 Light Theme 在 Semantic 层提供默认值，`:root.dark` 只重映射主题相关 token。Wallpaper 模式通过 body class 重映射 Card Surface；组件不得自行重新计算 Light/Dark 颜色。
 
-文章详情页在普通模式使用 `ds-surface-card` 作为阅读卡片边界。上方文章卡片与 `post-detail__after-flow` 后置卡片共享同一外层宽度；两张卡片内部的 Header、正文、封面、分享、许可、评论、最后修改和上下篇导航共享同一条 `--width-reading-wide` rail，以减少大屏时阅读内容与右侧 support aside 的空隙，并保持共同的起始边缘。文章段落、列表、图片、代码块和表格使用完整阅读区，左右边界与文章标题对齐。Wallpaper transparent/full-wall 模式在同一阅读卡片上额外增加 blur，以保证复杂背景上的可读性。
+文章详情页在普通模式使用 `ds-surface-card` 作为阅读卡片边界。上方文章卡片与 `post-detail__after-flow` 后置卡片共享同一外层宽度；两张卡片内部的 Header、正文、封面、分享、许可、评论、最后修改和上下篇导航共享同一条 `--width-reading-wide` rail，以减少大屏时阅读内容与右侧 support aside 的空隙，并保持共同的起始边缘。文章章节标题、段落、列表、图片、代码块和表格使用完整阅读区，左右边界与文章主标题对齐。Wallpaper transparent/full-wall 模式在同一阅读卡片上额外增加 blur，以保证复杂背景上的可读性。
 
 ## 新增或修改视觉规则
 

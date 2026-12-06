@@ -73,6 +73,10 @@
   width: min(100%, var(--post-detail-rail-width));
 }
 
+.post-detail__content.markdown-content :is(h1, h2, h3, h4, h5, h6) {
+  max-width: none;
+}
+
 .post-detail__header {
   display: grid;
   gap: var(--size-4);

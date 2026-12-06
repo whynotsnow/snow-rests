@@ -519,6 +519,7 @@ test("post prose uses the 16px reading font and shares the full rail with code",
 					.querySelector(".expressive-code")!
 					.getBoundingClientRect();
 				const prose = paragraph.getBoundingClientRect();
+				const headingRect = heading.getBoundingClientRect();
 				const rail = content.getBoundingClientRect();
 				const shell = content
 					.closest(".post-detail__shell")!
@@ -530,6 +531,8 @@ test("post prose uses the 16px reading font and shares the full rail with code",
 					lineHeight: Number.parseFloat(style.lineHeight),
 					headingSize: getComputedStyle(heading).fontSize,
 					headingWeight: getComputedStyle(heading).fontWeight,
+					headingStart: headingRect.left,
+					headingWidth: headingRect.width,
 					readingFontLoaded: [...document.fonts].some(
 						(font) =>
 							font.family.includes("Noto Sans SC") &&
@@ -553,6 +556,8 @@ test("post prose uses the 16px reading font and shares the full rail with code",
 		expect(typography.lineHeight).toBeCloseTo(29.6);
 		expect(typography.headingSize).toBe("24px");
 		expect(typography.headingWeight).toBe("700");
+		expect(typography.headingStart).toBeCloseTo(typography.railStart);
+		expect(typography.headingWidth).toBeCloseTo(typography.railWidth);
 		expect(typography.proseStart).toBeCloseTo(typography.railStart);
 		expect(typography.railEnd).toBeLessThanOrEqual(typography.shellEnd);
 		expect(typography.proseWidth).toBeCloseTo(typography.railWidth);
