@@ -211,6 +211,7 @@ test("Mermaid diagrams keep page wheel scrolling separate from explicit zoom", a
 	const sizing = await diagram.evaluate((element) => {
 		const styles = getComputedStyle(element);
 		return {
+			availableWidth: element.clientWidth,
 			naturalWidth: styles
 				.getPropertyValue("--mermaid-natural-width")
 				.trim(),
@@ -224,6 +225,10 @@ test("Mermaid diagrams keep page wheel scrolling separate from explicit zoom", a
 	const renderedSvgBox = await svg.boundingBox();
 	if (!renderedSvgBox) throw new Error("Missing rendered Mermaid SVG bounds");
 	expect(renderedSvgBox.width).toBeGreaterThan(320);
+	expect(renderedSvgBox.width).toBeCloseTo(
+		Math.min(sizing.availableWidth, Number.parseFloat(sizing.naturalWidth)),
+		0,
+	);
 	expect(mermaidRuntimeRequests).toEqual(
 		expect.arrayContaining([
 			expect.stringMatching(
@@ -329,6 +334,27 @@ test("Mermaid diagrams keep page wheel scrolling separate from explicit zoom", a
 
 	await diagram.locator('[data-action="reset"]').click();
 	await expect(wrapper).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
+
+	await page.setViewportSize({ width: 390, height: 844 });
+	const mobileLayout = await diagram.evaluate((element) => {
+		const diagramBounds = element.getBoundingClientRect();
+		const svgBounds = element.querySelector("svg")!.getBoundingClientRect();
+		const controls = element
+			.querySelector(".mermaid-zoom-controls")!
+			.getBoundingClientRect();
+		return {
+			availableWidth: diagramBounds.width,
+			svgWidth: svgBounds.width,
+			svgBottom: svgBounds.bottom,
+			controlsTop: controls.top,
+		};
+	});
+	expect(mobileLayout.svgWidth).toBeLessThanOrEqual(
+		mobileLayout.availableWidth,
+	);
+	expect(mobileLayout.controlsTop).toBeGreaterThanOrEqual(
+		mobileLayout.svgBottom,
+	);
 });
 
 test("Mermaid render failures show Chinese fallback and copyable source", async ({

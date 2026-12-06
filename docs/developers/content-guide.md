@@ -151,6 +151,8 @@ tag 重名、标题重名和 draft 状态差异默认允许。需要稳定验证
 
 Mermaid 图表用于表达文章中的静态流程、状态、时序和简单比例关系。站点默认使用 `mermaid@11.17.2`，运行时文件固定发布为 `public/assets/js/mermaid-11.17.2.min.js`，并以 `securityLevel: "strict"` 渲染图表；不要依赖 Mermaid 的 HTML label、click 回调或外链交互能力。需要可点击操作或复杂交互时，应使用专门的页面组件，而不是把 Mermaid 当作交互容器。
 
+图表默认按 SVG 的原始宽度显示，空间不足时缩小。窄屏下，缩放控件位于图表下方。
+
 生产构建会用 Playwright renderer 在 Markdown 渲染阶段生成初始 SVG，并把结果缓存到本地构建缓存目录。HTML 中会保留 `data-mermaid-code` 作为主题重渲染和失败 fallback 输入，但首屏可见内容应直接是 SVG；开发环境默认仍走客户端渲染 fallback，避免 HMR 时频繁启动浏览器渲染器。需要在本地开发时强制验证构建期 SVG，可设置 `BLOG_MERMAID_PRERENDER=1`；需要临时关闭生产预渲染时可设置 `BLOG_MERMAID_PRERENDER=false`，但正式发布不应关闭。
 
 复杂 Mermaid 图表应在源码中提供 `accTitle` 和 `accDescr`，让生成的 SVG 包含可访问标题和描述。`accTitle` 只能写成单行标题，`accDescr` 可写成单行描述，也可按 Mermaid 官方语法写成多行描述；标题和描述应说明图表表达的业务关系，不要只重复文章标题。信息量较大的图表还应在正文中提供等价文字说明，避免读屏用户只能听到节点碎片。

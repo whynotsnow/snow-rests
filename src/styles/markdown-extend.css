@@ -288,7 +288,7 @@ a.card-github.fetch-error {
 }
 .mermaid svg {
   display: block;
-  width: 100%;
+  width: min(100%, var(--mermaid-natural-width));
   max-width: 100%;
   height: auto;
   margin-inline: auto;
@@ -408,14 +408,6 @@ a.card-github.fetch-error {
 .dark .mermaid-diagram-container svg {
   filter: brightness(0.9) contrast(1.1);
 }
-@media (max-width: 768px) {
-  .mermaid-wrapper {
-    padding: 1rem;
-  }
-  .mermaid svg {
-    max-height: 400px;
-  }
-}
 .mermaid-zoom-wrapper {
   transform-origin: 0 0;
   transition: transform 120ms ease-out;
@@ -437,6 +429,22 @@ a.card-github.fetch-error {
   gap: 6px;
   z-index: 30;
   user-select: none;
+}
+@media (max-width: 768px) {
+  .mermaid-wrapper {
+    padding: 0.5rem 1rem;
+  }
+  .mermaid {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .mermaid svg {
+    max-height: 400px;
+  }
+  .mermaid-zoom-controls {
+    position: static;
+    align-self: flex-end;
+  }
 }
 @-moz-keyframes pulsate {
   0% {
