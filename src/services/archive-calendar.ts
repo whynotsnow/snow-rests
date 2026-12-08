@@ -283,7 +283,7 @@ export function buildArchiveCalendarData(
 export function buildArchiveCalendarInitialView(
 	data: ArchiveCalendarData,
 	params: URLSearchParams,
-	now = new Date(),
+	now: Date = new Date(),
 	labels: { yearSuffix?: string; postCountLabel?: string } = {},
 ): ArchiveCalendarInitialView {
 	const { stats, monthPostCount, postDateMap, calendarDays } = data;
