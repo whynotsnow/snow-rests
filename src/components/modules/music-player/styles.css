@@ -9,11 +9,9 @@
   box-shadow:
     0 0 0 1px color-mix(in oklch, var(--accent) 8%, transparent),
     0 0 0.75rem color-mix(in oklch, var(--accent) 16%, transparent);
-  transform: translateY(0) scale(1);
   transition:
     border-color var(--motion-fast) var(--motion-ease-standard),
-    box-shadow var(--motion-normal) var(--motion-ease-standard),
-    transform var(--motion-normal) var(--motion-ease-standard);
+    box-shadow var(--motion-normal) var(--motion-ease-standard);
 }
 
 .orb-player:hover {
@@ -21,11 +19,6 @@
   box-shadow:
     0 0 0 1px color-mix(in oklch, var(--accent) 16%, transparent),
     0 0.125rem 0.9rem color-mix(in oklch, var(--accent) 24%, transparent);
-  transform: translateY(-0.125rem);
-}
-
-.orb-player:active {
-  transform: translateY(0) scale(0.96);
 }
 
 .orb-player--fallback {

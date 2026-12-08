@@ -328,7 +328,8 @@
 
 	.player-icon-button:active,
 	.player-control:active:not(:disabled) {
-		transform: scale(0.94);
+		box-shadow: inset 0 0 0 2px
+			color-mix(in oklch, var(--accent) 30%, transparent);
 	}
 
 	.player-progress {
@@ -389,7 +390,8 @@
 	.player-control--accent:hover:not(:disabled) {
 		color: var(--text-on-accent);
 		background: color-mix(in oklch, var(--accent) 88%, var(--text-primary));
-		transform: translateY(-0.08rem);
+		box-shadow: 0 0.5rem 1.15rem
+			color-mix(in oklch, var(--accent) 34%, transparent);
 	}
 
 	.player-control:disabled,

@@ -235,6 +235,22 @@ Use:
 - For Fancybox v6, style both the old compatibility classes and the current `f-*` classes. Use selectors with enough specificity to survive the default package CSS load order.
 - Keep gallery trigger contracts testable: anchors should stay on the current page after click, Fancybox container should appear, card opacity should compute to `1`, and lightbox CSS variables or image `object-fit: contain` should be asserted in Playwright.
 
+### interactive-hover-hitbox-shift
+
+Pattern:
+
+- An interactive element applies `transform`, individual `translate`, or `scale` to itself on `:hover`, or a repeating animation changes the same target's geometry.
+- Near the original edge, the pointer leaves the moved or scaled hit area, the hover style resets, and the pointer re-enters the restored area. This can repeatedly toggle the effect and look like the target is jumping.
+- Utility classes such as `hover:scale-*`, `hover:translate-*`, and `hover:-translate-*` can create the same issue as handwritten CSS.
+
+Use:
+
+- Keep the interactive target's position and dimensions fixed during hover. Prefer color, background, border color, outline, and box-shadow feedback.
+- Apply image zoom or small icon movement only to decorative descendants when the hover owner is a stable parent that remains under the pointer; use `group-hover` for this pattern rather than putting `:hover` directly on the transformed image.
+- Do not use a repeating transform animation on an interactive target. Express pulse feedback with box-shadow or opacity while keeping the target geometry still.
+- Audit both stylesheets and template utility classes. Search selectors and classes for `:hover`, `hover:`, `group-hover:`, `transform`, `translate`, and `scale`; inspect the actual hit target rather than assuming every descendant transform is unsafe.
+- For browser verification, move the pointer near (but inside rounded corners of) the target edge after scrolling it into view, then compare `getBoundingClientRect()` before and during hover. Computed transform is supporting evidence only: browsers may serialize an identity transform as a `matrix(...)` even when it does not move the target.
+
 ### banner-entry-geometry-feedback
 
 Symptoms:

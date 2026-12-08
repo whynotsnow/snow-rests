@@ -416,3 +416,12 @@ After the adjacent planning sidecar was enabled, plan/RM-bound execution records
 - Moved waves defaults and switchability from `siteConfig.banner.waves` to `effectsConfig.waves`.
 - SettingsPanel now groups waves with Sakura under Effects; Banner settings only own Banner title and carousel controls.
 - Banner remains the DOM/rendering carrier for waves, while Effects owns the user-facing configuration and stored toggle default.
+
+## 2026-12-08
+
+### Kept interactive hover targets stationary
+
+- Audited direct hover transforms across site pages and removed position/scale changes from interactive targets, including cards, filters, navigation items, lightbox controls, and timeline nodes.
+- Converted image zooms to stable parent `group-hover` interactions where needed; retained decorative child motion when its parent keeps the pointer state stable.
+- Replaced the timeline node's repeating scale pulse with a box-shadow pulse so its hit area stays fixed.
+- Recorded the reusable failure pattern in [memory.json](./memory.json) and [runtime-playbook.md](./runtime-playbook.md#interactive-hover-hitbox-shift).

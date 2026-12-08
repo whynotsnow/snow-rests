@@ -73,6 +73,11 @@ This index clusters known failure patterns so agents can recognize them quickly 
 - Symptom: migrated album or diary media renders as clickable blank regions, or Fancybox opens without the project lightbox styling and image sizing.
 - Playbook: [feature-media-visibility-and-lightbox-drift](./runtime-playbook.md#feature-media-visibility-and-lightbox-drift)
 
+### interactive-hover-hitbox-shift
+
+- Symptom: an element jumps or repeatedly toggles its hover effect when the pointer rests near its edge.
+- Playbook: [interactive-hover-hitbox-shift](./runtime-playbook.md#interactive-hover-hitbox-shift)
+
 ### banner-entry-geometry-feedback
 
 - Symptom: category or post entry scrolling differs between link and browser-history navigation, or history leaves the grid covering the Banner carousel.

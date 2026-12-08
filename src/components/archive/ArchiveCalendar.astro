@@ -3,6 +3,7 @@ import { siteConfig } from "../../config";
 import I18nKey from "../../i18n/i18nKey";
 import { i18n } from "../../i18n/translation";
 import PanelCard from "@components/ui/PanelCard.astro";
+import LocalIcon from "@components/ui/LocalIcon.astro";
 import { Icon } from "astro-icon/components";
 import type {
 	ArchiveCalendarData,
@@ -173,7 +174,7 @@ const initialPeriodKey = `${initialView.year}-${String(initialView.month).padSta
 							</span>
 							<span class="archive-calendar__day-side">
 								{cell.isToday && <span class="archive-calendar__today-label">今</span>}
-								{cell.hasPosts && <span class="archive-calendar__day-mark" aria-label={`${cell.postCount} 篇文章`}><span class="archive-calendar__day-mark-icons" aria-hidden="true"><Icon name="material-symbols:post-add-rounded" /></span><span class="archive-calendar__day-mark-count">×{cell.postCount}</span></span>}
+								{cell.hasPosts && <span class="archive-calendar__day-mark" aria-label={`${cell.postCount} 篇文章`}><span class="archive-calendar__day-mark-icons" aria-hidden="true"><LocalIcon name="material-symbols:post-add-rounded" /></span><span class="archive-calendar__day-mark-count">×{cell.postCount}</span></span>}
 							</span>
 						</button>
 					))}
@@ -194,7 +195,7 @@ const initialPeriodKey = `${initialView.year}-${String(initialView.month).padSta
 					</div>
 				</div>
 				<footer class="archive-calendar__legend">
-					<span class="archive-calendar__legend-item"><i class="archive-calendar__post-mark-icon" aria-hidden="true"><Icon name="material-symbols:post-add-rounded" /></i><span>有文章更新</span></span>
+					<span class="archive-calendar__legend-item"><i class="archive-calendar__post-mark-icon" aria-hidden="true"><LocalIcon name="material-symbols:post-add-rounded" /></i><span>有文章更新</span></span>
 				</footer>
 			</div>
 			<aside class="archive-calendar__support">
@@ -335,12 +336,12 @@ const initialPeriodKey = `${initialView.year}-${String(initialView.month).padSta
 	.archive-calendar__year-summary-shell:not(.has-overflow) .archive-calendar__year-summary { overflow: visible; scroll-snap-type: none; }
 	.archive-calendar__year-summary-shell:not(.has-overflow) .archive-calendar__year-scroll { display: none; }
 	.archive-calendar__year-summary-shell:not(.has-overflow) .archive-calendar__year-summary :global(.archive-calendar__year-link) { flex: 1 1 3.75rem; max-width: 5rem; }
-	:global(.archive-calendar__year-link) { display: grid; flex: 0 0 clamp(2.8125rem, calc((100% - var(--size-2) - 1rem) / 3), 3.75rem); gap: 2px; min-width: 2.8125rem; min-height: 3.5rem; padding: var(--size-2) 2px; border: 1px solid var(--archive-calendar-line); border-radius: var(--radius-md); background: var(--surface-card); color: var(--archive-calendar-secondary); text-align: center; scroll-snap-align: start; transition: transform var(--motion-fast) var(--motion-ease-standard), border-color var(--motion-fast) var(--motion-ease-standard), background-color var(--motion-fast) var(--motion-ease-standard), color var(--motion-fast) var(--motion-ease-standard); }
+	:global(.archive-calendar__year-link) { display: grid; flex: 0 0 clamp(2.8125rem, calc((100% - var(--size-2) - 1rem) / 3), 3.75rem); gap: 2px; min-width: 2.8125rem; min-height: 3.5rem; padding: var(--size-2) 2px; border: 1px solid var(--archive-calendar-line); border-radius: var(--radius-md); background: var(--surface-card); color: var(--archive-calendar-secondary); text-align: center; scroll-snap-align: start; transition: border-color var(--motion-fast) var(--motion-ease-standard), background-color var(--motion-fast) var(--motion-ease-standard), color var(--motion-fast) var(--motion-ease-standard), box-shadow var(--motion-fast) var(--motion-ease-standard); }
 	:global(.archive-calendar__year-link strong) { display: block; max-width: 100%; overflow: hidden; color: var(--text-primary); font-size: var(--text-ui-size); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
 	:global(.archive-calendar__year-link span) { display: block; max-width: 100%; overflow: hidden; color: var(--archive-calendar-muted); font-size: var(--archive-calendar-caption-size); text-overflow: ellipsis; white-space: nowrap; }
-	.archive-calendar__year-scroll { display: grid; flex: 0 0 1.5rem; place-items: center; width: 1.5rem; height: 1.5rem; padding: 0; border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--archive-calendar-line)); border-radius: var(--radius-full); background: color-mix(in srgb, var(--accent) 12%, var(--surface-card)); color: var(--accent); cursor: pointer; box-shadow: var(--shadow-raised); transition: opacity var(--motion-fast) var(--motion-ease-standard), background-color var(--motion-fast) var(--motion-ease-standard), transform var(--motion-fast) var(--motion-ease-standard); }
+	.archive-calendar__year-scroll { display: grid; flex: 0 0 1.5rem; place-items: center; width: 1.5rem; height: 1.5rem; padding: 0; border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--archive-calendar-line)); border-radius: var(--radius-full); background: color-mix(in srgb, var(--accent) 12%, var(--surface-card)); color: var(--accent); cursor: pointer; box-shadow: var(--shadow-raised); transition: opacity var(--motion-fast) var(--motion-ease-standard), background-color var(--motion-fast) var(--motion-ease-standard), border-color var(--motion-fast) var(--motion-ease-standard); }
 	.archive-calendar__year-scroll[hidden] { display: grid; visibility: hidden; pointer-events: none; }
-	.archive-calendar__year-scroll:hover { transform: scale(1.08); background: color-mix(in srgb, var(--accent) 20%, var(--surface-card)); }
+	.archive-calendar__year-scroll:hover { border-color: color-mix(in srgb, var(--accent) 52%, var(--archive-calendar-line)); background: color-mix(in srgb, var(--accent) 20%, var(--surface-card)); }
 	.archive-calendar__year-scroll svg { width: 1rem; height: 1rem; }
 	.archive-calendar__year-summary-shell.has-next .archive-calendar__year-scroll--next svg { animation: archive-year-scroll-nudge 1.2s var(--motion-ease-standard) 2; }
 	@keyframes archive-year-scroll-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(2px); } }
@@ -349,8 +350,7 @@ const initialPeriodKey = `${initialView.year}-${String(initialView.month).padSta
 	.archive-calendar__month-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--size-2); min-width: 0; }
 	.archive-calendar__summary-empty { color: var(--archive-calendar-muted); font-size: var(--archive-calendar-caption-size); }
 	.archive-calendar__year-link:focus-visible, .archive-calendar__month-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-	:global(.archive-calendar__month-link) { position: relative; display: grid; align-content: center; justify-items: center; gap: 2px; min-width: 0; min-height: 3.5rem; padding: var(--size-2) var(--size-1) var(--size-3); overflow: hidden; border: 1px solid var(--archive-calendar-line); border-radius: var(--radius-md); background: var(--surface-card); color: var(--archive-calendar-secondary); text-align: center; transition: transform var(--motion-fast) var(--motion-ease-standard), border-color var(--motion-fast) var(--motion-ease-standard), background-color var(--motion-fast) var(--motion-ease-standard), color var(--motion-fast) var(--motion-ease-standard); }
-	:global(.archive-calendar__month-link:hover) { transform: translateY(-1px); }
+	:global(.archive-calendar__month-link) { position: relative; display: grid; align-content: center; justify-items: center; gap: 2px; min-width: 0; min-height: 3.5rem; padding: var(--size-2) var(--size-1) var(--size-3); overflow: hidden; border: 1px solid var(--archive-calendar-line); border-radius: var(--radius-md); background: var(--surface-card); color: var(--archive-calendar-secondary); text-align: center; transition: border-color var(--motion-fast) var(--motion-ease-standard), background-color var(--motion-fast) var(--motion-ease-standard), color var(--motion-fast) var(--motion-ease-standard), box-shadow var(--motion-fast) var(--motion-ease-standard); }
 	:global(.archive-calendar__month-link > span:first-child) { color: var(--text-primary); font-size: var(--archive-calendar-ui-size); font-weight: var(--text-weight-semibold); line-height: 1.1; white-space: nowrap; }
 	:global(.archive-calendar__month-count-label) { max-width: 100%; padding: 1px var(--size-1); border-radius: var(--radius-full); background: color-mix(in srgb, var(--accent) 8%, var(--surface-card)); color: var(--archive-calendar-secondary); font-size: var(--archive-calendar-caption-size); font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; }
 	:global(.archive-calendar__month-meter) { position: absolute; inset-inline: var(--size-2); inset-block-end: var(--size-2); height: 3px; overflow: hidden; border-radius: var(--radius-full); background: color-mix(in srgb, var(--accent) 10%, var(--surface-card)); }
@@ -366,10 +366,10 @@ const initialPeriodKey = `${initialView.year}-${String(initialView.month).padSta
 	.archive-calendar__weekdays .is-weekend { color: var(--accent); }
 	.archive-calendar__weekdays .is-weekend::after { background: color-mix(in srgb, var(--accent) 48%, transparent); }
 	.archive-calendar__grid { row-gap: var(--size-1); }
-	:global(.archive-calendar__day) { position: relative; container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: var(--size-1); min-width: 0; min-height: 4.5rem; padding: var(--size-2); appearance: none; border: 1px solid color-mix(in srgb, var(--accent) 14%, transparent); border-radius: .55rem; background: color-mix(in srgb, var(--accent) 11%, transparent); color: var(--archive-calendar-secondary); cursor: default; font: inherit; text-align: start; transition: color var(--motion-fast) var(--motion-ease-standard), background-color var(--motion-fast) var(--motion-ease-standard), border-color var(--motion-fast) var(--motion-ease-standard), transform var(--motion-fast) var(--motion-ease-standard), box-shadow var(--motion-fast) var(--motion-ease-standard); }
-	:global(.archive-calendar__day:hover) { transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent) 38%, var(--archive-calendar-line)); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+	:global(.archive-calendar__day) { position: relative; container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: var(--size-1); min-width: 0; min-height: 4.5rem; padding: var(--size-2); appearance: none; border: 1px solid color-mix(in srgb, var(--accent) 14%, transparent); border-radius: .55rem; background: color-mix(in srgb, var(--accent) 11%, transparent); color: var(--archive-calendar-secondary); cursor: default; font: inherit; text-align: start; transition: color var(--motion-fast) var(--motion-ease-standard), background-color var(--motion-fast) var(--motion-ease-standard), border-color var(--motion-fast) var(--motion-ease-standard), box-shadow var(--motion-fast) var(--motion-ease-standard); }
+	:global(.archive-calendar__day:hover) { border-color: color-mix(in srgb, var(--accent) 38%, var(--archive-calendar-line)); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 	:global(.archive-calendar__day.is-clickable) { cursor: pointer; }
-	:global(.archive-calendar__day.is-clickable:hover) { transform: translateY(-2px) scale(1.025); border-color: color-mix(in srgb, var(--accent) 55%, var(--archive-calendar-line)); background: color-mix(in srgb, var(--accent) 12%, var(--surface-card)); box-shadow: var(--shadow-raised); }
+	:global(.archive-calendar__day.is-clickable:hover) { border-color: color-mix(in srgb, var(--accent) 55%, var(--archive-calendar-line)); background: color-mix(in srgb, var(--accent) 12%, var(--surface-card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent), var(--shadow-raised); }
 	:global(.archive-calendar__day.has-posts) { background: color-mix(in srgb, var(--accent) 15%, transparent); }
 	:global(.archive-calendar__day:disabled) { cursor: default; }
 	:global(.archive-calendar__day.is-weekend .archive-calendar__day-number) { color: var(--accent); }
@@ -386,19 +386,18 @@ const initialPeriodKey = `${initialView.year}-${String(initialView.month).padSta
 	:global(.archive-calendar__today-label) { grid-row: 1; align-self: start; display: grid; place-items: center; min-width: 1rem; height: 1rem; padding-inline: 2px; border-radius: var(--radius-full); background: var(--accent); color: var(--text-on-accent); font-size: var(--text-caption-size); font-weight: var(--text-weight-bold); line-height: 1; }
 	:global(.archive-calendar__day-mark) { grid-row: 3; align-self: end; display: inline-flex; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; width: max-content; max-width: 100%; min-width: 0; height: 12px; min-height: 12px; padding-inline: 3px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--text-on-accent) 24%, var(--accent)); border-radius: var(--radius-full); background: var(--accent); color: var(--text-on-accent); font-size: 8px; font-weight: var(--text-weight-bold); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-on-accent) 10%, transparent); }
 	:global(.archive-calendar__day-mark-icons) { display: inline-flex; align-items: center; justify-content: center; flex: 0 1 auto; width: max-content; max-width: 48cqi; min-width: 0; height: 10px; gap: 1px; overflow: hidden; line-height: 0; }
-	:global(.archive-calendar__day-mark-icons svg) { display: block; flex: 0 1 10px; width: 10px; max-width: 100%; height: 10px; overflow: visible; }
-	:global(.archive-calendar__day-mark-icons svg use) { transform-box: fill-box; transform-origin: center; transform: scale(1.3333); }
+	:global(.archive-calendar__day-mark-icons .local-icon) { display: block; flex: 0 1 10px; width: 10px; max-width: 100%; height: 10px; }
 	:global(.archive-calendar__day-mark-count) { flex: 0 1 auto; min-width: 0; overflow: hidden; color: inherit; font-size: 8px; font-weight: var(--text-weight-bold); letter-spacing: -.04em; line-height: 1; text-overflow: clip; white-space: nowrap; }
 	.archive-calendar__legend { display: flex; justify-content: start; padding-block-start: 0; color: var(--archive-calendar-muted); font-size: calc(var(--archive-calendar-caption-size) - 1px); }
 	.archive-calendar__legend-item { display: inline-flex; align-items: center; gap: var(--size-1); }
 	.archive-calendar__post-mark-icon { display: inline-grid; place-items: center; width: .875rem; height: .875rem; color: var(--accent); }
-	.archive-calendar__post-mark-icon :global(svg) { width: 100%; height: 100%; }
+	.archive-calendar__post-mark-icon :global(.local-icon) { width: 100%; height: 100%; }
 	.archive-calendar__toolbar { align-items: stretch; gap: var(--size-3); padding: var(--size-3); border: 1px solid var(--archive-calendar-line); border-radius: var(--radius-lg); background: var(--archive-calendar-soft-fill); }
 	.archive-calendar__toolbar-heading { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--size-3) var(--size-4); width: 100%; }
 	.archive-calendar__current-period { display: grid; min-width: 7.5rem; }
 	.archive-calendar__current-period strong { color: var(--text-primary); font-size: var(--text-card-title-size); font-weight: var(--text-weight-bold); font-variant-numeric: tabular-nums; }
 	.archive-calendar__body { padding: 0; border: 0; border-radius: 0; background: transparent; }
-	:global(.archive-calendar__day.is-clickable:active) { transform: scale(.96); }
+	:global(.archive-calendar__day.is-clickable:active) { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent); }
 	.archive-calendar__tooltip { position: fixed; inset: auto; z-index: 1000; display: flex; flex-direction: column; box-sizing: border-box; width: min(20rem, calc(100vw - 1rem)); max-height: min(24rem, calc(100vh - 1rem)); padding: 0; overflow: visible; border: 1px solid var(--archive-calendar-line); border-radius: var(--radius-lg); background: var(--surface-card); box-shadow: var(--shadow-overlay); color: var(--text-primary); animation: archive-calendar-tooltip-in var(--motion-fast) var(--motion-ease-standard) both; }
 	.archive-calendar__tooltip[hidden] { display: none; }
 	.archive-calendar__tooltip::before { position: absolute; inset-block-start: -.35rem; inset-inline-start: var(--archive-calendar-tooltip-arrow-x, 50%); width: .65rem; height: .65rem; transform: translateX(-50%) rotate(45deg); border-block-start: 1px solid var(--archive-calendar-line); border-inline-start: 1px solid var(--archive-calendar-line); background: var(--surface-card); content: ""; }
@@ -426,7 +425,6 @@ const initialPeriodKey = `${initialView.year}-${String(initialView.month).padSta
 	.archive-calendar__period-summary { gap: var(--size-3); padding: var(--size-4); background: var(--archive-calendar-soft-fill); }
 	.archive-calendar__year-summary { gap: var(--size-1); }
 	:global(.archive-calendar__year-link) { appearance: none; cursor: pointer; font: inherit; }
-	:global(.archive-calendar__year-link:hover) { transform: translateY(-1px); }
 	:global(.archive-calendar__month-meter i) { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 	:global(.archive-calendar__year-link:focus-visible), .archive-calendar__month-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 	.archive-calendar__year-summary:focus-visible, .archive-calendar__year-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

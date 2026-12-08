@@ -83,6 +83,18 @@ test("album detail opens photos with Fancybox", async ({ page }) => {
 	const afterHoverBox = await nextArrow.boundingBox();
 	expect(afterHoverBox).not.toBeNull();
 	expect(Math.abs(afterHoverBox!.y - beforeHoverBox!.y)).toBeLessThan(0.5);
+
+	const closeButton = page.locator(".fancybox__container .f-button").first();
+	const closeBoundsBefore = await closeButton.boundingBox();
+	expect(closeBoundsBefore).not.toBeNull();
+	await closeButton.hover({
+		position: {
+			x: Math.max(1, closeBoundsBefore!.width - 6),
+			y: Math.max(1, closeBoundsBefore!.height / 2),
+		},
+	});
+	await expect(closeButton).toHaveCSS("transform", "none");
+	expect(await closeButton.boundingBox()).toEqual(closeBoundsBefore);
 });
 
 test("diary page renders static entries and opens images with Fancybox", async ({

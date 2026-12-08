@@ -160,14 +160,18 @@ const subtitle = i18n(I18nKey.friendsSubtitle);
 		font-size: var(--text-ui-size);
 		font-weight: 500;
 		cursor: pointer;
-		transition: all 0.2s ease;
+		transition:
+			color 0.2s ease,
+			background-color 0.2s ease,
+			border-color 0.2s ease,
+			box-shadow 0.2s ease;
 		white-space: nowrap;
 	}
 
 	.filter-tag:hover:not(.active) {
 		background: var(--btn-regular-bg-hover);
 		border-color: var(--accent);
-		transform: translateY(-1px);
+		box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 12%, transparent);
 	}
 
 	.filter-tag.active {
@@ -180,7 +184,7 @@ const subtitle = i18n(I18nKey.friendsSubtitle);
 		background: var(--accent) !important;
 		color: var(--text-on-accent) !important;
 		border-color: var(--accent) !important;
-		transform: translateY(-1px);
+		box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 18%, transparent);
 	}
 
 	.friends-empty__icon {

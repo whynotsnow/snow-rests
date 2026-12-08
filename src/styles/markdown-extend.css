@@ -372,7 +372,7 @@ a.card-github.fetch-error {
 }
 .mermaid-error__button:hover {
   background: var(--btn-regular-bg-hover);
-  transform: translateY(-1px);
+  box-shadow: 0 0.2rem 0.65rem color-mix(in srgb, var(--accent) 14%, transparent);
 }
 .mermaid-error__source {
   min-width: 0;

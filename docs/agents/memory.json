@@ -1,6 +1,6 @@
 {
 	"version": 2,
-	"updated": "2026-08-13",
+	"updated": "2026-12-08",
 	"principle": "This project is not debugged repeatedly. It is learned once and reused forever.",
 	"architecture_constraints": [
 		{
@@ -171,6 +171,16 @@
 				"Fancybox v6 DOM uses f-carousel, f-button, f-thumbs, or f-panzoom classes while custom CSS targets older class names"
 			],
 			"playbook": "docs/agents/runtime-playbook.md#feature-media-visibility-and-lightbox-drift"
+		},
+		{
+			"id": "interactive-hover-hitbox-shift",
+			"cluster": "styles",
+			"symptoms": [
+				"hover feedback jumps or toggles repeatedly near an interactive element edge",
+				"the hovered target translates or scales and moves its own pointer hit area",
+				"a repeating transform animation changes the geometry of a pointer target"
+			],
+			"playbook": "docs/agents/runtime-playbook.md#interactive-hover-hitbox-shift"
 		},
 		{
 			"id": "banner-entry-geometry-feedback",

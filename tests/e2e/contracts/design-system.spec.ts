@@ -1,6 +1,25 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { E2E_POSTS } from "../../support/content-fixtures";
 import { gotoPage } from "../../support/navigation";
+
+async function expectStationaryHoverTarget(page: Page, selector: string) {
+	const target = page.locator(selector).first();
+	await expect(
+		target,
+		`expected a visible hover target for ${selector}`,
+	).toBeVisible();
+
+	await target.scrollIntoViewIfNeeded();
+	const boundsBefore = await target.boundingBox();
+	expect(boundsBefore).not.toBeNull();
+	await target.hover({
+		position: {
+			x: Math.max(1, boundsBefore!.width - 6),
+			y: Math.max(1, boundsBefore!.height / 2),
+		},
+	});
+	expect(await target.boundingBox()).toEqual(boundsBefore);
+}
 
 test("secondary pages render one page hero in main content", async ({
 	page,
@@ -197,4 +216,59 @@ test("design tokens and patterns preserve page contracts", async ({ page }) => {
 			() => document.documentElement.scrollWidth - window.innerWidth,
 		),
 	).toBeLessThanOrEqual(0);
+});
+
+test("interactive hover feedback keeps hit areas stationary across pages", async ({
+	page,
+}) => {
+	test.setTimeout(90_000);
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.setViewportSize({ width: 1440, height: 900 });
+
+	const pageTargets = [
+		{
+			route: "/",
+			selectors: [".post-list-card__cover"],
+		},
+		{
+			route: "/posts/",
+			selectors: [".post-list-card__cover", ".post-list-card__tag"],
+		},
+		{
+			route: "/categories/",
+			selectors: [".category-hub-card", ".category-hub-card__cover"],
+		},
+		{
+			route: "/friends/",
+			selectors: [".friend-card", ".filter-tag"],
+		},
+		{
+			route: "/albums/",
+			selectors: [".album-card"],
+		},
+		{
+			route: "/albums/AcgExample/",
+			selectors: [".gallery-photo-card a"],
+		},
+		{
+			route: "/diary/",
+			selectors: [".moment-card"],
+		},
+		{
+			route: "/archives/",
+			selectors: [
+				".archive-calendar__day.has-posts",
+				".archive-calendar__month-link",
+				".archive-calendar__year-link",
+				".archive-timeline__post",
+			],
+		},
+	];
+
+	for (const { route, selectors } of pageTargets) {
+		await gotoPage(page, route);
+		for (const selector of selectors) {
+			await expectStationaryHoverTarget(page, selector);
+		}
+	}
 });

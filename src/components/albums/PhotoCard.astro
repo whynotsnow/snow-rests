@@ -16,14 +16,14 @@ const alt = photo.alt || photo.title || "";
 		data-src={photo.src}
 		data-fancybox={`album-${albumId}`}
 		data-caption={alt}
-		class="block overflow-hidden rounded-lg bg-black/5 dark:bg-white/5"
+		class="group block overflow-hidden rounded-lg bg-black/5 dark:bg-white/5"
 	>
 		<img
 			src={photo.src}
 			alt={alt}
 			loading="lazy"
 			decoding="async"
-			class="photo-image h-auto w-full object-cover transition-transform duration-300 hover:scale-105"
+			class="photo-image h-auto w-full object-cover transition-transform duration-300 group-hover:scale-105"
 		/>
 	</a>
 </figure>

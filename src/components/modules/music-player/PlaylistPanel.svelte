@@ -158,13 +158,11 @@
 		transition:
 			color var(--motion-fast) var(--motion-ease-standard),
 			background-color var(--motion-fast) var(--motion-ease-standard),
-			border-color var(--motion-fast) var(--motion-ease-standard),
-			transform var(--motion-fast) var(--motion-ease-standard);
+			border-color var(--motion-fast) var(--motion-ease-standard);
 	}
 
 	.playlist-item:hover {
 		background: color-mix(in oklch, var(--surface-raised) 82%, transparent);
-		transform: translateX(0.125rem);
 	}
 
 	.playlist-item.is-current {

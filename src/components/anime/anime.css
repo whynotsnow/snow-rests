@@ -109,14 +109,12 @@
   transition:
     color var(--motion-fast) ease,
     background-color var(--motion-fast) ease,
-    border-color var(--motion-fast) ease,
-    transform var(--motion-fast) ease;
+    border-color var(--motion-fast) ease;
   white-space: nowrap;
 }
 .anime-filter-tag:hover:not(.anime-active) {
   background: var(--btn-hover-bg);
   border-color: var(--primary);
-  transform: translateY(-1px);
 }
 .anime-filter-tag.anime-active {
   background: var(--primary);

@@ -103,7 +103,7 @@ function renderDiaryMoment(
 		: "";
 
 	return `
-		<article class="moment-card group relative rounded-xl border border-black/10 dark:border-white/10 overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl" data-tags="${tagsAttr}">
+		<article class="moment-card group relative rounded-xl border border-black/10 dark:border-white/10 overflow-hidden transition-all duration-300 hover:shadow-xl" data-tags="${tagsAttr}">
 			<div class="moment-card__body p-5">
 				<p class="moment-card__content text-black/90 dark:text-white/90 leading-relaxed mb-3">${escapeHtml(moment.content)}</p>
 				${imagesHtml}
@@ -132,7 +132,7 @@ function renderDiaryImages(moment: DiaryItem, index: number): string {
 			return `
 				<div class="relative rounded-lg overflow-hidden aspect-square cursor-pointer">
 					<a href="${safeImage}" data-src="${safeImage}" data-fancybox="${group}" class="block w-full h-full">
-						<img src="${safeImage}" alt="diary moment image" class="w-full h-full object-cover transition-transform duration-300 hover:scale-105" loading="lazy" decoding="async" />
+						<img src="${safeImage}" alt="diary moment image" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" loading="lazy" decoding="async" />
 					</a>
 				</div>`;
 		})

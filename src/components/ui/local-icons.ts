@@ -50,6 +50,7 @@ import personOffRounded from "@/assets/icons/material-symbols/person-off-rounded
 import personRounded from "@/assets/icons/material-symbols/person-rounded.svg?url";
 import playArrow from "@/assets/icons/material-symbols/play-arrow.svg?url";
 import playArrowRounded from "@/assets/icons/material-symbols/play-arrow-rounded.svg?url";
+import postAddRounded from "@/assets/icons/material-symbols/post-add-rounded.svg?url";
 import queueMusicRounded from "@/assets/icons/material-symbols/queue-music-rounded.svg?url";
 import refresh from "@/assets/icons/material-symbols/refresh.svg?url";
 import repeatOneRounded from "@/assets/icons/material-symbols/repeat-one-rounded.svg?url";
@@ -134,6 +135,7 @@ export type LocalIconName =
 	| "material-symbols:person-rounded"
 	| "material-symbols:play-arrow"
 	| "material-symbols:play-arrow-rounded"
+	| "material-symbols:post-add-rounded"
 	| "material-symbols:queue-music-rounded"
 	| "material-symbols:refresh"
 	| "material-symbols:repeat-one-rounded"
@@ -224,6 +226,7 @@ export const localIconSources: LocalIconSources = {
 	"material-symbols:person-rounded": personRounded,
 	"material-symbols:play-arrow": playArrow,
 	"material-symbols:play-arrow-rounded": playArrowRounded,
+	"material-symbols:post-add-rounded": postAddRounded,
 	"material-symbols:queue-music-rounded": queueMusicRounded,
 	"material-symbols:refresh": refresh,
 	"material-symbols:repeat-one-rounded": repeatOneRounded,

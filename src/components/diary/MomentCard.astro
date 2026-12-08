@@ -16,7 +16,7 @@ const imageGroup = `diary-${index}`;
 ---
 
 <article
-	class="moment-card group relative rounded-xl border border-black/10 dark:border-white/10 overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+	class="moment-card group relative rounded-xl border border-black/10 dark:border-white/10 overflow-hidden transition-all duration-300 hover:shadow-xl"
 	data-tags={moment.tags?.join(",") || ""}
 >
 	<div class="moment-card__body p-5">
@@ -46,7 +46,7 @@ const imageGroup = `diary-${index}`;
 								<img
 									src={image}
 									alt="diary moment image"
-									class="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+									class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
 									loading="lazy"
 									decoding="async"
 								/>

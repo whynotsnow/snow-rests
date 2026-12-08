@@ -282,18 +282,12 @@
   color: var(--text-secondary);
   transition:
     background-color var(--motion-fast) var(--motion-ease-standard),
-    color var(--motion-fast) var(--motion-ease-standard),
-    transform var(--motion-fast) var(--motion-ease-standard);
+    color var(--motion-fast) var(--motion-ease-standard);
 }
 
 .post-detail__related-link:hover {
   background: var(--surface-raised);
   color: var(--accent);
-  transform: translateX(1px);
-}
-
-.post-detail__related-link:active {
-  transform: scale(0.98);
 }
 
 .post-detail__related-index {

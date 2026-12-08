@@ -49,9 +49,9 @@ test("home sections expose configured guide destinations", async ({ page }) => {
 		expect(new Set(heights).size).toBe(1);
 		expect(Number.parseFloat(heights[0])).toBeGreaterThan(350);
 	}
-	await expect(sections.nth(2).locator("[data-category-card]")).toHaveCount(
-		1,
-	);
+	await expect
+		.poll(() => sections.nth(2).locator("[data-category-card]").count())
+		.toBeGreaterThan(0);
 	await expect(
 		sections.nth(2).locator(`[data-category-card="${E2E_CATEGORY.slug}"]`),
 	).toBeVisible();

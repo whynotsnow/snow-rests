@@ -72,7 +72,7 @@ html .fancybox__container .fancybox__thumb.is-loading {
 html .fancybox__container .fancybox__thumb:hover,
 html .fancybox__container .f-thumbs__slide:hover button {
   border-color: rgba(255, 255, 255, 0.5);
-  transform: scale(1.05);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2);
 }
 
 html .fancybox__container .fancybox__thumb.is-active,
@@ -117,7 +117,7 @@ html .fancybox__container .f-button:hover:not([aria-disabled]) {
 
 html .fancybox__container .fancybox__button:hover,
 html .fancybox__container .f-button:not(.is-arrow):hover:not([aria-disabled]) {
-  transform: scale(1.1);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.16);
 }
 
 html .fancybox__container .fancybox__button svg,

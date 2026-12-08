@@ -10,7 +10,6 @@
   font-weight: 500;
   font-size: var(--text-ui-size);
   transition:
-    transform var(--motion-normal) var(--motion-ease-standard),
     background var(--motion-normal) var(--motion-ease-standard),
     box-shadow var(--motion-normal) var(--motion-ease-standard);
   border: none;
@@ -36,7 +35,6 @@
 .btn-gradient-primary:hover {
   background: linear-gradient(135deg, oklch(from var(--accent) calc(l + 0.05) c h) 0%, oklch(from var(--accent) calc(l + 0.15) c calc(h + 30)) 100%);
   box-shadow: 0 4px 8px oklch(from var(--accent) l c h / 0.4);
-  transform: translateY(-2px);
 }
 
 /* 夜间模式下悬停效果 */
@@ -46,7 +44,6 @@
 }
 
 .btn-gradient-primary:active {
-  transform: translateY(0);
   box-shadow: 0 2px 4px oklch(from var(--accent) l c h / 0.3);
 }
 
@@ -65,11 +62,9 @@
 .btn-github:hover {
   background: linear-gradient(135deg, #2f363d, #1a1e22);
   box-shadow: 0 4px 8px rgba(36, 41, 46, 0.4);
-  transform: translateY(-2px);
 }
 
 .btn-github:active {
-  transform: translateY(0);
   box-shadow: 0 2px 4px rgba(36, 41, 46, 0.3);
 }
 

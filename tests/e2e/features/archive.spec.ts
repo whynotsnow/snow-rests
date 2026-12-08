@@ -77,6 +77,13 @@ test("archive filters compose with calendar year, month, and day selection", asy
 	).toHaveJSProperty("tagName", "BUTTON");
 	await gotoPage(page, "/archives/?month=2026-08");
 	await waitForCalendar(page);
+	await expect(
+		page
+			.locator(
+				'.archive-calendar__day.has-posts [data-local-icon="material-symbols:post-add-rounded"]',
+			)
+			.first(),
+	).toBeVisible();
 	const browsablePeriod = await page
 		.locator("#calendar-current-period")
 		.textContent();
@@ -201,7 +208,11 @@ test("archive filters compose with calendar year, month, and day selection", asy
 	await expect(day.locator(".archive-calendar__day-mark-count")).toHaveText(
 		/^×\d+$/,
 	);
-	await expect(day.locator(".archive-calendar__day-mark svg")).toBeVisible();
+	await expect(
+		day.locator(
+			'.archive-calendar__day-mark [data-local-icon="material-symbols:post-add-rounded"]',
+		),
+	).toBeVisible();
 	const emptyDate = page
 		.locator(".archive-calendar__day:not(.has-posts):not(.is-adjacent)")
 		.first();
@@ -257,4 +268,39 @@ test("archive filters compose with calendar year, month, and day selection", asy
 	expect(tooltipBounds!.x + tooltipBounds!.width).toBeLessThanOrEqual(390);
 	expect(tooltipBounds!.y).toBeGreaterThanOrEqual(0);
 	expect(tooltipBounds!.y + tooltipBounds!.height).toBeLessThanOrEqual(844);
+});
+
+test("archive hover states keep their hit areas stationary", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await gotoPage(page, "/archives/");
+	await waitForCalendar(page);
+
+	const selectors = [
+		".archive-calendar__day.has-posts",
+		".archive-calendar__month-link",
+		".archive-calendar__year-link",
+		".archive-calendar__year-scroll:not([hidden])",
+		".archive-timeline__post",
+	];
+
+	for (const selector of selectors) {
+		const target = page.locator(selector).first();
+		if (!(await target.isVisible())) continue;
+
+		await target.scrollIntoViewIfNeeded();
+		const boundsBefore = await target.boundingBox();
+		expect(boundsBefore).not.toBeNull();
+		await target.hover({
+			position: {
+				x: Math.max(1, boundsBefore!.width - 6),
+				y: Math.max(0, boundsBefore!.height / 2),
+			},
+		});
+		await expect(target).toHaveCSS("transform", "none");
+		const boundsAfter = await target.boundingBox();
+		expect(boundsAfter).toEqual(boundsBefore);
+	}
 });
