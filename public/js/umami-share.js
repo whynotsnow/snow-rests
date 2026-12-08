@@ -2,23 +2,21 @@
 ((global) => {
 	const cache = new Map();
 	const cacheTtl = 10 * 60 * 1000;
-	const apiOrigin = (() => {
+	const shareConfig = (() => {
 		const shareUrl = document.currentScript?.dataset.shareUrl;
 		if (!shareUrl) return null;
 		try {
-			return new URL(shareUrl).origin;
-		} catch {
-			return null;
-		}
-	})();
-	const shareId = (() => {
-		const shareUrl = document.currentScript?.dataset.shareUrl;
-		if (!shareUrl) return null;
-		try {
-			return (
-				new URL(shareUrl).pathname.split("/").filter(Boolean).at(-1) ??
-				null
-			);
+			const url = new URL(shareUrl);
+			const segments = url.pathname.split("/").filter(Boolean);
+			const shareIndex = segments.lastIndexOf("share");
+			const shareId = segments[shareIndex + 1];
+			if (shareIndex < 0 || !shareId) return null;
+
+			const apiPrefix = segments.slice(0, shareIndex).join("/");
+			return {
+				apiBaseUrl: `${url.origin}${apiPrefix ? `/${apiPrefix}` : ""}`,
+				shareId,
+			};
 		} catch {
 			return null;
 		}
@@ -27,11 +25,10 @@
 	let shareContextPromise;
 
 	async function getShareContext() {
-		if (!apiOrigin || !shareId)
-			throw new Error("Umami share URL is missing");
+		if (!shareConfig) throw new Error("Umami share URL is missing");
 		if (!shareContextPromise) {
 			shareContextPromise = fetch(
-				`${apiOrigin}/api/share/${encodeURIComponent(shareId)}`,
+				`${shareConfig.apiBaseUrl}/api/share/${encodeURIComponent(shareConfig.shareId)}`,
 			)
 				.then(async (response) => {
 					if (!response.ok)
@@ -64,7 +61,7 @@
 		if (path) query.set("path", path);
 
 		const response = await fetch(
-			`${apiOrigin}/api/websites/${encodeURIComponent(websiteId)}/stats?${query}`,
+			`${shareConfig.apiBaseUrl}/api/websites/${encodeURIComponent(websiteId)}/stats?${query}`,
 			{
 				headers: {
 					"x-umami-share-context": "1",

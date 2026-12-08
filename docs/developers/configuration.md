@@ -147,7 +147,7 @@
 | `CONTENT_DIR` | staging、release、current 指针和本地备份的状态目录，默认 `./content`。 |
 | `GTM_ID` | Google Tag Manager 容器 ID。 |
 | `CLARITY_PROJECT_ID` | Microsoft Clarity 项目 ID。 |
-| `UMAMI_SHARE_URL` | Umami 网站只读分享链接。该链接授权访客读取分享范围内的统计数据，因此其公开范围应与页面展示的指标一致；未设置时使用项目默认分享链接。 |
+| `UMAMI_SHARE_URL` | Umami 网站只读分享链接。该链接授权访客读取分享范围内的统计数据，因此其公开范围应与页面展示的指标一致；未设置时使用项目默认分享链接。Umami Cloud 链接中的区域路径（例如 `/analytics/us`）会自动用于 Share API 请求；配置值需对应有效且已启用的分享链接。 |
 | `MONGODB_URI` | Twikoo MongoDB 连接字符串。 |
 | `BILI_SESSDATA` | 可选 Bilibili 凭证。 |
 
