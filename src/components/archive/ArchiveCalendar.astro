@@ -4,177 +4,460 @@ import I18nKey from "../../i18n/i18nKey";
 import { i18n } from "../../i18n/translation";
 import PanelCard from "@components/ui/PanelCard.astro";
 import { Icon } from "astro-icon/components";
-import type { ArchiveCalendarData } from "@/services/archive-calendar";
+import type {
+	ArchiveCalendarData,
+	ArchiveCalendarInitialView,
+} from "@/services/archive-calendar";
+import { url } from "@/utils/url";
 
 export interface Props {
 	class?: string;
 	style?: string;
 	calendarData: ArchiveCalendarData;
+	initialView: ArchiveCalendarInitialView;
+	summary: { postCount: number; categoryCount: number; tagCount: number };
 }
 
-const { class: className, style, calendarData } = Astro.props;
-
-const { posts, stats, postDateMap, postsByMonth } = calendarData;
+const { class: className, style, calendarData, initialView, summary } = Astro.props;
+const { stats, calendarDays, yearSummaries } = calendarData;
 const monthNames = [
-	i18n(I18nKey.calendarJanuary),
-	i18n(I18nKey.calendarFebruary),
-	i18n(I18nKey.calendarMarch),
-	i18n(I18nKey.calendarApril),
-	i18n(I18nKey.calendarMay),
-	i18n(I18nKey.calendarJune),
-	i18n(I18nKey.calendarJuly),
-	i18n(I18nKey.calendarAugust),
-	i18n(I18nKey.calendarSeptember),
-	i18n(I18nKey.calendarOctober),
-	i18n(I18nKey.calendarNovember),
-	i18n(I18nKey.calendarDecember),
+	i18n(I18nKey.calendarJanuary), i18n(I18nKey.calendarFebruary),
+	i18n(I18nKey.calendarMarch), i18n(I18nKey.calendarApril),
+	i18n(I18nKey.calendarMay), i18n(I18nKey.calendarJune),
+	i18n(I18nKey.calendarJuly), i18n(I18nKey.calendarAugust),
+	i18n(I18nKey.calendarSeptember), i18n(I18nKey.calendarOctober),
+	i18n(I18nKey.calendarNovember), i18n(I18nKey.calendarDecember),
 ];
-
 const weekDays = [
-	i18n(I18nKey.calendarMonday),
-	i18n(I18nKey.calendarTuesday),
-	i18n(I18nKey.calendarWednesday),
-	i18n(I18nKey.calendarThursday),
-	i18n(I18nKey.calendarFriday),
-	i18n(I18nKey.calendarSaturday),
+	i18n(I18nKey.calendarMonday), i18n(I18nKey.calendarTuesday),
+	i18n(I18nKey.calendarWednesday), i18n(I18nKey.calendarThursday),
+	i18n(I18nKey.calendarFriday), i18n(I18nKey.calendarSaturday),
 	i18n(I18nKey.calendarSunday),
 ];
-
 const isChinese = siteConfig.lang.startsWith("zh");
-const yearSuffix = isChinese ? "年" : " ";
+const archivesUrl = url("/archives/");
+const initialYearSummary = yearSummaries[0];
+const initialMaxMonthlyCount = Math.max(
+	...(initialYearSummary?.months.map(({ postCount }) => postCount) ?? [1]),
+);
+const currentCalendarYear = new Date().getFullYear();
+const yearStart = Math.min(stats.minYear, currentCalendarYear);
+const yearEnd = Math.max(stats.maxYear, currentCalendarYear);
+const yearOptions = Array.from(
+	{ length: yearEnd - yearStart + 1 },
+	(_, index) => yearEnd - index,
+);
+const seasonForMonth = (month: number) =>
+	month >= 2 && month <= 4
+		? "spring"
+		: month >= 5 && month <= 7
+			? "summer"
+			: month >= 8 && month <= 10
+				? "autumn"
+				: "winter";
+const formatMonthLabel = (year: number, month: number) =>
+	isChinese ? `${year}年${month + 1}月` : `${monthNames[month]} ${year}`;
 const calendarClientData = JSON.stringify({
+	yearSuffix: isChinese ? "年" : " ",
+	postCountLabel: i18n(I18nKey.postsCount),
 	monthNames,
-	yearSuffix,
-	posts,
-	stats,
-	postDateMap,
-	postsByMonth,
+	archivesUrl,
+	dataUrl: `${url("/api/archive-calendar.json")}?v=${calendarData.dataVersion}`,
+	dataVersion: calendarData.dataVersion,
 }).replace(/</g, "\\u003c");
+const initialPeriodLabel = formatMonthLabel(initialView.year, initialView.month);
+const initialPeriodKey = `${initialView.year}-${String(initialView.month).padStart(2, "0")}`;
 ---
 
-<PanelCard
-	id="calendar-widget"
-	class={className}
-	style={style}
-	name={i18n(I18nKey.updateCalendar)}
->
-	<div class="flex justify-between items-center">
-		<div
-			class="archive-calendar__header font-bold transition text-neutral-900 dark:text-neutral-100 relative flex items-center"
-		>
-			<div
-				id="calendar-title-container"
-				class="flex justify-center items-center cursor-pointer hover:bg-(--btn-plain-bg-hover) px-2 py-2 -ml-2 rounded-lg transition-colors"
-			>
-				<span
-					id="calendar-title"
-					class="archive-calendar__title font-bold text-90 select-none"></span>
+<PanelCard id="calendar-widget" class={className} style={style}>
+	<section class="archive-calendar" aria-labelledby="calendar-heading">
+		<header class="archive-calendar__header">
+			<div class="archive-calendar__identity">
+				<span class="archive-calendar__icon" aria-hidden="true"><Icon name="material-symbols:calendar-month-rounded" /></span>
+				<div>
+					<h2 id="calendar-heading">{i18n(I18nKey.archiveCalendar)}</h2>
+				</div>
 			</div>
-		</div>
+			<div class="archive-calendar__summary" aria-label={i18n(I18nKey.archiveDiscovery)}>
+				<div><strong>{summary.postCount}</strong><span>{i18n(I18nKey.archivePostTotal)}</span></div>
+				<div><strong>{summary.categoryCount}</strong><span>{i18n(I18nKey.archiveCategoryTotal)}</span></div>
+				<div><strong>{summary.tagCount}</strong><span>{i18n(I18nKey.archiveTagTotal)}</span></div>
+			</div>
+		</header>
 
-		<div class="flex items-center gap-1 shrink-0 ml-2">
-			<button
-				id="back-to-today-btn"
-				class="p-1.5 rounded-md hover:bg-(--btn-plain-bg-hover) text-(--accent) transition-all invisible"
-				aria-label="Back to today"
-			>
-				<Icon
-					name="material-symbols:restart-alt-rounded"
-					class="archive-calendar__control-icon"
-				/>
-			</button>
-			<button
-				id="prev-month-btn"
-				class="archive-calendar__control p-1.5 rounded-md hover:bg-(--btn-plain-bg-hover) text-75 hover:text-(--accent) transition-colors font-extrabold"
-				aria-label="Previous month"
-			>
-				＜
-			</button>
-			<button
-				id="next-month-btn"
-				class="archive-calendar__control p-1.5 rounded-md hover:bg-(--btn-plain-bg-hover) text-75 hover:text-(--accent) transition-colors font-extrabold"
-				aria-label="Next month"
-			>
-				＞
-			</button>
-		</div>
-	</div>
-	<div class="relative w-full overflow-hidden" style="min-height: 15.625rem;">
-		<div id="calendar-view" class="w-full opacity-100">
-			<div class="grid grid-cols-7 gap-1 mb-2">
-				{
-					weekDays.map((day) => (
-						<div class="archive-calendar__weekday text-center text-50 font-medium py-1">
-							{day}
+		<div class="archive-calendar__explorer">
+			<div class="archive-calendar__calendar-column">
+				<div class="archive-calendar__toolbar" aria-label="日历日期导航">
+					<div class="archive-calendar__toolbar-heading">
+						<div class="archive-calendar__current-period">
+							<strong id="calendar-current-period" aria-live="polite">{initialPeriodLabel}</strong>
 						</div>
-					))
-				}
-			</div>
-			<div id="calendar-grid" class="grid grid-cols-7 gap-1"></div>
-			<div id="calendar-posts" class="mt-4">
-				<div
-					class="h-px w-full bg-(--border-subtle) mb-2 hidden"
-					id="calendar-posts-divider"
-				>
+						<div class="archive-calendar__controls">
+							<label class="archive-calendar__select-wrap">
+								<span class="sr-only">选择年份</span>
+								<select id="calendar-year-select" class="archive-calendar__select" aria-label="选择年份">
+									{yearOptions.map((year) => <option value={year} selected={year === initialView.year}>{isChinese ? `${year}年` : year}</option>)}
+								</select>
+								<Icon name="material-symbols:keyboard-arrow-down-rounded" aria-hidden="true" />
+							</label>
+							<div class="archive-calendar__month-navigation" aria-label="切换月份">
+								<button id="prev-month-btn" class="archive-calendar__arrow" type="button" aria-label="上一个月"><Icon name="material-symbols:chevron-left-rounded" aria-hidden="true" /></button>
+								<label class="archive-calendar__select-wrap archive-calendar__select-wrap--month">
+									<span class="sr-only">选择月份</span>
+									<select id="calendar-month-select" class="archive-calendar__select" aria-label="选择月份">
+										{monthNames.map((month, index) => <option value={index} selected={index === initialView.month} disabled={initialView.year === stats.minYear && index < stats.earliestMonth || initialView.year === stats.maxYear && index > stats.latestMonth || initialView.year > stats.maxYear && index > new Date().getMonth()}>{month}</option>)}
+									</select>
+									<Icon name="material-symbols:keyboard-arrow-down-rounded" aria-hidden="true" />
+								</label>
+								<button id="next-month-btn" class="archive-calendar__arrow" type="button" aria-label="下一个月"><Icon name="material-symbols:chevron-right-rounded" aria-hidden="true" /></button>
+							</div>
+							<button id="calendar-today-btn" class="archive-calendar__latest" type="button" aria-label="返回今天"><Icon name="material-symbols:today-rounded" aria-hidden="true" /><span>今天</span></button>
+						</div>
+					</div>
 				</div>
-				<div
-					class="flex flex-col gap-1 max-h-37.5 overflow-y-auto scrollbar-thin"
-					id="calendar-posts-list"
-				>
+				<div class="archive-calendar__body">
+					<div class="archive-calendar__days-surface">
+						<div class="archive-calendar__weekdays" aria-hidden="true">
+							{weekDays.map((day, index) => <div class:list={{ "is-weekend": index > 4 }}>{day}</div>)}
+						</div>
+						<div class="archive-calendar__date-grid-surface">
+				<div id="calendar-season-watermark" class={`archive-calendar__season-watermark is-${seasonForMonth(stats.latestMonth)}`} aria-hidden="true">
+					<svg viewBox="0 0 240 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+						<g class="archive-calendar__season-art archive-calendar__season-art--spring" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+							<path d="M20 177C72 149 126 117 214 43" stroke-width="3" />
+							<path d="M73 149C58 122 41 118 29 124C39 143 55 152 73 149ZM144 104C140 80 151 62 169 58C176 79 163 96 144 104ZM173 80C188 60 204 58 217 64C208 81 192 88 173 80Z" stroke-width="2" />
+							<g transform="translate(94 82)" stroke-width="2"><ellipse cy="-21" rx="11" ry="23"/><ellipse cy="-21" rx="11" ry="23" transform="rotate(45)"/><ellipse cy="-21" rx="11" ry="23" transform="rotate(90)"/><ellipse cy="-21" rx="11" ry="23" transform="rotate(135)"/><ellipse cy="-21" rx="11" ry="23" transform="rotate(180)"/><ellipse cy="-21" rx="11" ry="23" transform="rotate(225)"/><ellipse cy="-21" rx="11" ry="23" transform="rotate(270)"/><ellipse cy="-21" rx="11" ry="23" transform="rotate(315)"/><circle r="11"/><circle r="4" fill="currentColor" stroke="none"/></g>
+							<g transform="translate(182 133) scale(.55)" stroke-width="2"><ellipse cy="-21" rx="11" ry="23"/><ellipse cy="-21" rx="11" ry="23" transform="rotate(45)"/><ellipse cy="-21" rx="11" ry="23" transform="rotate(90)"/><ellipse cy="-21" rx="11" ry="23" transform="rotate(135)"/><ellipse cy="-21" rx="11" ry="23" transform="rotate(180)"/><ellipse cy="-21" rx="11" ry="23" transform="rotate(225)"/><ellipse cy="-21" rx="11" ry="23" transform="rotate(270)"/><ellipse cy="-21" rx="11" ry="23" transform="rotate(315)"/><circle r="11"/><circle r="4" fill="currentColor" stroke="none"/></g>
+						</g>
+						<g class="archive-calendar__season-art archive-calendar__season-art--summer" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+							<path d="M25 164C60 148 84 151 108 166C81 183 53 182 25 164ZM137 163C163 144 189 145 215 160C189 179 162 180 137 163Z" stroke-width="2.5"/><path d="M25 164C61 164 82 164 108 166M137 163C164 163 190 162 215 160" stroke-width="1.5"/>
+							<g transform="translate(123 91)" stroke-width="2.5"><path d="M0 49C-5 25-38 8-31-20C-7-12-2 3 0 19C2-6 15-29 35-34C39-7 25 9 5 22C25 10 44 12 57 29C36 42 18 38 4 29V49Z"/><path d="M-22 0C-9 4-3 12 0 23M31-22C26-2 16 10 4 22M47 29C31 30 18 28 4 23" stroke-width="1.5"/></g>
+						</g>
+						<g class="archive-calendar__season-art archive-calendar__season-art--autumn" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+							<path d="M98 174C94 143 97 117 111 91" stroke-width="2.5"/><path d="M99 149C80 143 66 130 64 111C83 111 97 122 101 140M104 128C108 103 126 88 146 88C145 110 129 126 108 133M99 153C78 161 60 155 50 139C68 127 88 132 102 145" stroke-width="2.5"/>
+							<g transform="translate(116 64)" stroke-width="2"><ellipse cy="-29" rx="4.5" ry="26"/><ellipse cy="-29" rx="4.5" ry="26" transform="rotate(22.5)"/><ellipse cy="-29" rx="4.5" ry="26" transform="rotate(45)"/><ellipse cy="-29" rx="4.5" ry="26" transform="rotate(67.5)"/><ellipse cy="-29" rx="4.5" ry="26" transform="rotate(90)"/><ellipse cy="-29" rx="4.5" ry="26" transform="rotate(112.5)"/><ellipse cy="-29" rx="4.5" ry="26" transform="rotate(135)"/><ellipse cy="-29" rx="4.5" ry="26" transform="rotate(157.5)"/><ellipse cy="-29" rx="4.5" ry="26" transform="rotate(180)"/><ellipse cy="-29" rx="4.5" ry="26" transform="rotate(202.5)"/><ellipse cy="-29" rx="4.5" ry="26" transform="rotate(225)"/><ellipse cy="-29" rx="4.5" ry="26" transform="rotate(247.5)"/><ellipse cy="-29" rx="4.5" ry="26" transform="rotate(270)"/><ellipse cy="-29" rx="4.5" ry="26" transform="rotate(292.5)"/><ellipse cy="-29" rx="4.5" ry="26" transform="rotate(315)"/><ellipse cy="-29" rx="4.5" ry="26" transform="rotate(337.5)"/><circle r="13"/><circle r="4" fill="currentColor" stroke="none"/></g>
+						</g>
+						<g class="archive-calendar__season-art archive-calendar__season-art--winter" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+							<path d="M22 174C74 139 118 104 215 40M52 154C40 133 44 116 58 101M116 105C101 83 107 65 124 51M167 72C159 55 166 39 181 29" stroke-width="3"/><path d="M57 101C45 97 34 99 27 108M124 51C111 48 101 53 96 62M181 29C170 27 160 32 155 41" stroke-width="1.5"/>
+							<g transform="translate(58 83)" stroke-width="2"><circle cy="-11" r="7"/><circle cx="10" cy="-3" r="7"/><circle cx="6" cy="9" r="7"/><circle cx="-7" cy="9" r="7"/><circle cx="-10" cy="-3" r="7"/><circle r="3" fill="currentColor" stroke="none"/></g>
+							<g transform="translate(131 119) scale(.78)" stroke-width="2"><circle cy="-11" r="7"/><circle cx="10" cy="-3" r="7"/><circle cx="6" cy="9" r="7"/><circle cx="-7" cy="9" r="7"/><circle cx="-10" cy="-3" r="7"/><circle r="3" fill="currentColor" stroke="none"/></g>
+							<g transform="translate(184 57) scale(.65)" stroke-width="2"><circle cy="-11" r="7"/><circle cx="10" cy="-3" r="7"/><circle cx="6" cy="9" r="7"/><circle cx="-7" cy="9" r="7"/><circle cx="-10" cy="-3" r="7"/><circle r="3" fill="currentColor" stroke="none"/></g>
+						</g>
+					</svg>
 				</div>
+				<div id="calendar-grid" class="archive-calendar__grid" aria-label="Calendar dates" data-rendered-period={initialPeriodKey} data-rendered-today={initialView.todayKey} data-rendered-version={calendarData.dataVersion}>
+					{initialView.cells.map((cell) => (
+						<button
+							type="button"
+							data-date={cell.dateKey}
+							class:list={[
+								"archive-calendar__day",
+								cell.hasPosts ? ["is-clickable", "has-posts"] : "is-disabled",
+								cell.isWeekend && "is-weekend",
+								cell.isToday && "is-today",
+								cell.isSelected && "is-selected",
+								calendarDays[cell.dateKey]?.solarTerm && "has-solar-term",
+								cell.isAdjacent && "is-adjacent",
+							]}
+							aria-pressed={cell.isSelected ? "true" : "false"}
+							aria-controls="calendar-tooltip"
+							aria-expanded={cell.isSelected ? "true" : "false"}
+							aria-describedby={cell.hasPosts ? "calendar-tooltip" : undefined}
+							aria-label={cell.ariaLabel}
+							aria-current={cell.isToday ? "date" : undefined}
+							disabled={!cell.hasPosts}
+						>
+							<span class="archive-calendar__day-main">
+								<span class="archive-calendar__day-number">{cell.day}</span>
+								<span class:list={["archive-calendar__day-meta", calendarDays[cell.dateKey]?.solarTerm && "is-term"]}>{cell.metaLabel}</span>
+							</span>
+							<span class="archive-calendar__day-side">
+								{cell.isToday && <span class="archive-calendar__today-label">今</span>}
+								{cell.hasPosts && <span class="archive-calendar__day-mark" aria-label={`${cell.postCount} 篇文章`}><span class="archive-calendar__day-mark-icons" aria-hidden="true"><Icon name="material-symbols:post-add-rounded" /></span><span class="archive-calendar__day-mark-count">×{cell.postCount}</span></span>}
+							</span>
+						</button>
+					))}
+				</div>
+						</div>
+					</div>
+					<div id="calendar-tooltip" class="archive-calendar__tooltip" role="tooltip" aria-labelledby="calendar-tooltip-title" hidden>
+						<header class="archive-calendar__tooltip-head">
+							<div>
+								<h3 id="calendar-tooltip-title"></h3>
+								<p id="calendar-tooltip-lunar" class="archive-calendar__tooltip-lunar"></p>
+							</div>
+							<button id="calendar-tooltip-close" class="archive-calendar__tooltip-close" type="button" aria-label="关闭日期详情"><Icon name="material-symbols:close-rounded" aria-hidden="true" /></button>
+						</header>
+						<p id="calendar-tooltip-term" class="archive-calendar__tooltip-term" hidden></p>
+						<div id="calendar-tooltip-posts" class="archive-calendar__tooltip-posts"></div>
+						<a id="calendar-day-archive-link" class="archive-calendar__day-link" href={archivesUrl}></a>
+					</div>
+				</div>
+				<footer class="archive-calendar__legend">
+					<span class="archive-calendar__legend-item"><i class="archive-calendar__post-mark-icon" aria-hidden="true"><Icon name="material-symbols:post-add-rounded" /></i><span>有文章更新</span></span>
+				</footer>
 			</div>
+			<aside class="archive-calendar__support">
+				<section class="archive-calendar__today-card" aria-labelledby="calendar-today-heading">
+					<header class="archive-calendar__today-card-header">
+						<span class="archive-calendar__today-icon" aria-hidden="true"><Icon name="material-symbols:today-rounded" /></span>
+						<p id="calendar-today-heading">今日</p>
+						<span id="calendar-today-flower" class="archive-calendar__today-flower is-winter" aria-hidden="true">
+							<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+								<g class="archive-calendar__today-flower-art archive-calendar__today-flower-art--spring"><path d="M16 29V17M16 22c-5-5-9-5-11-3 2 4 6 6 11 5m0-2c1-6 5-9 9-8 0 4-3 8-9 10"/><g><ellipse cx="16" cy="8" rx="3.2" ry="6"/><ellipse cx="16" cy="8" rx="3.2" ry="6" transform="rotate(45 16 16)"/><ellipse cx="16" cy="8" rx="3.2" ry="6" transform="rotate(90 16 16)"/><ellipse cx="16" cy="8" rx="3.2" ry="6" transform="rotate(135 16 16)"/><circle cx="16" cy="16" r="3.5"/></g></g>
+								<g class="archive-calendar__today-flower-art archive-calendar__today-flower-art--summer"><path d="M16 29V17M16 21C10 16 7 11 9 6c4 1 6 4 7 8 1-6 4-9 8-10 2 5-1 11-7 16 5-3 9-2 12 1-4 4-9 4-13 1Z"/><path d="M3 25c4-4 9-4 13 0-4 4-9 4-13 0Zm13 0c4-4 9-4 13 0-4 4-9 4-13 0Z"/></g>
+								<g class="archive-calendar__today-flower-art archive-calendar__today-flower-art--autumn"><path d="M16 29V15m0 6c-4-4-7-4-9-3 2 4 5 5 9 4m0-5c1-5 4-8 8-8 0 4-3 7-8 9"/><g><ellipse cx="16" cy="7" rx="1.8" ry="6"/><ellipse cx="16" cy="7" rx="1.8" ry="6" transform="rotate(30 16 16)"/><ellipse cx="16" cy="7" rx="1.8" ry="6" transform="rotate(60 16 16)"/><ellipse cx="16" cy="7" rx="1.8" ry="6" transform="rotate(90 16 16)"/><ellipse cx="16" cy="7" rx="1.8" ry="6" transform="rotate(120 16 16)"/><ellipse cx="16" cy="7" rx="1.8" ry="6" transform="rotate(150 16 16)"/><ellipse cx="16" cy="7" rx="1.8" ry="6" transform="rotate(180 16 16)"/><ellipse cx="16" cy="7" rx="1.8" ry="6" transform="rotate(210 16 16)"/><ellipse cx="16" cy="7" rx="1.8" ry="6" transform="rotate(240 16 16)"/><ellipse cx="16" cy="7" rx="1.8" ry="6" transform="rotate(270 16 16)"/><ellipse cx="16" cy="7" rx="1.8" ry="6" transform="rotate(300 16 16)"/><ellipse cx="16" cy="7" rx="1.8" ry="6" transform="rotate(330 16 16)"/><circle cx="16" cy="16" r="3"/></g></g>
+								<g class="archive-calendar__today-flower-art archive-calendar__today-flower-art--winter"><path d="M5 27 26 5m-16 12c-3-3-3-6-1-8 3 2 4 5 3 8m8-8c-1-4 1-7 4-8 2 3 1 6-2 9m-9 9c-4 0-6 2-6 5 3 1 6-1 7-4"/><g><circle cx="16" cy="7" r="3.2"/><circle cx="21" cy="10" r="3.2"/><circle cx="20" cy="16" r="3.2"/><circle cx="13" cy="16" r="3.2"/><circle cx="11" cy="10" r="3.2"/><circle cx="16" cy="11.5" r="2.2"/></g></g>
+							</svg>
+						</span>
+					</header>
+					<span id="calendar-today-season" class="archive-calendar__season-badge is-winter">冬</span>
+					<div class="archive-calendar__today-date-row">
+						<strong id="calendar-today-date">--</strong>
+						<span id="calendar-today-weekday">--</span>
+					</div>
+					<div class="archive-calendar__today-lunar-row">
+						<span class="archive-calendar__today-lunar-label">农历</span>
+						<strong id="calendar-today-lunar">信息载入中</strong>
+						<span id="calendar-today-term" class="archive-calendar__today-term" hidden></span>
+					</div>
+				</section>
+				<div class="archive-calendar__period-summary" aria-labelledby="calendar-period-heading">
+				<div class="archive-calendar__period-heading">
+					<div>
+						<p class="archive-calendar__eyebrow">更新分布</p>
+						<h3 id="calendar-period-heading"><span id="calendar-summary-year">{initialYearSummary?.year ?? stats.maxYear}</span> 年文章</h3>
+					</div>
+					<div class="archive-calendar__period-heading-meta">
+						<span id="calendar-summary-total" class="archive-calendar__summary-total">全年 {initialYearSummary?.postCount ?? 0} 篇</span>
+					</div>
+				</div>
+				<div class="archive-calendar__year-summary-shell">
+					<button id="calendar-year-scroll-previous" class="archive-calendar__year-scroll archive-calendar__year-scroll--previous" type="button" aria-label="浏览更新的年份" aria-controls="calendar-year-summary" hidden><Icon name="material-symbols:chevron-left-rounded" aria-hidden="true" /></button>
+					<div id="calendar-year-summary" class="archive-calendar__year-summary" tabindex="0" aria-label="按年份横向滚动浏览">
+						{yearSummaries.map(({ year, postCount }) => (
+							<button class="archive-calendar__year-link" data-year={year} type="button" aria-pressed={year === initialYearSummary?.year}>
+								<strong>{year}</strong><span>{postCount} 篇</span>
+							</button>
+						))}
+					</div>
+					<button id="calendar-year-scroll-next" class="archive-calendar__year-scroll archive-calendar__year-scroll--next" type="button" aria-label="浏览更早的年份" aria-controls="calendar-year-summary"><Icon name="material-symbols:chevron-right-rounded" aria-hidden="true" /></button>
+				</div>
+				<div id="calendar-month-summary" class="archive-calendar__month-summary" aria-label="按月份筛选归档">
+					{initialYearSummary?.months.map(({ month, postCount }) => (
+						<a class="archive-calendar__month-link" data-month={`${initialYearSummary.year}-${String(month + 1).padStart(2, "0")}`} href={`${archivesUrl}?month=${initialYearSummary.year}-${String(month + 1).padStart(2, "0")}`} aria-label={`${formatMonthLabel(initialYearSummary.year, month)}，${postCount} 篇文章`}>
+							<span>{isChinese ? `${month + 1}月` : monthNames[month]}</span><span class="archive-calendar__month-count-label">{postCount} 篇</span>
+							<span class="archive-calendar__month-meter" aria-hidden="true"><i style={`width: ${Math.max(12, Math.round((postCount / initialMaxMonthlyCount) * 100))}%`}></i></span>
+						</a>
+					))}
+				</div>
+				</div>
+			</aside>
 		</div>
-		<div
-			id="selection-panel"
-			class="absolute inset-0 bg-(--surface-card) z-10 flex flex-col hidden opacity-0 transition-opacity duration-200"
-		>
-			<div
-				id="selection-content"
-			class="w-full h-full overflow-y-auto scrollbar-thin p-2 grid gap-2 content-start"
-			>
-			</div>
-		</div>
-	</div>
+	</section>
 </PanelCard>
 
-<script
-	is:inline
-	id="calendar-widget-data"
-	type="application/json"
-	set:html={calendarClientData}
-></script>
+<script is:inline id="calendar-widget-data" type="application/json" set:html={calendarClientData}></script>
 
 <script>
 	import "./archive-calendar-client";
 </script>
 
 <style>
-	:global(#calendar-widget) {
-		--archive-calendar-title-size: var(--text-section-title-size);
-		--archive-calendar-control-size: var(--text-card-title-size);
-		--archive-calendar-body-size: var(--text-ui-size);
-		--archive-calendar-caption-size: var(--text-caption-size);
+	:global(#calendar-widget) { --archive-calendar-ui-size: var(--text-ui-size); --archive-calendar-caption-size: var(--text-caption-size); }
+	.archive-calendar { --archive-calendar-layout-gap: var(--space-content); --archive-calendar-line: color-mix(in srgb, var(--accent) 20%, transparent); --archive-calendar-muted: color-mix(in srgb, var(--accent) 30%, var(--text-muted)); --archive-calendar-secondary: color-mix(in srgb, var(--accent) 16%, var(--text-secondary)); --archive-calendar-disabled: color-mix(in srgb, var(--accent) 38%, var(--text-secondary)); --archive-calendar-soft-fill: color-mix(in srgb, var(--accent) 4%, transparent); position: relative; isolation: isolate; display: grid; gap: var(--archive-calendar-layout-gap); }
+	.archive-calendar > :not(.archive-calendar__season-watermark) { position: relative; z-index: 1; }
+	.archive-calendar__season-watermark { position: absolute; inset: 0; z-index: 0; overflow: hidden; color: var(--accent); opacity: .16; mix-blend-mode: multiply; pointer-events: none; }
+	.archive-calendar__season-watermark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+	:global(:root.dark) .archive-calendar__season-watermark { opacity: .14; mix-blend-mode: screen; }
+	.archive-calendar__season-art { display: none; }
+	.archive-calendar__season-watermark.is-spring .archive-calendar__season-art--spring, .archive-calendar__season-watermark.is-summer .archive-calendar__season-art--summer, .archive-calendar__season-watermark.is-autumn .archive-calendar__season-art--autumn, .archive-calendar__season-watermark.is-winter .archive-calendar__season-art--winter { display: inline; }
+	.archive-calendar__header, .archive-calendar__toolbar, .archive-calendar__identity, .archive-calendar__month-navigation, .archive-calendar__legend { display: flex; align-items: center; }
+	.archive-calendar__header { justify-content: space-between; gap: var(--size-4); padding-block: var(--space-card) var(--space-cluster); border-block-end: 1px solid var(--archive-calendar-line); }
+	.archive-calendar__identity { gap: var(--size-3); min-width: 0; }
+	.archive-calendar__icon { display: grid; place-items: center; flex: none; width: 2.75rem; aspect-ratio: 1; border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--archive-calendar-line)); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--accent) 9%, var(--surface-card)); color: var(--accent); font-size: var(--text-icon-heading-size); }
+	.archive-calendar__eyebrow { color: var(--archive-calendar-muted); font-size: var(--archive-calendar-caption-size); }
+	.archive-calendar__identity h2 { margin-block-start: var(--size-1); color: var(--text-primary); font-size: var(--text-section-title-size); font-weight: var(--text-weight-bold); line-height: var(--text-heading-leading); }
+	.archive-calendar__summary { display: flex; flex-wrap: wrap; gap: var(--size-4); }
+	.archive-calendar__summary div { display: grid; gap: var(--size-1); text-align: end; }
+	.archive-calendar__summary strong { color: var(--text-primary); font-size: var(--text-section-title-size); font-variant-numeric: tabular-nums; line-height: 1; }
+	.archive-calendar__summary span { color: var(--archive-calendar-muted); font-size: var(--archive-calendar-caption-size); }
+	.archive-calendar__toolbar { flex-wrap: wrap; justify-content: space-between; gap: var(--size-3); }
+	.archive-calendar__arrow:focus-visible, .archive-calendar__latest:focus-visible, .archive-calendar__select:focus-visible, .archive-calendar__day:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+	.archive-calendar__month-navigation { gap: var(--size-1); }
+	.archive-calendar__controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--size-2); }
+	.archive-calendar__select-wrap { position: relative; display: inline-flex; align-items: center; min-width: 0; }
+	.archive-calendar__select { min-width: 5.75rem; min-height: 2.5rem; padding: var(--size-2) var(--size-6) var(--size-2) var(--size-3); appearance: none; border: 1px solid var(--archive-calendar-line); border-radius: var(--radius-md); background: var(--surface-card); color: var(--archive-calendar-secondary); cursor: pointer; font: inherit; font-size: var(--archive-calendar-ui-size); transition: border-color var(--motion-fast) var(--motion-ease-standard), background-color var(--motion-fast) var(--motion-ease-standard), color var(--motion-fast) var(--motion-ease-standard); }
+	.archive-calendar__select-wrap:hover .archive-calendar__select { border-color: color-mix(in srgb, var(--accent) 48%, var(--archive-calendar-line)); color: var(--text-primary); }
+	.archive-calendar__select-wrap > :global(svg) { position: absolute; inset-inline-end: var(--size-2); width: 1rem; height: 1rem; color: var(--archive-calendar-muted); pointer-events: none; }
+	.archive-calendar__select-wrap--month .archive-calendar__select { min-width: 6rem; }
+	.archive-calendar__arrow, .archive-calendar__latest { display: inline-flex; align-items: center; justify-content: center; min-height: 2.5rem; border: 1px solid var(--archive-calendar-line); border-radius: var(--radius-md); background: var(--surface-card); color: var(--archive-calendar-secondary); transition: color var(--motion-fast) var(--motion-ease-standard), border-color var(--motion-fast) var(--motion-ease-standard), background-color var(--motion-fast) var(--motion-ease-standard); }
+	.archive-calendar__arrow { width: 2.5rem; font-size: var(--text-icon-inline-size); }
+	.archive-calendar__latest { gap: var(--size-1); padding-inline: var(--size-3); color: var(--accent); font-size: var(--archive-calendar-ui-size); white-space: nowrap; }
+	.archive-calendar__latest :global(svg) { width: 1rem; height: 1rem; }
+	.archive-calendar__arrow:hover, .archive-calendar__latest:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface-card)); color: var(--accent); }
+	.archive-calendar__arrow:disabled { cursor: not-allowed; background: var(--archive-calendar-soft-fill); color: var(--archive-calendar-muted); }
+	.archive-calendar__explorer { display: grid; gap: var(--space-content); }
+	.archive-calendar__calendar-column { position: relative; isolation: isolate; display: grid; align-content: start; gap: var(--size-2); min-width: 0; }
+	.archive-calendar__calendar-column > :not(.archive-calendar__season-watermark) { position: relative; z-index: 1; }
+	.archive-calendar__days-surface { min-width: 0; padding: var(--size-3); border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--archive-calendar-line)); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--accent) 3%, var(--surface-card)); }
+	.archive-calendar__date-grid-surface { position: relative; isolation: isolate; min-width: 0; }
+	.archive-calendar__date-grid-surface > :not(.archive-calendar__season-watermark) { position: relative; z-index: 1; }
+	.archive-calendar__body { position: relative; min-width: 0; }
+	.archive-calendar__support { display: grid; align-content: start; gap: var(--space-content); min-width: 0; }
+	.archive-calendar__today-card { position: relative; display: grid; gap: var(--size-4); padding: var(--size-4); border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--archive-calendar-line)); border-radius: var(--radius-lg); background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 9%, transparent), color-mix(in srgb, var(--accent) 2%, transparent) 76%); }
+	.archive-calendar__today-card-header { display: flex; align-items: center; gap: var(--size-2); padding: var(--size-2) var(--size-3); border: 1px solid var(--archive-calendar-line); border-radius: var(--radius-md); background: linear-gradient(110deg, color-mix(in srgb, var(--accent) 13%, var(--surface-card)), color-mix(in srgb, var(--accent) 4%, var(--surface-card)) 72%, var(--surface-card)); color: var(--archive-calendar-muted); font-size: var(--archive-calendar-caption-size); }
+	.archive-calendar__today-icon { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: var(--radius-md); background: color-mix(in srgb, var(--accent) 12%, var(--surface-card)); color: var(--accent); font-size: var(--text-icon-inline-size); }
+	.archive-calendar__today-flower { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin-inline-start: auto; color: color-mix(in srgb, var(--accent) 68%, var(--text-primary)); }
+	.archive-calendar__today-flower :global(svg) { width: 1.45rem; height: 1.45rem; }
+	.archive-calendar__season-badge { position: absolute; inset-block-start: -1px; inset-inline-end: -1px; z-index: 2; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; transform: translate(50%, -50%); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--archive-calendar-line)); border-radius: var(--radius-full); background: color-mix(in srgb, var(--accent) 12%, var(--surface-card)); color: var(--accent); font-family: var(--font-brand); font-size: var(--text-ui-size); font-weight: var(--text-weight-bold); line-height: 1; }
+	.archive-calendar__today-flower-art { display: none; fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+	.archive-calendar__today-flower-art > g { fill: currentColor; }
+	.archive-calendar__today-flower.is-spring .archive-calendar__today-flower-art--spring, .archive-calendar__today-flower.is-summer .archive-calendar__today-flower-art--summer, .archive-calendar__today-flower.is-autumn .archive-calendar__today-flower-art--autumn, .archive-calendar__today-flower.is-winter .archive-calendar__today-flower-art--winter { display: inline; }
+	.archive-calendar__today-date-row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--size-2); }
+	.archive-calendar__today-date-row strong { color: var(--text-primary); font-size: var(--text-section-title-size); font-weight: var(--text-weight-bold); font-variant-numeric: tabular-nums; line-height: var(--text-heading-leading); }
+	.archive-calendar__today-date-row > span { padding: var(--size-1) var(--size-2); border-radius: var(--radius-full); background: color-mix(in srgb, var(--accent) 8%, var(--surface-card)); color: var(--archive-calendar-secondary); font-size: var(--archive-calendar-caption-size); white-space: nowrap; }
+	.archive-calendar__today-lunar-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-2); padding-block-start: var(--size-3); border-block-start: 1px solid var(--archive-calendar-line); }
+	.archive-calendar__today-lunar-label { color: var(--archive-calendar-muted); font-size: var(--archive-calendar-caption-size); }
+	.archive-calendar__today-lunar-row strong { color: var(--text-primary); font-size: var(--archive-calendar-ui-size); font-weight: var(--text-weight-semibold); }
+	.archive-calendar__today-term { padding: 2px var(--size-2); border-radius: var(--radius-full); background: color-mix(in srgb, var(--accent) 10%, var(--surface-card)); color: var(--accent); font-size: var(--archive-calendar-caption-size); font-weight: var(--text-weight-semibold); }
+	.archive-calendar__today-term[hidden] { display: none; }
+	.archive-calendar__period-summary { display: grid; align-content: start; gap: var(--size-4); min-width: 0; padding: var(--size-4); border: 1px solid var(--archive-calendar-line); border-radius: var(--radius-lg); background: var(--archive-calendar-soft-fill); }
+	.archive-calendar__period-heading { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: var(--size-2); padding-block-end: var(--size-3); border-block-end: 1px solid var(--archive-calendar-line); }
+	.archive-calendar__period-heading h3 { margin-block-start: var(--size-1); color: var(--text-primary); font-size: var(--text-ui-emphasis-size); font-weight: var(--text-weight-bold); }
+	.archive-calendar__period-heading-meta { display: flex; flex-wrap: wrap; justify-content: end; gap: var(--size-1); }
+	.archive-calendar__summary-total { padding: var(--size-1) var(--size-2); border: 1px solid var(--archive-calendar-line); border-radius: var(--radius-full); color: var(--archive-calendar-secondary); font-size: var(--archive-calendar-caption-size); white-space: nowrap; }
+	.archive-calendar__summary-total { background: color-mix(in srgb, var(--accent) 8%, var(--surface-card)); font-variant-numeric: tabular-nums; }
+	.archive-calendar__year-summary-shell { display: flex; align-items: center; gap: var(--size-1); width: 100%; max-width: 16rem; margin-inline: auto; }
+	.archive-calendar__year-summary-shell:not(.has-overflow) { margin-inline-start: 0; margin-inline-end: auto; }
+	.archive-calendar__year-summary { display: flex; flex: 1 1 auto; flex-wrap: nowrap; gap: var(--size-1); min-width: 0; overflow-x: auto; overflow-y: hidden; padding: 2px 1px 4px; scrollbar-width: none; scroll-behavior: smooth; scroll-snap-type: x mandatory; overscroll-behavior-inline: contain; }
+	.archive-calendar__year-summary::-webkit-scrollbar { display: none; }
+	.archive-calendar__year-summary-shell:not(.has-overflow) .archive-calendar__year-summary { overflow: visible; scroll-snap-type: none; }
+	.archive-calendar__year-summary-shell:not(.has-overflow) .archive-calendar__year-scroll { display: none; }
+	.archive-calendar__year-summary-shell:not(.has-overflow) .archive-calendar__year-summary :global(.archive-calendar__year-link) { flex: 1 1 3.75rem; max-width: 5rem; }
+	:global(.archive-calendar__year-link) { display: grid; flex: 0 0 clamp(2.8125rem, calc((100% - var(--size-2) - 1rem) / 3), 3.75rem); gap: 2px; min-width: 2.8125rem; min-height: 3.5rem; padding: var(--size-2) 2px; border: 1px solid var(--archive-calendar-line); border-radius: var(--radius-md); background: var(--surface-card); color: var(--archive-calendar-secondary); text-align: center; scroll-snap-align: start; transition: transform var(--motion-fast) var(--motion-ease-standard), border-color var(--motion-fast) var(--motion-ease-standard), background-color var(--motion-fast) var(--motion-ease-standard), color var(--motion-fast) var(--motion-ease-standard); }
+	:global(.archive-calendar__year-link strong) { display: block; max-width: 100%; overflow: hidden; color: var(--text-primary); font-size: var(--text-ui-size); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+	:global(.archive-calendar__year-link span) { display: block; max-width: 100%; overflow: hidden; color: var(--archive-calendar-muted); font-size: var(--archive-calendar-caption-size); text-overflow: ellipsis; white-space: nowrap; }
+	.archive-calendar__year-scroll { display: grid; flex: 0 0 1.5rem; place-items: center; width: 1.5rem; height: 1.5rem; padding: 0; border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--archive-calendar-line)); border-radius: var(--radius-full); background: color-mix(in srgb, var(--accent) 12%, var(--surface-card)); color: var(--accent); cursor: pointer; box-shadow: var(--shadow-raised); transition: opacity var(--motion-fast) var(--motion-ease-standard), background-color var(--motion-fast) var(--motion-ease-standard), transform var(--motion-fast) var(--motion-ease-standard); }
+	.archive-calendar__year-scroll[hidden] { display: grid; visibility: hidden; pointer-events: none; }
+	.archive-calendar__year-scroll:hover { transform: scale(1.08); background: color-mix(in srgb, var(--accent) 20%, var(--surface-card)); }
+	.archive-calendar__year-scroll svg { width: 1rem; height: 1rem; }
+	.archive-calendar__year-summary-shell.has-next .archive-calendar__year-scroll--next svg { animation: archive-year-scroll-nudge 1.2s var(--motion-ease-standard) 2; }
+	@keyframes archive-year-scroll-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(2px); } }
+	:global(.archive-calendar__year-link:hover), :global(.archive-calendar__year-link.is-active) { border-color: color-mix(in srgb, var(--accent) 48%, var(--archive-calendar-line)); background: color-mix(in srgb, var(--accent) 8%, var(--surface-card)); color: var(--accent); }
+	:global(.archive-calendar__year-link.is-active strong), :global(.archive-calendar__year-link:hover strong) { color: var(--accent); }
+	.archive-calendar__month-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--size-2); min-width: 0; }
+	.archive-calendar__summary-empty { color: var(--archive-calendar-muted); font-size: var(--archive-calendar-caption-size); }
+	.archive-calendar__year-link:focus-visible, .archive-calendar__month-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+	:global(.archive-calendar__month-link) { position: relative; display: grid; align-content: center; justify-items: center; gap: 2px; min-width: 0; min-height: 3.5rem; padding: var(--size-2) var(--size-1) var(--size-3); overflow: hidden; border: 1px solid var(--archive-calendar-line); border-radius: var(--radius-md); background: var(--surface-card); color: var(--archive-calendar-secondary); text-align: center; transition: transform var(--motion-fast) var(--motion-ease-standard), border-color var(--motion-fast) var(--motion-ease-standard), background-color var(--motion-fast) var(--motion-ease-standard), color var(--motion-fast) var(--motion-ease-standard); }
+	:global(.archive-calendar__month-link:hover) { transform: translateY(-1px); }
+	:global(.archive-calendar__month-link > span:first-child) { color: var(--text-primary); font-size: var(--archive-calendar-ui-size); font-weight: var(--text-weight-semibold); line-height: 1.1; white-space: nowrap; }
+	:global(.archive-calendar__month-count-label) { max-width: 100%; padding: 1px var(--size-1); border-radius: var(--radius-full); background: color-mix(in srgb, var(--accent) 8%, var(--surface-card)); color: var(--archive-calendar-secondary); font-size: var(--archive-calendar-caption-size); font-variant-numeric: tabular-nums; line-height: 1.15; white-space: nowrap; }
+	:global(.archive-calendar__month-meter) { position: absolute; inset-inline: var(--size-2); inset-block-end: var(--size-2); height: 3px; overflow: hidden; border-radius: var(--radius-full); background: color-mix(in srgb, var(--accent) 10%, var(--surface-card)); }
+	:global(.archive-calendar__month-meter i) { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+	:global(.archive-calendar__month-link:hover), :global(.archive-calendar__month-link.is-active) { border-color: color-mix(in srgb, var(--accent) 52%, var(--archive-calendar-line)); background: color-mix(in srgb, var(--accent) 8%, var(--surface-card)); color: var(--accent); }
+	:global(.archive-calendar__month-link.is-active > span:first-child) { color: var(--accent); }
+	:global(.archive-calendar__month-link:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+	:global(.archive-calendar__summary-empty) { color: var(--archive-calendar-muted); font-size: var(--archive-calendar-caption-size); }
+	.archive-calendar__weekdays, .archive-calendar__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: var(--size-1); }
+	.archive-calendar__weekdays { align-items: center; margin-block-end: var(--size-2); padding: var(--size-1) var(--size-2); border-radius: var(--radius-md); background: color-mix(in srgb, var(--accent) 6%, var(--surface-card)); }
+	.archive-calendar__weekdays div { position: relative; display: grid; justify-items: center; align-content: center; gap: 5px; min-width: 0; min-height: 2.25rem; color: var(--archive-calendar-secondary); font-size: var(--text-ui-size); font-weight: var(--text-weight-semibold); line-height: 1; text-align: center; }
+	.archive-calendar__weekdays div::after { width: .9rem; height: 2px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--accent) 24%, transparent); content: ""; }
+	.archive-calendar__weekdays .is-weekend { color: var(--accent); }
+	.archive-calendar__weekdays .is-weekend::after { background: color-mix(in srgb, var(--accent) 48%, transparent); }
+	.archive-calendar__grid { row-gap: var(--size-1); }
+	:global(.archive-calendar__day) { position: relative; container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); align-items: stretch; gap: var(--size-1); min-width: 0; min-height: 4.5rem; padding: var(--size-2); appearance: none; border: 1px solid color-mix(in srgb, var(--accent) 14%, transparent); border-radius: .55rem; background: color-mix(in srgb, var(--accent) 11%, transparent); color: var(--archive-calendar-secondary); cursor: default; font: inherit; text-align: start; transition: color var(--motion-fast) var(--motion-ease-standard), background-color var(--motion-fast) var(--motion-ease-standard), border-color var(--motion-fast) var(--motion-ease-standard), transform var(--motion-fast) var(--motion-ease-standard), box-shadow var(--motion-fast) var(--motion-ease-standard); }
+	:global(.archive-calendar__day:hover) { transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent) 38%, var(--archive-calendar-line)); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+	:global(.archive-calendar__day.is-clickable) { cursor: pointer; }
+	:global(.archive-calendar__day.is-clickable:hover) { transform: translateY(-2px) scale(1.025); border-color: color-mix(in srgb, var(--accent) 55%, var(--archive-calendar-line)); background: color-mix(in srgb, var(--accent) 12%, var(--surface-card)); box-shadow: var(--shadow-raised); }
+	:global(.archive-calendar__day.has-posts) { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+	:global(.archive-calendar__day:disabled) { cursor: default; }
+	:global(.archive-calendar__day.is-weekend .archive-calendar__day-number) { color: var(--accent); }
+	:global(.archive-calendar__day.is-adjacent) { border-style: dashed; border-color: color-mix(in srgb, var(--border-default) 76%, var(--accent) 10%); background: color-mix(in srgb, var(--surface-card) 62%, transparent); }
+	:global(.archive-calendar__day.is-adjacent .archive-calendar__day-number), :global(.archive-calendar__day.is-adjacent .archive-calendar__day-meta) { color: var(--archive-calendar-disabled); }
+	:global(.archive-calendar__day.is-today) { border-color: color-mix(in srgb, var(--accent) 68%, var(--archive-calendar-line)); background: color-mix(in srgb, var(--accent) 8%, var(--surface-card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent); }
+	:global(.archive-calendar__day.is-today .archive-calendar__day-number) { color: var(--accent); font-weight: var(--text-weight-bold); }
+	:global(.archive-calendar__day.is-selected), :global(.archive-calendar__day.is-selected:hover) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface-card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 9%, transparent); }
+	:global(.archive-calendar__day-main) { display: grid; grid-column: 1; grid-row: 1; grid-template-rows: repeat(2, minmax(0, 1fr)); min-width: 0; height: 100%; }
+	:global(.archive-calendar__day-side) { display: grid; grid-column: 2; grid-row: 1; grid-template-rows: repeat(3, minmax(0, 1fr)); justify-items: end; min-width: 0; height: 100%; }
+	:global(.archive-calendar__day-number) { grid-row: 1; align-self: start; color: var(--text-primary); font-size: var(--text-section-title-size); font-weight: var(--text-weight-semibold); font-variant-numeric: tabular-nums; line-height: 1; }
+	:global(.archive-calendar__day-meta) { grid-row: 2; align-self: end; max-width: 100%; overflow: hidden; color: var(--archive-calendar-muted); font-size: var(--text-ui-size); line-height: 1; text-overflow: ellipsis; white-space: nowrap; }
+	:global(.archive-calendar__day-meta.is-term) { color: var(--accent); font-weight: var(--text-weight-semibold); }
+	:global(.archive-calendar__today-label) { grid-row: 1; align-self: start; display: grid; place-items: center; min-width: 1rem; height: 1rem; padding-inline: 2px; border-radius: var(--radius-full); background: var(--accent); color: var(--text-on-accent); font-size: var(--text-caption-size); font-weight: var(--text-weight-bold); line-height: 1; }
+	:global(.archive-calendar__day-mark) { grid-row: 3; align-self: end; display: inline-flex; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; width: max-content; max-width: 100%; min-width: 0; height: 12px; min-height: 12px; padding-inline: 3px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--text-on-accent) 24%, var(--accent)); border-radius: var(--radius-full); background: var(--accent); color: var(--text-on-accent); font-size: 8px; font-weight: var(--text-weight-bold); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-on-accent) 10%, transparent); }
+	:global(.archive-calendar__day-mark-icons) { display: inline-flex; align-items: center; justify-content: center; flex: 0 1 auto; width: max-content; max-width: 48cqi; min-width: 0; height: 10px; gap: 1px; overflow: hidden; line-height: 0; }
+	:global(.archive-calendar__day-mark-icons svg) { display: block; flex: 0 1 10px; width: 10px; max-width: 100%; height: 10px; overflow: visible; }
+	:global(.archive-calendar__day-mark-icons svg use) { transform-box: fill-box; transform-origin: center; transform: scale(1.3333); }
+	:global(.archive-calendar__day-mark-count) { flex: 0 1 auto; min-width: 0; overflow: hidden; color: inherit; font-size: 8px; font-weight: var(--text-weight-bold); letter-spacing: -.04em; line-height: 1; text-overflow: clip; white-space: nowrap; }
+	.archive-calendar__legend { display: flex; justify-content: start; padding-block-start: 0; color: var(--archive-calendar-muted); font-size: calc(var(--archive-calendar-caption-size) - 1px); }
+	.archive-calendar__legend-item { display: inline-flex; align-items: center; gap: var(--size-1); }
+	.archive-calendar__post-mark-icon { display: inline-grid; place-items: center; width: .875rem; height: .875rem; color: var(--accent); }
+	.archive-calendar__post-mark-icon :global(svg) { width: 100%; height: 100%; }
+	.archive-calendar__toolbar { align-items: stretch; gap: var(--size-3); padding: var(--size-3); border: 1px solid var(--archive-calendar-line); border-radius: var(--radius-lg); background: var(--archive-calendar-soft-fill); }
+	.archive-calendar__toolbar-heading { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--size-3) var(--size-4); width: 100%; }
+	.archive-calendar__current-period { display: grid; min-width: 7.5rem; }
+	.archive-calendar__current-period strong { color: var(--text-primary); font-size: var(--text-card-title-size); font-weight: var(--text-weight-bold); font-variant-numeric: tabular-nums; }
+	.archive-calendar__body { padding: 0; border: 0; border-radius: 0; background: transparent; }
+	:global(.archive-calendar__day.is-clickable:active) { transform: scale(.96); }
+	.archive-calendar__tooltip { position: fixed; inset: auto; z-index: 1000; display: flex; flex-direction: column; box-sizing: border-box; width: min(20rem, calc(100vw - 1rem)); max-height: min(24rem, calc(100vh - 1rem)); padding: 0; overflow: visible; border: 1px solid var(--archive-calendar-line); border-radius: var(--radius-lg); background: var(--surface-card); box-shadow: var(--shadow-overlay); color: var(--text-primary); animation: archive-calendar-tooltip-in var(--motion-fast) var(--motion-ease-standard) both; }
+	.archive-calendar__tooltip[hidden] { display: none; }
+	.archive-calendar__tooltip::before { position: absolute; inset-block-start: -.35rem; inset-inline-start: var(--archive-calendar-tooltip-arrow-x, 50%); width: .65rem; height: .65rem; transform: translateX(-50%) rotate(45deg); border-block-start: 1px solid var(--archive-calendar-line); border-inline-start: 1px solid var(--archive-calendar-line); background: var(--surface-card); content: ""; }
+	.archive-calendar__tooltip.is-above::before { inset-block-start: auto; inset-block-end: -.35rem; transform: translateX(-50%) rotate(225deg); }
+	.archive-calendar__tooltip.is-right::before, .archive-calendar__tooltip.is-left::before { inset-block-start: var(--archive-calendar-tooltip-arrow-y, 50%); inset-block-end: auto; }
+	.archive-calendar__tooltip.is-right::before { inset-inline-start: -.35rem; transform: translateY(-50%) rotate(315deg); }
+	.archive-calendar__tooltip.is-left::before { inset-inline-start: auto; inset-inline-end: -.35rem; transform: translateY(-50%) rotate(135deg); }
+	.archive-calendar__tooltip-head { display: flex; justify-content: space-between; align-items: start; gap: var(--size-3); padding: var(--size-4) var(--size-5); border-block-end: 1px solid var(--archive-calendar-line); }
+	.archive-calendar__tooltip-head h3 { color: var(--accent); font-size: var(--text-ui-emphasis-size); font-weight: var(--text-weight-bold); }
+	.archive-calendar__tooltip-lunar { margin-block-start: var(--size-1); color: var(--archive-calendar-muted); font-size: var(--archive-calendar-caption-size); }
+	.archive-calendar__tooltip-close { display: grid; place-items: center; flex: none; width: 2rem; aspect-ratio: 1; border-radius: var(--radius-md); background: color-mix(in srgb, var(--accent) 8%, var(--surface-card)); color: var(--archive-calendar-muted); font-size: var(--text-icon-inline-size); transition: color var(--motion-fast) var(--motion-ease-standard), background-color var(--motion-fast) var(--motion-ease-standard); }
+	.archive-calendar__tooltip-close:hover { background: color-mix(in srgb, var(--accent) 9%, var(--surface-card)); color: var(--accent); }
+	.archive-calendar__tooltip-term { margin: var(--size-3) var(--size-5) 0; color: var(--accent); font-size: var(--archive-calendar-caption-size); font-weight: var(--text-weight-semibold); }
+	.archive-calendar__tooltip-posts { display: grid; flex: 1; gap: var(--size-3); min-height: 0; max-height: min(12rem, 40vh); padding: var(--size-4) var(--size-5); overflow: auto; }
+	.archive-calendar__tooltip-posts[hidden] { display: none; }
+	:global(.archive-calendar__tooltip-post) { display: grid; gap: var(--size-2); padding: var(--size-3); border: 1px solid var(--archive-calendar-line); border-radius: var(--radius-md); background: color-mix(in srgb, var(--surface-card) 82%, var(--accent)); }
+	:global(.archive-calendar__tooltip-post a) { color: var(--text-primary); font-size: var(--archive-calendar-ui-size); font-weight: var(--text-weight-semibold); }
+	:global(.archive-calendar__tooltip-post a:hover) { color: var(--accent); }
+	:global(.archive-calendar__tooltip-post p) { display: -webkit-box; overflow: hidden; color: var(--archive-calendar-secondary); font-size: var(--archive-calendar-caption-size); line-height: var(--text-body-leading); -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+	:global(.archive-calendar__tooltip-meta) { color: var(--archive-calendar-muted); font-size: var(--archive-calendar-caption-size); }
+	.archive-calendar__day-link { display: flex; justify-content: space-between; align-items: center; gap: var(--size-2); margin: 0 var(--size-4) var(--size-4); padding: var(--size-2) var(--size-3); border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--archive-calendar-line)); border-radius: var(--radius-md); background: color-mix(in srgb, var(--accent) 7%, var(--surface-card)); color: var(--accent); font-size: var(--archive-calendar-ui-size); font-weight: var(--text-weight-semibold); transition: background-color var(--motion-fast) var(--motion-ease-standard), border-color var(--motion-fast) var(--motion-ease-standard); }
+	.archive-calendar__day-link:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, var(--surface-card)); }
+	.archive-calendar__tooltip-close:focus-visible, .archive-calendar__day-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+	@keyframes archive-calendar-tooltip-in { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0; } }
+	.archive-calendar__period-summary { gap: var(--size-3); padding: var(--size-4); background: var(--archive-calendar-soft-fill); }
+	.archive-calendar__year-summary { gap: var(--size-1); }
+	:global(.archive-calendar__year-link) { appearance: none; cursor: pointer; font: inherit; }
+	:global(.archive-calendar__year-link:hover) { transform: translateY(-1px); }
+	:global(.archive-calendar__month-meter i) { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+	:global(.archive-calendar__year-link:focus-visible), .archive-calendar__month-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+	.archive-calendar__year-summary:focus-visible, .archive-calendar__year-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+	@media (prefers-reduced-motion: reduce) { .archive-calendar__year-summary { scroll-behavior: auto; } .archive-calendar__year-summary-shell.has-next .archive-calendar__year-scroll--next svg { animation: none; } }
+	@media (max-width: 40rem) {
+		.archive-calendar__header { align-items: start; flex-direction: column; }
+		.archive-calendar__summary { width: 100%; justify-content: space-between; }
+		.archive-calendar__summary div { text-align: start; }
+		.archive-calendar__season-watermark { opacity: .12; }
+		.archive-calendar__today-card { gap: var(--size-3); padding: var(--size-3); }
+		.archive-calendar__today-date-row strong { font-size: var(--text-ui-emphasis-size); }
+		.archive-calendar__toolbar { align-items: stretch; }
+		.archive-calendar__toolbar-heading { align-items: stretch; flex-direction: column; gap: var(--size-3); }
+		.archive-calendar__days-surface { padding: var(--size-2); }
+		.archive-calendar__weekdays { margin-block-end: var(--size-1); padding: var(--size-1); }
+		.archive-calendar__weekdays div { min-height: 2rem; font-size: var(--text-caption-size); }
+		.archive-calendar__weekdays div::after { width: .65rem; height: 1px; }
+		.archive-calendar__controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; justify-content: stretch; gap: var(--size-2); }
+		.archive-calendar__controls > .archive-calendar__select-wrap { grid-column: 1; grid-row: 1; }
+		.archive-calendar__controls > .archive-calendar__month-navigation { grid-column: 1 / -1; grid-row: 2; justify-self: center; }
+		.archive-calendar__controls > .archive-calendar__latest { grid-column: 2; grid-row: 1; }
+		.archive-calendar__controls > .archive-calendar__select-wrap .archive-calendar__select { width: 100%; }
+		.archive-calendar__period-heading { grid-template-columns: 1fr; align-items: start; }
+		:global(.archive-calendar__day) { min-height: 4.25rem; padding: var(--size-1); }
+		:global(.archive-calendar__day-mark) { gap: 2px; }
+		.archive-calendar__tooltip { width: min(20rem, calc(100vw - 2rem)); max-height: 70vh; }
+		.archive-calendar__tooltip-head { padding: var(--size-3) var(--size-4); }
+		.archive-calendar__tooltip-posts { padding-inline: var(--size-4); }
+		.archive-calendar__day-link { margin-inline: var(--size-4); }
 	}
-
-	.archive-calendar__header,
-	.archive-calendar__title,
-	:global(.archive-calendar__picker-label) {
-		font-size: var(--archive-calendar-title-size);
-	}
-
-	.archive-calendar__control,
-	.archive-calendar__control-icon {
-		font-size: var(--archive-calendar-control-size);
-	}
-
-	.archive-calendar__weekday,
-	:global(.archive-calendar__post-link),
-	:global(.archive-calendar__picker-item) {
-		font-size: var(--archive-calendar-body-size);
-	}
-
-	:global(.archive-calendar__post-date),
-	:global(.archive-calendar__count) {
-		font-size: var(--archive-calendar-caption-size);
+	@media (min-width: 75rem) {
+		.archive-calendar__explorer { grid-template-columns: minmax(0, 1.35fr) minmax(15rem, 0.65fr); align-items: start; }
 	}
 </style>

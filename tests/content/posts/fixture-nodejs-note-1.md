@@ -1,6 +1,6 @@
 ---
 title: Node.js 历史夹具 1
-published: 2026-01-07
+published: 2024-07-07
 description: '从历史测试文章中选择性恢复的 Node.js 夹具，用于验证主题标签和列表行为。'
 image: ''
 tags: ["测试夹具", "Node.js", "学习", "笔记"]

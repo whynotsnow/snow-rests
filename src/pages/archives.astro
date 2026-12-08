@@ -1,0 +1,52 @@
+---
+import ArchiveHero from "@components/archive/ArchiveHero.astro";
+import ArchiveTimeline from "@components/archive/ArchiveTimeline.svelte";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { buildArchivePageData } from "@/services/archive";
+import { buildArchiveCalendarInitialView } from "@/services/archive-calendar";
+import { getContentStore } from "@/services/core/content-store";
+import ArchiveCalendar from "@components/archive/ArchiveCalendar.astro";
+import ArchiveTaxonomySidebar from "@components/archive/ArchiveTaxonomySidebar.astro";
+import { siteConfig } from "@/config";
+
+const title = i18n(I18nKey.archive);
+const store = await getContentStore();
+
+const { groups, calendar, discovery } = await buildArchivePageData(
+	store,
+	siteConfig.lang,
+);
+const initialCalendarView = buildArchiveCalendarInitialView(
+	calendar,
+	Astro.url.searchParams,
+	new Date(),
+	{
+		yearSuffix: siteConfig.lang.startsWith("zh") ? "年" : " ",
+		postCountLabel: i18n(I18nKey.postsCount),
+	},
+);
+---
+
+<MainGridLayout {title} layoutPolicy="listing">
+	<ArchiveTaxonomySidebar slot="support" data={discovery} />
+	<div class="ds-stack">
+		<ArchiveHero
+			{title}
+			filterOptions={discovery.filterOptions}
+		/>
+		<ArchiveCalendar
+			calendarData={calendar}
+			initialView={initialCalendarView}
+			summary={discovery.stats}
+		/>
+		<div id="archive-timeline">
+			<ArchiveTimeline groups={groups} client:load />
+		</div>
+	</div>
+</MainGridLayout>
+
+<style>
+	#archive-timeline { scroll-margin-block-start: var(--page-entry-clearance); }
+</style>

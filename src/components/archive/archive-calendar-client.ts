@@ -1,18 +1,22 @@
-import type { ArchiveCalendarData } from "@/services/archive-calendar";
+import type {
+	ArchiveCalendarDay,
+	ArchiveCalendarData,
+} from "@/services/archive-calendar";
+import { navigateToPage } from "@/utils/navigation-utils";
 import { onPageLifecycle } from "@/utils/page-lifecycle";
 
-interface ArchiveCalendarConfig extends ArchiveCalendarData {
-	monthNames: string[];
+interface ArchiveCalendarConfig {
 	yearSuffix: string;
+	postCountLabel: string;
+	monthNames: string[];
+	archivesUrl: string;
+	dataUrl: string;
+	dataVersion: string;
 }
-
-type CalendarView = "day" | "month" | "year";
 
 const DATA_ID = "calendar-widget-data";
-
-function normalizePath(path: string): string {
-	return decodeURIComponent(path).replace(/\/$/, "");
-}
+let activeController: AbortController | undefined;
+let activeWidget: HTMLElement | undefined;
 
 function readCalendarConfig(): ArchiveCalendarConfig | null {
 	const dataElement = document.getElementById(DATA_ID);
@@ -26,348 +30,933 @@ function readCalendarConfig(): ArchiveCalendarConfig | null {
 	}
 }
 
-export function initArchiveCalendar(): void {
+function escapeHtml(value: string): string {
+	return value.replace(
+		/[&<>"']/g,
+		(character) =>
+			({
+				"&": "&amp;",
+				"<": "&lt;",
+				">": "&gt;",
+				'"': "&quot;",
+				"'": "&#39;",
+			})[character]!,
+	);
+}
+
+function formatDateKey(dateKey: string, yearSuffix: string): string {
+	const [year, month, day] = dateKey.split("-").map(Number);
+	return `${year}${yearSuffix}${month}月${day}日`;
+}
+
+export async function initArchiveCalendar(): Promise<void> {
 	const widget = document.getElementById("calendar-widget");
-	if (!widget || widget.dataset.calendarInitialized === "true") return;
-
-	// 日历会在 Swup 生命周期中重复初始化，用 data 标记避免重复绑定事件。
-	const config = readCalendarConfig();
-	if (!config) return;
-
-	const { monthNames, yearSuffix, posts, stats, postDateMap, postsByMonth } =
-		config;
-
-	const now = new Date();
-	const todayYear = now.getFullYear();
-	const todayMonth = now.getMonth();
-	const todayDate = now.getDate();
-
-	let currentYear = todayYear;
-	let currentMonth = todayMonth;
-	let selectedDateKey: string | null = null;
-	let currentView: CalendarView = "day";
-
-	const dom = {
-		titleContainer: document.getElementById("calendar-title-container")!,
-		title: document.getElementById("calendar-title")!,
-		prevBtn: document.getElementById("prev-month-btn")!,
-		nextBtn: document.getElementById("next-month-btn")!,
-		backTodayBtn: document.getElementById("back-to-today-btn")!,
-		selectionPanel: document.getElementById("selection-panel")!,
-		selectionContent: document.getElementById("selection-content")!,
-		grid: document.getElementById("calendar-grid")!,
-		postsList: document.getElementById("calendar-posts-list")!,
-		divider: document.getElementById("calendar-posts-divider")!,
-	};
-
-	if (
-		!dom.titleContainer ||
-		!dom.title ||
-		!dom.prevBtn ||
-		!dom.nextBtn ||
-		!dom.backTodayBtn ||
-		!dom.selectionPanel ||
-		!dom.selectionContent ||
-		!dom.grid ||
-		!dom.postsList ||
-		!dom.divider
-	) {
+	if (!widget) {
+		activeController?.abort();
+		activeController = undefined;
+		activeWidget = undefined;
 		return;
 	}
-	widget.dataset.calendarInitialized = "true";
+	const shellConfig = readCalendarConfig();
+	if (!shellConfig) return;
+	if (
+		activeWidget === widget &&
+		activeController &&
+		!activeController.signal.aborted
+	)
+		return;
+	activeController?.abort();
+	widget.dataset.calendarReady = "false";
 
-	function getCurrentPostId() {
-		const normalizedPath = normalizePath(window.location.pathname);
-		const matchedPost = posts.find((post) => {
-			const postUrl = normalizePath(post.url);
-			return normalizedPath === postUrl;
+	const controller = new AbortController();
+	activeController = controller;
+	activeWidget = widget;
+	const { signal } = controller;
+	let calendarData: ArchiveCalendarData;
+	try {
+		const response = await fetch(shellConfig.dataUrl, {
+			signal,
+			cache: "no-cache",
+		});
+		if (!response.ok)
+			throw new Error(`Calendar data request failed: ${response.status}`);
+		calendarData = (await response.json()) as ArchiveCalendarData;
+		if (
+			!calendarData.dataVersion ||
+			!calendarData.stats ||
+			!calendarData.postDateMap
+		)
+			throw new Error("Calendar data payload is incomplete.");
+	} catch (error) {
+		if (signal.aborted) return;
+		widget.dataset.calendarDataError = "true";
+		activeController = undefined;
+		activeWidget = undefined;
+		console.error("Failed to load archive calendar data:", error);
+		return;
+	}
+	if (signal.aborted || activeController !== controller) return;
+	const dataVersionMatches =
+		calendarData.dataVersion === shellConfig.dataVersion;
+	const { yearSuffix, postCountLabel, monthNames, archivesUrl } = shellConfig;
+	const { stats, postDateMap, monthPostCount, yearSummaries, calendarDays } =
+		calendarData;
+	const today = new Date();
+
+	function isMonthInRange(year: number, month: number): boolean {
+		const todayYear = today.getFullYear();
+		const todayMonth = today.getMonth();
+		if (
+			year < Math.min(stats.minYear, todayYear) ||
+			year > Math.max(stats.maxYear, todayYear) ||
+			month < 0 ||
+			month > 11
+		)
+			return false;
+
+		let firstMonth = year === stats.minYear ? stats.earliestMonth : 0;
+		let lastMonth = year === stats.maxYear ? stats.latestMonth : 11;
+		if (year === todayYear) {
+			if (todayYear < stats.minYear || todayYear > stats.maxYear) {
+				firstMonth = 0;
+				lastMonth = todayMonth;
+			} else {
+				firstMonth = Math.min(firstMonth, todayMonth);
+				lastMonth = Math.max(lastMonth, todayMonth);
+			}
+		}
+		return month >= firstMonth && month <= lastMonth;
+	}
+
+	function latestMonthInYear(year: number): number {
+		const months = Object.keys(monthPostCount)
+			.filter((key) => key.startsWith(`${year}-`))
+			.map((key) => Number(key.split("-")[1]))
+			.filter(
+				(month) => Number.isInteger(month) && month >= 0 && month < 12,
+			);
+		if (months.length) return Math.max(...months);
+		if (year === stats.minYear) return stats.earliestMonth;
+		if (year === stats.maxYear) return stats.latestMonth;
+		return 11;
+	}
+
+	function getPeriodSummary(year: number) {
+		return yearSummaries.find((item) => item.year === year);
+	}
+
+	function seasonForMonth(
+		month: number,
+	): "spring" | "summer" | "autumn" | "winter" {
+		return month >= 2 && month <= 4
+			? "spring"
+			: month >= 5 && month <= 7
+				? "summer"
+				: month >= 8 && month <= 10
+					? "autumn"
+					: "winter";
+	}
+
+	function getPostsForDate(
+		dateKey: string,
+	): ArchiveCalendarData["postDateMap"][string] {
+		const params = new URLSearchParams(window.location.search);
+		const category = params.get("category");
+		const tag = params.get("tag");
+		const uncategorized = params.has("uncategorized");
+		const query = params.get("q")?.trim().toLocaleLowerCase();
+		return (postDateMap[dateKey] ?? []).filter((post) => {
+			if (category && post.category?.slug !== category) return false;
+			if (tag && !post.tags.some((item) => item.slug === tag))
+				return false;
+			if (uncategorized && post.category) return false;
+			if (query) {
+				const text = [
+					post.title,
+					post.description,
+					post.category?.name,
+					...post.tags.map((item) => item.name),
+				]
+					.filter(Boolean)
+					.join(" ")
+					.toLocaleLowerCase();
+				if (!text.includes(query)) return false;
+			}
+			return true;
+		});
+	}
+
+	const initialParams = new URLSearchParams(window.location.search);
+	let currentYear =
+		today.getFullYear() >= stats.minYear &&
+		today.getFullYear() <= stats.maxYear
+			? today.getFullYear()
+			: stats.maxYear;
+	let currentMonth =
+		currentYear === today.getFullYear()
+			? today.getMonth()
+			: stats.latestMonth;
+	const dateFilter = initialParams.get("date");
+	const monthFilter = initialParams.get("month");
+	const yearFilter = Number(initialParams.get("year"));
+	if (dateFilter && /^\d{4}-\d{2}-\d{2}$/.test(dateFilter)) {
+		const [year, month] = dateFilter.split("-").map(Number);
+		if (isMonthInRange(year, month - 1)) {
+			currentYear = year;
+			currentMonth = month - 1;
+		}
+	} else if (monthFilter && /^\d{4}-\d{2}$/.test(monthFilter)) {
+		const [year, month] = monthFilter.split("-").map(Number);
+		if (isMonthInRange(year, month - 1)) {
+			currentYear = year;
+			currentMonth = month - 1;
+		}
+	} else if (
+		Number.isInteger(yearFilter) &&
+		yearFilter >= Math.min(stats.minYear, today.getFullYear()) &&
+		yearFilter <= Math.max(stats.maxYear, today.getFullYear())
+	) {
+		currentYear = yearFilter;
+		currentMonth =
+			yearFilter === today.getFullYear()
+				? today.getMonth()
+				: latestMonthInYear(yearFilter);
+	}
+	let selectedDateKey =
+		dateFilter &&
+		/^\d{4}-\d{2}-\d{2}$/.test(dateFilter) &&
+		calendarDays[dateFilter] &&
+		getPostsForDate(dateFilter).length > 0
+			? dateFilter
+			: null;
+	const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+	let activeTrigger: HTMLButtonElement | null = null;
+
+	const dom = {
+		previous: document.getElementById(
+			"prev-month-btn",
+		) as HTMLButtonElement | null,
+		next: document.getElementById(
+			"next-month-btn",
+		) as HTMLButtonElement | null,
+		latest: document.getElementById(
+			"calendar-today-btn",
+		) as HTMLButtonElement | null,
+		seasonWatermark: document.getElementById("calendar-season-watermark"),
+		todayFlower: document.getElementById("calendar-today-flower"),
+		todaySeason: document.getElementById("calendar-today-season"),
+		currentPeriod: document.getElementById("calendar-current-period"),
+		yearSelect: document.getElementById(
+			"calendar-year-select",
+		) as HTMLSelectElement | null,
+		monthSelect: document.getElementById(
+			"calendar-month-select",
+		) as HTMLSelectElement | null,
+		todayDate: document.getElementById("calendar-today-date"),
+		todayWeekday: document.getElementById("calendar-today-weekday"),
+		todayLunar: document.getElementById("calendar-today-lunar"),
+		todayTerm: document.getElementById("calendar-today-term"),
+		yearSummary: document.getElementById("calendar-year-summary"),
+		yearSummaryShell: document.querySelector(
+			".archive-calendar__year-summary-shell",
+		),
+		yearScrollPrevious: document.getElementById(
+			"calendar-year-scroll-previous",
+		) as HTMLButtonElement | null,
+		yearScrollNext: document.getElementById(
+			"calendar-year-scroll-next",
+		) as HTMLButtonElement | null,
+		monthSummary: document.getElementById("calendar-month-summary"),
+		summaryYear: document.getElementById("calendar-summary-year"),
+		summaryTotal: document.getElementById("calendar-summary-total"),
+		grid: document.getElementById("calendar-grid"),
+		tooltip: document.getElementById(
+			"calendar-tooltip",
+		) as HTMLElement | null,
+		tooltipTitle: document.getElementById("calendar-tooltip-title"),
+		tooltipLunar: document.getElementById("calendar-tooltip-lunar"),
+		tooltipTerm: document.getElementById("calendar-tooltip-term"),
+		tooltipPosts: document.getElementById("calendar-tooltip-posts"),
+		tooltipClose: document.getElementById("calendar-tooltip-close"),
+		dayLink: document.getElementById(
+			"calendar-day-archive-link",
+		) as HTMLAnchorElement | null,
+	};
+	if (Object.values(dom).some((element) => !element)) return;
+	const yearStart = Math.min(stats.minYear, today.getFullYear());
+	const yearEnd = Math.max(stats.maxYear, today.getFullYear());
+	dom.yearSelect!.replaceChildren(
+		...Array.from({ length: yearEnd - yearStart + 1 }, (_, index) => {
+			const year = yearEnd - index;
+			return new Option(
+				yearSuffix === "年" ? `${year}年` : String(year),
+				String(year),
+			);
+		}),
+	);
+	const postIconMarkup =
+		document.querySelector<HTMLElement>(".archive-calendar__post-mark-icon")
+			?.innerHTML ?? "";
+	const tooltipHome = dom.tooltip!.parentElement;
+	const calendarStyles = window.getComputedStyle(
+		widget.querySelector<HTMLElement>(".archive-calendar") ?? widget,
+	);
+	[
+		"--archive-calendar-ui-size",
+		"--archive-calendar-caption-size",
+		"--archive-calendar-line",
+		"--archive-calendar-muted",
+		"--archive-calendar-secondary",
+		"--archive-calendar-disabled",
+		"--archive-calendar-soft-fill",
+	].forEach((property) => {
+		dom.tooltip!.style.setProperty(
+			property,
+			calendarStyles.getPropertyValue(property).trim(),
+		);
+	});
+	document.body.append(dom.tooltip!);
+	signal.addEventListener(
+		"abort",
+		() => {
+			dom.tooltip!.hidden = true;
+			tooltipHome?.append(dom.tooltip!);
+		},
+		{
+			once: true,
+		},
+	);
+
+	const locale = document.documentElement.lang || "zh-CN";
+	const todayInfo = calendarDays[todayKey];
+	dom.todayDate!.textContent =
+		yearSuffix === "年"
+			? `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日`
+			: `${monthNames[today.getMonth()]} ${today.getDate()}, ${today.getFullYear()}`;
+	dom.todayWeekday!.textContent = new Intl.DateTimeFormat(locale, {
+		weekday: "long",
+	}).format(today);
+	dom.todayLunar!.textContent =
+		todayInfo?.lunarMonth && todayInfo.lunarDay
+			? `${todayInfo.lunarMonth}${todayInfo.lunarDay}`
+			: "农历信息暂不可用";
+	dom.todayTerm!.textContent = todayInfo?.solarTerm ?? "";
+	dom.todayTerm!.hidden = !todayInfo?.solarTerm;
+	const todaySeason = seasonForMonth(today.getMonth());
+	dom.todayFlower!.classList.remove(
+		"is-spring",
+		"is-summer",
+		"is-autumn",
+		"is-winter",
+	);
+	dom.todayFlower!.classList.add(`is-${todaySeason}`);
+	dom.todaySeason!.classList.remove(
+		"is-spring",
+		"is-summer",
+		"is-autumn",
+		"is-winter",
+	);
+	dom.todaySeason!.classList.add(`is-${todaySeason}`);
+	dom.todaySeason!.textContent = {
+		spring: "春",
+		summer: "夏",
+		autumn: "秋",
+		winter: "冬",
+	}[todaySeason];
+
+	function updateControls(): void {
+		const season = seasonForMonth(currentMonth);
+		dom.seasonWatermark!.classList.remove(
+			"is-spring",
+			"is-summer",
+			"is-autumn",
+			"is-winter",
+		);
+		dom.seasonWatermark!.classList.add(`is-${season}`);
+		dom.currentPeriod!.textContent =
+			yearSuffix === "年"
+				? `${currentYear}年${currentMonth + 1}月`
+				: `${monthNames[currentMonth]} ${currentYear}`;
+		dom.yearSelect!.value = String(currentYear);
+		dom.monthSelect!.value = String(currentMonth);
+		Array.from(dom.monthSelect!.options).forEach((option) => {
+			option.disabled = !isMonthInRange(
+				currentYear,
+				Number(option.value),
+			);
+		});
+		dom.previous!.disabled = !isMonthInRange(
+			currentMonth === 0 ? currentYear - 1 : currentYear,
+			currentMonth === 0 ? 11 : currentMonth - 1,
+		);
+		dom.next!.disabled = !isMonthInRange(
+			currentMonth === 11 ? currentYear + 1 : currentYear,
+			currentMonth === 11 ? 0 : currentMonth + 1,
+		);
+	}
+
+	function renderPeriodSummary(): void {
+		const summary = getPeriodSummary(currentYear);
+		dom.summaryYear!.textContent = String(currentYear);
+		dom.summaryTotal!.textContent = `全年 ${summary?.postCount ?? 0} 篇`;
+		const activeParams = new URLSearchParams(window.location.search);
+		const activeMonth =
+			activeParams.get("month") || activeParams.get("date")?.slice(0, 7);
+
+		dom.yearSummary!.querySelectorAll<HTMLButtonElement>(
+			"[data-year]",
+		).forEach((link) => {
+			const year = Number(link.dataset.year);
+			const isActive = year === currentYear;
+			const yearData = getPeriodSummary(year);
+			const count = link.querySelector("span");
+			if (count && yearData)
+				count.textContent = `${yearData.postCount} 篇`;
+			link.classList.toggle("is-active", isActive);
+			link.setAttribute("aria-pressed", String(isActive));
 		});
 
-		return matchedPost ? matchedPost.id : null;
-	}
-
-	function updateHeader() {
-		dom.title.textContent = `${currentYear}${yearSuffix} ${monthNames[currentMonth]}`;
-		const isCurrentRealMonth =
-			currentYear === todayYear && currentMonth === todayMonth;
-		const shouldShowReset = !isCurrentRealMonth || selectedDateKey !== null;
-
-		if (shouldShowReset) dom.backTodayBtn.classList.remove("invisible");
-		else dom.backTodayBtn.classList.add("invisible");
-	}
-
-	function renderPostList(postItems: typeof posts) {
-		if (postItems.length === 0) {
-			dom.divider.classList.add("hidden");
-			dom.postsList.innerHTML = "";
+		if (!summary) {
+			dom.monthSummary!.innerHTML = `<p class="archive-calendar__summary-empty">${currentYear} 年暂无文章更新</p>`;
+			updateYearScrollState();
 			return;
 		}
-
-		dom.divider.classList.remove("hidden");
-		const currentPostId = getCurrentPostId();
-
-		const listHtml = postItems
-			.map((post) => {
-				const [, m, d] = post.date.split("-");
-				const dateStr = `${Number.parseInt(m, 10)}-${Number.parseInt(d, 10)}`;
-
-				const isCurrentPost = post.id === currentPostId;
-				let containerClass =
-					"archive-calendar__post-link flex items-center justify-between transition-colors px-2 py-2 rounded-lg group border border-transparent";
-				const titleClass =
-					"truncate flex-1 font-bold transition-colors";
-				let dateClass =
-					"archive-calendar__post-date ml-2 whitespace-nowrap transition-colors";
-
-				if (isCurrentPost) {
-					containerClass +=
-						" bg-(--accent)/10 text-(--accent) border-(--accent)/10";
-					dateClass += " text-(--accent)/80";
-				} else {
-					containerClass +=
-						" text-neutral-700 dark:text-neutral-300 hover:text-(--accent) dark:hover:text-(--accent) hover:bg-(--btn-plain-bg-hover)";
-					dateClass +=
-						" text-neutral-400 group-hover:text-(--accent)/70";
-				}
-
-				return `
-			<a href="${post.url}" class="${containerClass}">
-				<span class="${titleClass}">${post.title}</span>
-				<span class="${dateClass}">${dateStr}</span>
-			</a>
-		`;
+		dom.monthSummary!.innerHTML = summary.months
+			.map(({ month, postCount: count }) => {
+				const key = `${currentYear}-${String(month + 1).padStart(2, "0")}`;
+				const isActive = activeMonth === key;
+				const monthLabel =
+					yearSuffix === "年"
+						? `${month + 1}月`
+						: `${monthNames[month] ?? `${month + 1}`}`;
+				const maxMonthCount = Math.max(
+					...summary.months.map((item) => item.postCount),
+					1,
+				);
+				const progress = Math.max(
+					12,
+					Math.round((count / maxMonthCount) * 100),
+				);
+				const fullMonthLabel =
+					yearSuffix === "年"
+						? `${currentYear}年${month + 1}月`
+						: `${monthNames[month] ?? `${month + 1}`} ${currentYear}`;
+				return `<a class="archive-calendar__month-link${isActive ? " is-active" : ""}" data-month="${key}" href="${escapeHtml(`${archivesUrl}?month=${key}`)}" aria-label="${escapeHtml(`${fullMonthLabel}，${count} 篇文章`)}"${isActive ? ' aria-current="page"' : ""}><span>${escapeHtml(monthLabel)}</span><span class="archive-calendar__month-count-label">${count} 篇</span><span class="archive-calendar__month-meter" aria-hidden="true"><i style="width:${progress}%"></i></span></a>`;
 			})
 			.join("");
-
-		dom.postsList.innerHTML = listHtml;
+		updateYearScrollState();
 	}
 
-	function showMonthlyPosts() {
-		const key = `${currentYear}-${currentMonth}`;
-		const monthPosts = postsByMonth[key] || [];
-		renderPostList(monthPosts);
+	function updateYearScrollState(): void {
+		const yearList = dom.yearSummary!;
+		const maxScroll = yearList.scrollWidth - yearList.clientWidth;
+		const hasOverflow = maxScroll > 1;
+		const hasPrevious = yearList.scrollLeft > 1;
+		const hasNext = hasOverflow && maxScroll - yearList.scrollLeft > 1;
+		dom.yearSummaryShell!.classList.toggle("has-overflow", hasOverflow);
+		dom.yearSummaryShell!.classList.toggle("has-previous", hasPrevious);
+		dom.yearSummaryShell!.classList.toggle("has-next", hasNext);
+		dom.yearScrollPrevious!.hidden = !hasPrevious;
+		dom.yearScrollNext!.hidden = !hasNext;
 	}
 
-	function renderCalendar() {
-		updateHeader();
-		const firstDayOfMonth =
+	function scrollYearList(direction: -1 | 1): void {
+		const list = dom.yearSummary!;
+		const cards = Array.from(
+			list.querySelectorAll<HTMLElement>(".archive-calendar__year-link"),
+		);
+		const firstCard = cards[0];
+		if (!firstCard) return;
+
+		const listRect = list.getBoundingClientRect();
+		const firstCardRect = firstCard.getBoundingClientRect();
+		const cardWidth = firstCardRect.width;
+		const gap =
+			Number.parseFloat(window.getComputedStyle(list).columnGap) || 0;
+		const stride = cardWidth + gap;
+		const firstCardStart =
+			list.scrollLeft + firstCardRect.left - listRect.left;
+		const currentIndex = Math.round(
+			(list.scrollLeft - firstCardStart) / stride,
+		);
+		const targetIndex = Math.max(
+			0,
+			Math.min(cards.length - 1, currentIndex + direction),
+		);
+		const targetLeft = firstCardStart + targetIndex * stride;
+		const behavior = window.matchMedia("(prefers-reduced-motion: reduce)")
+			.matches
+			? "auto"
+			: "smooth";
+		list.scrollTo({ left: targetLeft, behavior });
+	}
+
+	function applyPeriodFilter(key: "year" | "month", value: string): void {
+		const nextUrl = new URL(window.location.href);
+		nextUrl.searchParams.delete("date");
+		nextUrl.searchParams.delete("month");
+		nextUrl.searchParams.delete("year");
+		nextUrl.searchParams.set(key, value);
+		navigateToPage(`${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
+	}
+
+	function closeTooltip(restoreFocus = false): void {
+		const trigger = activeTrigger;
+		selectedDateKey = null;
+		dom.tooltip!.hidden = true;
+		dom.tooltip!.classList.remove("is-above", "is-right", "is-left");
+		dom.grid!.querySelectorAll<HTMLButtonElement>(
+			".archive-calendar__day.is-selected",
+		).forEach((button) => {
+			button.classList.remove("is-selected");
+			button.setAttribute("aria-pressed", "false");
+			button.setAttribute("aria-expanded", "false");
+			button.removeAttribute("aria-describedby");
+		});
+		activeTrigger = null;
+		if (restoreFocus && trigger?.isConnected)
+			trigger.focus({ preventScroll: true });
+	}
+
+	function placeTooltip(dateKey: string): void {
+		const trigger = dom.grid!.querySelector<HTMLButtonElement>(
+			`[data-date="${dateKey}"]`,
+		);
+		if (!trigger) return;
+		const triggerRect = trigger.getBoundingClientRect();
+		const margin = 8;
+		const gap = 10;
+		const viewportWidth = document.documentElement.clientWidth;
+		const viewportHeight = window.innerHeight;
+		dom.tooltip!.hidden = false;
+		dom.tooltip!.style.visibility = "hidden";
+		dom.tooltip!.style.width = `${Math.max(1, Math.min(320, viewportWidth - margin * 2))}px`;
+		dom.tooltip!.style.maxHeight = `${Math.max(1, viewportHeight - margin * 2)}px`;
+		const tooltipWidth = dom.tooltip!.offsetWidth;
+		const tooltipHeight = dom.tooltip!.offsetHeight;
+		const spaceBelow = viewportHeight - triggerRect.bottom - gap - margin;
+		const spaceAbove = triggerRect.top - gap - margin;
+		const spaceRight = viewportWidth - triggerRect.right - gap - margin;
+		const spaceLeft = triggerRect.left - gap - margin;
+		const canFitSide = (space: number) =>
+			space >= Math.min(tooltipWidth, 240);
+		let placement: "bottom" | "right" | "left" | "top";
+		if (spaceBelow >= tooltipHeight) placement = "bottom";
+		else if (canFitSide(spaceRight)) placement = "right";
+		else if (canFitSide(spaceLeft)) placement = "left";
+		else if (spaceAbove >= tooltipHeight) placement = "top";
+		else {
+			const candidates = [
+				{ placement: "bottom" as const, space: spaceBelow },
+				{
+					placement: "right" as const,
+					space: canFitSide(spaceRight)
+						? viewportHeight - margin * 2
+						: 0,
+				},
+				{
+					placement: "left" as const,
+					space: canFitSide(spaceLeft)
+						? viewportHeight - margin * 2
+						: 0,
+				},
+				{ placement: "top" as const, space: spaceAbove },
+			].sort((first, second) => second.space - first.space);
+			placement = candidates[0]!.placement;
+		}
+		if (placement === "right")
+			dom.tooltip!.style.width = `${Math.min(tooltipWidth, spaceRight)}px`;
+		if (placement === "left")
+			dom.tooltip!.style.width = `${Math.min(tooltipWidth, spaceLeft)}px`;
+		const isSide = placement === "right" || placement === "left";
+		const availableHeight = isSide
+			? viewportHeight - margin * 2
+			: placement === "bottom"
+				? spaceBelow
+				: spaceAbove;
+		dom.tooltip!.style.maxHeight = `${Math.max(1, Math.min(viewportHeight - margin * 2, availableHeight))}px`;
+		const placedWidth = dom.tooltip!.offsetWidth;
+		const measuredHeight = dom.tooltip!.offsetHeight;
+		let left = triggerRect.left + triggerRect.width / 2 - placedWidth / 2;
+		let top = triggerRect.bottom + gap;
+		if (placement === "top") top = triggerRect.top - measuredHeight - gap;
+		if (placement === "right") {
+			left = triggerRect.right + gap;
+			top = triggerRect.top + triggerRect.height / 2 - measuredHeight / 2;
+		}
+		if (placement === "left") {
+			left = triggerRect.left - placedWidth - gap;
+			top = triggerRect.top + triggerRect.height / 2 - measuredHeight / 2;
+		}
+		left = Math.max(
+			margin,
+			Math.min(left, viewportWidth - placedWidth - margin),
+		);
+		top = Math.max(
+			margin,
+			Math.min(top, viewportHeight - measuredHeight - margin),
+		);
+		dom.tooltip!.style.left = `${left}px`;
+		dom.tooltip!.style.top = `${top}px`;
+		dom.tooltip!.style.setProperty(
+			"--archive-calendar-tooltip-arrow-x",
+			`${Math.max(12, Math.min(triggerRect.left + triggerRect.width / 2 - left, placedWidth - 12))}px`,
+		);
+		dom.tooltip!.style.setProperty(
+			"--archive-calendar-tooltip-arrow-y",
+			`${Math.max(12, Math.min(triggerRect.top + triggerRect.height / 2 - top, measuredHeight - 12))}px`,
+		);
+		dom.tooltip!.classList.toggle("is-above", placement === "top");
+		dom.tooltip!.classList.toggle("is-right", placement === "right");
+		dom.tooltip!.classList.toggle("is-left", placement === "left");
+		dom.tooltip!.style.visibility = "visible";
+	}
+
+	function renderTooltip(dateKey: string, info?: ArchiveCalendarDay): void {
+		const dayPosts = getPostsForDate(dateKey);
+		const [, month, day] = dateKey.split("-").map(Number);
+		const fullDate = formatDateKey(dateKey, yearSuffix);
+		dom.tooltipTitle!.textContent = fullDate;
+		dom.tooltipLunar!.textContent = info
+			? `${info.lunarMonth}${info.lunarDay}`
+			: "农历信息暂不可用";
+		dom.tooltipTerm!.textContent = info?.solarTerm ?? "";
+		(dom.tooltipTerm as HTMLElement).hidden = !info?.solarTerm;
+		dom.tooltipPosts!.innerHTML = dayPosts.length
+			? dayPosts
+					.map(
+						(post) => `
+				<article class="archive-calendar__tooltip-post">
+					<a href="${escapeHtml(post.url)}">${escapeHtml(post.title)}</a>
+					<p>${escapeHtml(post.description)}</p>
+					<span class="archive-calendar__tooltip-meta">${post.category ? `${escapeHtml(post.category.name)} · ` : ""}${post.minutes} 分钟阅读</span>
+				</article>
+			`,
+					)
+					.join("")
+			: "";
+		dom.tooltipPosts!.hidden = dayPosts.length === 0;
+		const dailyUrl = new URL(archivesUrl, window.location.origin);
+		const dailyParams = new URLSearchParams(window.location.search);
+		dailyParams.delete("year");
+		dailyParams.delete("month");
+		dailyParams.set("date", dateKey);
+		dailyUrl.search = dailyParams.toString();
+		dailyUrl.hash = "archive-timeline";
+		dom.dayLink!.href = `${dailyUrl.pathname}${dailyUrl.search}${dailyUrl.hash}`;
+		dom.dayLink!.innerHTML = `<span>查看 ${month} 月 ${day} 日归档</span><span aria-hidden="true">→</span>`;
+		activeTrigger = dom.grid!.querySelector<HTMLButtonElement>(
+			`[data-date="${dateKey}"]`,
+		);
+		activeTrigger?.setAttribute("aria-expanded", "true");
+		activeTrigger?.setAttribute("aria-describedby", "calendar-tooltip");
+		placeTooltip(dateKey);
+	}
+
+	function renderCalendar(): void {
+		updateControls();
+		renderPeriodSummary();
+		const firstWeekday =
 			(new Date(currentYear, currentMonth, 1).getDay() + 6) % 7;
 		const daysInMonth = new Date(
 			currentYear,
 			currentMonth + 1,
 			0,
 		).getDate();
+		const html: string[] = [];
+		const cellCount = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
 
-		let html = "";
-		if (firstDayOfMonth > 0) {
-			html += `<div class="aspect-square"></div>`.repeat(firstDayOfMonth);
-		}
-
-		for (let day = 1; day <= daysInMonth; day++) {
-			const dateKey = `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-			const dayPosts = postDateMap[dateKey] || [];
-			const hasPost = dayPosts.length > 0;
-			const count = dayPosts.length;
-			const isToday =
-				currentYear === todayYear &&
-				currentMonth === todayMonth &&
-				day === todayDate;
+		for (let index = 0; index < cellCount; index++) {
+			const cellDate = new Date(
+				currentYear,
+				currentMonth,
+				index - firstWeekday + 1,
+			);
+			const cellYear = cellDate.getFullYear();
+			const cellMonth = cellDate.getMonth();
+			const day = cellDate.getDate();
+			const dateKey = `${cellYear}-${String(cellMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+			const dayPosts = getPostsForDate(dateKey);
+			const dayInfo = calendarDays[dateKey];
+			const hasPosts = dayPosts.length > 0;
 			const isSelected = selectedDateKey === dateKey;
-
-			let bgClass =
-				"hover:bg-(--btn-plain-bg-hover) text-75 border border-transparent";
-
-			if (isSelected) {
-				bgClass =
-					"bg-(--accent) text-white shadow-md border border-transparent";
-			} else if (isToday) {
-				bgClass =
-					"text-(--accent) font-bold bg-(--accent)/10 border border-(--accent)";
-			} else if (hasPost) {
-				bgClass =
-					"font-bold text-90 hover:bg-(--btn-plain-bg-hover) border border-transparent";
-			}
-
-			// 每个日期格直接携带 dateKey，点击时无需重新从文本和月份推导日期。
-			html += `
-				<div class="calendar-day aspect-square flex items-center justify-center rounded-md cursor-pointer relative transition-all duration-200 ${bgClass}"
-					data-date="${dateKey}">
-					${day}
-					${hasPost && !isSelected ? `<span class="absolute bottom-1 w-1 h-1 rounded-full bg-(--accent)"></span>` : ""}
-					${hasPost && count > 1 ? `<span class="archive-calendar__count absolute top-0.5 right-0.5 opacity-70 scale-75">${count}</span>` : ""}
-				</div>
-			`;
+			const isAdjacent =
+				cellMonth !== currentMonth || cellYear !== currentYear;
+			const isWeekend =
+				cellDate.getDay() === 0 || cellDate.getDay() === 6;
+			const ariaParts = [
+				fullDateLabel(dateKey),
+				dayInfo?.solarTerm ??
+					(dayInfo
+						? `农历${dayInfo.lunarMonth}${dayInfo.lunarDay}`
+						: ""),
+				hasPosts ? `${dayPosts.length} ${postCountLabel}` : "",
+			].filter(Boolean);
+			const dayAttributes = `type="button" data-date="${dateKey}" aria-pressed="${isSelected}" aria-controls="calendar-tooltip" aria-expanded="${isSelected}"${hasPosts ? ' aria-describedby="calendar-tooltip"' : " disabled"}`;
+			html.push(`
+				<button class="archive-calendar__day${hasPosts ? " is-clickable has-posts" : " is-disabled"}${isWeekend ? " is-weekend" : ""}${dateKey === todayKey ? " is-today" : ""}${isSelected ? " is-selected" : ""}${dayInfo?.solarTerm ? " has-solar-term" : ""}${isAdjacent ? " is-adjacent" : ""}"
+					${dayAttributes} aria-label="${escapeHtml(ariaParts.join("，"))}"${dateKey === todayKey ? ' aria-current="date"' : ""}>
+					<span class="archive-calendar__day-main">
+						<span class="archive-calendar__day-number">${day}</span>
+						<span class="archive-calendar__day-meta${dayInfo?.solarTerm ? " is-term" : ""}">${escapeHtml(dayInfo?.solarTerm ?? dayInfo?.lunarDay ?? "")}</span>
+					</span>
+					<span class="archive-calendar__day-side">
+						${dateKey === todayKey ? '<span class="archive-calendar__today-label">今</span>' : ""}
+						${hasPosts ? `<span class="archive-calendar__day-mark" aria-label="${dayPosts.length} 篇文章"><span class="archive-calendar__day-mark-icons" aria-hidden="true">${postIconMarkup}</span><span class="archive-calendar__day-mark-count">×${dayPosts.length}</span></span>` : ""}
+					</span>
+				</button>
+			`);
 		}
-
-		dom.grid.innerHTML = html;
-		if (selectedDateKey && postDateMap[selectedDateKey]) {
-			renderPostList(postDateMap[selectedDateKey]);
-		} else {
-			showMonthlyPosts();
+		const periodKey = `${currentYear}-${String(currentMonth).padStart(2, "0")}`;
+		if (
+			window.location.search ||
+			!dataVersionMatches ||
+			dom.grid!.dataset.renderedPeriod !== periodKey ||
+			dom.grid!.dataset.renderedToday !== todayKey
+		) {
+			dom.grid!.innerHTML = html.join("");
+			dom.grid!.dataset.renderedPeriod = periodKey;
+			dom.grid!.dataset.renderedToday = todayKey;
+			dom.grid!.dataset.renderedVersion = calendarData.dataVersion;
 		}
+		if (selectedDateKey)
+			renderTooltip(selectedDateKey, calendarDays[selectedDateKey]);
+		else closeTooltip();
 	}
 
-	function closeSelectionPanel() {
-		dom.selectionPanel.classList.add("opacity-0");
-		setTimeout(() => {
-			dom.selectionPanel.classList.add("hidden");
-			currentView = "day";
-			renderCalendar();
-		}, 200);
+	function fullDateLabel(dateKey: string): string {
+		return formatDateKey(dateKey, yearSuffix);
 	}
 
-	function showMonthPicker() {
-		currentView = "month";
-		updateHeader();
-		dom.selectionPanel.classList.remove("hidden");
-		requestAnimationFrame(() => {
-			dom.selectionPanel.classList.remove("opacity-0");
-		});
-
-		dom.selectionContent.className =
-			"w-full h-full p-4 grid grid-cols-3 gap-3 content-center";
-
-		let html = "";
-		monthNames.forEach((name, index) => {
-			const isCurrentMonth = index === currentMonth;
-			const hasPost = stats.hasPostInMonth[`${currentYear}-${index + 1}`];
-			let cls =
-				"month-item cursor-pointer rounded-lg flex flex-col items-center justify-center p-2 transition-all hover:bg-(--btn-plain-bg-hover) relative border border-transparent";
-			if (isCurrentMonth)
-				cls += " border-(--accent) text-(--accent) bg-(--accent)/5";
-			else cls += " text-neutral-700 dark:text-neutral-300";
-
-			html += `
-				<div class="${cls}" data-month="${index}">
-					<span class="archive-calendar__picker-label font-bold">${name}</span>
-					${hasPost ? `<span class="w-1 h-1 rounded-full bg-(--accent) mt-1"></span>` : `<span class="w-1 h-1 mt-1"></span>`}
-				</div>
-			`;
-		});
-		dom.selectionContent.innerHTML = html;
-	}
-
-	function showYearPicker() {
-		currentView = "year";
-		updateHeader();
-		dom.selectionContent.className =
-			"w-full h-full p-2 grid grid-cols-4 gap-2 content-start overflow-y-auto";
-
-		// 年份范围来自构建期统计，避免客户端根据当前渲染月份反推边界。
-		let html = "";
-		for (let y = stats.minYear; y <= stats.maxYear; y++) {
-			const isCurrent = y === currentYear;
-			const hasPost = stats.hasPostInYear[y];
-			let cls =
-				"year-item cursor-pointer rounded-lg flex flex-col items-center justify-center py-3 transition-all hover:bg-(--btn-plain-bg-hover) relative border border-transparent";
-			if (isCurrent)
-				cls += " border-(--accent) text-(--accent) bg-(--accent)/5";
-			else cls += " text-neutral-700 dark:text-neutral-300";
-
-			html += `
-				<div class="${cls}" data-year="${y}" id="year-${y}">
-					<span class="archive-calendar__picker-label font-bold">${y}</span>
-					${hasPost ? `<span class="w-1.5 h-1.5 rounded-full bg-(--accent) mt-1"></span>` : `<span class="w-1.5 h-1.5 mt-1"></span>`}
-				</div>
-			`;
+	function setMonth(year: number, month: number): void {
+		let nextYear = year;
+		let nextMonth = month;
+		if (nextMonth < 0) {
+			nextYear--;
+			nextMonth = 11;
 		}
-		dom.selectionContent.innerHTML = html;
-
-		setTimeout(() => {
-			const el = document.getElementById(`year-${currentYear}`);
-			if (el) el.scrollIntoView({ block: "center", behavior: "smooth" });
-		}, 50);
+		if (nextMonth > 11) {
+			nextYear++;
+			nextMonth = 0;
+		}
+		if (!isMonthInRange(nextYear, nextMonth)) return;
+		currentYear = nextYear;
+		currentMonth = nextMonth;
+		selectedDateKey = null;
+		closeTooltip();
+		renderCalendar();
 	}
 
-	function setupEventListeners() {
-		dom.titleContainer.addEventListener("click", (event) => {
+	document.addEventListener(
+		"click",
+		(event) => {
+			const target = event.target;
+			if (!(target instanceof Element)) return;
+			const link = target.closest<HTMLElement>(
+				"#calendar-year-summary [data-year], #calendar-month-summary [data-month]",
+			);
+			if (!link) return;
+			event.preventDefault();
 			event.stopPropagation();
-			if (currentView === "day") showMonthPicker();
-			else if (currentView === "month") showYearPicker();
-			else closeSelectionPanel();
-		});
-
-		dom.prevBtn.addEventListener("click", () => {
-			currentMonth--;
-			if (currentMonth < 0) {
-				currentMonth = 11;
-				currentYear--;
+			if (link.dataset.year) {
+				const year = Number(link.dataset.year);
+				setMonth(year, latestMonthInYear(year));
+				return;
 			}
-			renderCalendar();
-		});
-
-		dom.nextBtn.addEventListener("click", () => {
-			currentMonth++;
-			if (currentMonth > 11) {
-				currentMonth = 0;
-				currentYear++;
+			const month = link.dataset.month;
+			if (month) {
+				const [year, monthNumber] = month.split("-").map(Number);
+				setMonth(year, monthNumber - 1);
+				applyPeriodFilter("month", month);
 			}
-			renderCalendar();
-		});
-
-		dom.backTodayBtn.addEventListener("click", () => {
-			currentYear = todayYear;
-			currentMonth = todayMonth;
-			selectedDateKey = null;
-			if (currentView !== "day") closeSelectionPanel();
-			else renderCalendar();
-		});
-
-		dom.grid.addEventListener("click", (event) => {
+		},
+		{ capture: true, signal },
+	);
+	dom.previous!.addEventListener(
+		"click",
+		() => setMonth(currentYear, currentMonth - 1),
+		{ signal },
+	);
+	dom.yearSelect!.addEventListener(
+		"change",
+		() => {
+			const year = Number(dom.yearSelect!.value);
+			const month = Array.from({ length: 12 }, (_, index) => index)
+				.filter((index) => isMonthInRange(year, index))
+				.reduce((closest, index) =>
+					Math.abs(index - currentMonth) <
+					Math.abs(closest - currentMonth)
+						? index
+						: closest,
+				);
+			setMonth(year, month);
+		},
+		{ signal },
+	);
+	dom.monthSelect!.addEventListener(
+		"change",
+		() => setMonth(currentYear, Number(dom.monthSelect!.value)),
+		{ signal },
+	);
+	dom.next!.addEventListener(
+		"click",
+		() => setMonth(currentYear, currentMonth + 1),
+		{ signal },
+	);
+	dom.latest!.addEventListener(
+		"click",
+		() => setMonth(today.getFullYear(), today.getMonth()),
+		{ signal },
+	);
+	dom.yearSummary!.addEventListener("scroll", updateYearScrollState, {
+		passive: true,
+		signal,
+	});
+	window.addEventListener("resize", updateYearScrollState, { signal });
+	dom.yearSummary!.addEventListener(
+		"keydown",
+		(event) => {
+			if (event.target !== dom.yearSummary) return;
+			if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+			event.preventDefault();
+			scrollYearList(event.key === "ArrowRight" ? 1 : -1);
+		},
+		{ signal },
+	);
+	dom.yearScrollPrevious!.addEventListener(
+		"click",
+		() => scrollYearList(-1),
+		{ signal },
+	);
+	dom.yearScrollNext!.addEventListener("click", () => scrollYearList(1), {
+		signal,
+	});
+	dom.grid!.addEventListener(
+		"click",
+		(event) => {
 			const target = event.target;
 			if (!(target instanceof Element)) return;
-
-			const cell = target.closest(".calendar-day");
-			if (!cell) return;
-			const dateKey = cell.getAttribute("data-date");
-
-			if (selectedDateKey === dateKey) selectedDateKey = null;
-			else selectedDateKey = dateKey;
-
-			renderCalendar();
-			if (selectedDateKey && postDateMap[selectedDateKey]) {
-				renderPostList(postDateMap[selectedDateKey]);
-			} else {
-				showMonthlyPosts();
+			const button = target.closest<HTMLButtonElement>(
+				".archive-calendar__day",
+			);
+			const dateKey = button?.dataset.date;
+			if (!button || !dateKey) return;
+			const [year, month] = dateKey.split("-").map(Number);
+			selectedDateKey = dateKey;
+			if (
+				(year !== currentYear || month - 1 !== currentMonth) &&
+				isMonthInRange(year, month - 1)
+			) {
+				currentYear = year;
+				currentMonth = month - 1;
+				renderCalendar();
+				return;
 			}
-		});
-
-		dom.selectionContent.addEventListener("click", (event) => {
+			dom.grid!.querySelectorAll<HTMLButtonElement>(
+				".archive-calendar__day",
+			).forEach((dayCell) => {
+				const isActive = dayCell.dataset.date === dateKey;
+				dayCell.classList.toggle("is-selected", isActive);
+				dayCell.setAttribute("aria-pressed", String(isActive));
+			});
+			renderTooltip(dateKey, calendarDays[dateKey]);
+		},
+		{ signal },
+	);
+	dom.tooltipClose!.addEventListener("click", () => closeTooltip(true), {
+		signal,
+	});
+	document.addEventListener(
+		"pointerdown",
+		(event) => {
 			const target = event.target;
-			if (!(target instanceof Element)) return;
-
-			const monthItem = target.closest(".month-item");
-			const yearItem = target.closest(".year-item");
-
-			if (monthItem) {
-				event.stopPropagation();
-				currentMonth = Number.parseInt(
-					monthItem.getAttribute("data-month") || "0",
-					10,
-				);
-				closeSelectionPanel();
-			} else if (yearItem) {
-				event.stopPropagation();
-				currentYear = Number.parseInt(
-					yearItem.getAttribute("data-year") || `${todayYear}`,
-					10,
-				);
-				showMonthPicker();
-			}
-		});
-
-		document.addEventListener("click", (event) => {
-			if (currentView === "day") return;
-			const widget = document.getElementById("calendar-widget");
+			if (
+				selectedDateKey &&
+				target instanceof Node &&
+				!dom.tooltip!.contains(target)
+			)
+				closeTooltip();
+		},
+		{ capture: true, signal },
+	);
+	document.addEventListener(
+		"click",
+		(event) => {
 			const target = event.target;
-			if (widget && target instanceof Node && !widget.contains(target)) {
-				closeSelectionPanel();
+			if (
+				selectedDateKey &&
+				target instanceof Node &&
+				!dom.tooltip!.contains(target)
+			)
+				closeTooltip();
+		},
+		{ capture: true, signal },
+	);
+	document.addEventListener(
+		"focusin",
+		(event) => {
+			const target = event.target;
+			if (
+				selectedDateKey &&
+				target instanceof Node &&
+				!dom.tooltip!.contains(target)
+			)
+				closeTooltip();
+		},
+		{ capture: true, signal },
+	);
+	document.addEventListener(
+		"keydown",
+		(event) => {
+			if (event.key === "Escape") {
+				closeTooltip(true);
+				return;
 			}
-		});
-	}
+			if (
+				selectedDateKey &&
+				[
+					" ",
+					"ArrowDown",
+					"ArrowUp",
+					"End",
+					"Home",
+					"PageDown",
+					"PageUp",
+				].includes(event.key) &&
+				event.target instanceof Node &&
+				!dom.tooltip!.contains(event.target)
+			)
+				closeTooltip();
+		},
+		{ signal },
+	);
+	const closeOnPageScrollIntent = (event: Event) => {
+		const target = event.target;
+		if (
+			selectedDateKey &&
+			target instanceof Node &&
+			!dom.tooltip!.contains(target)
+		)
+			closeTooltip();
+	};
+	document.addEventListener("wheel", closeOnPageScrollIntent, {
+		capture: true,
+		passive: true,
+		signal,
+	});
+	document.addEventListener("touchmove", closeOnPageScrollIntent, {
+		capture: true,
+		passive: true,
+		signal,
+	});
+	window.addEventListener(
+		"resize",
+		() => selectedDateKey && placeTooltip(selectedDateKey),
+		{ signal },
+	);
 
 	renderCalendar();
-	setupEventListeners();
+	widget.dataset.calendarReady = "true";
 }
 
 onPageLifecycle("first-load", initArchiveCalendar);

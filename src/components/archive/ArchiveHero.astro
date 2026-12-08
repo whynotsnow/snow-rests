@@ -1,0 +1,119 @@
+---
+import { Icon } from "astro-icon/components";
+import "@components/page/listing-hero.css";
+import {
+	getArchiveUrl,
+	getCategoryHubUrl,
+	getPostListUrl,
+} from "@/utils/url";
+
+interface Props {
+	title: string;
+	filterOptions: {
+		categories: Array<{ slug: string; name: string }>;
+		tags: Array<{ slug: string; name: string }>;
+	};
+}
+
+const { title, filterOptions } = Astro.props;
+const filterConfig = JSON.stringify({
+	archiveUrl: getArchiveUrl(),
+	filterOptions,
+}).replace(/</g, "\\u003c");
+---
+
+<header class="archive-hero ds-surface-card" data-page-hero="archive">
+	<div class="archive-hero__intro">
+		<h1>{title}</h1>
+	</div>
+	<nav class="archive-hero__navigation listing-hero__links ds-cluster" aria-label="其他文章浏览入口">
+		<a class="listing-hero__link" href={getPostListUrl()}>全部文章</a>
+		<a class="listing-hero__link" href={getCategoryHubUrl()}>分类浏览</a>
+	</nav>
+
+	<div class="archive-hero__filter" role="group" aria-label="归档筛选条件">
+		<form id="archive-hero-search-form" class="archive-hero__search" role="search">
+			<label class="sr-only" for="archive-hero-search-input">搜索归档文章</label>
+			<span class="archive-hero__filter-icon" aria-hidden="true"><Icon name="material-symbols:search" /></span>
+			<input id="archive-hero-search-input" name="q" type="search" autocomplete="off" placeholder="搜索标题、摘要、分类或标签" />
+			<button id="archive-hero-search-submit" type="submit">搜索</button>
+		</form>
+		<div id="archive-hero-filter-chips" class="archive-hero__filter-chips" aria-label="当前筛选条件"></div>
+		<div class="archive-hero__filter-footer">
+			<p id="archive-hero-filter-status" class="archive-hero__filter-status" aria-live="polite" hidden></p>
+			<button id="archive-hero-clear" class="archive-hero__clear" type="button" hidden>
+				清除筛选
+			</button>
+		</div>
+	</div>
+</header>
+
+<script is:inline id="archive-hero-data" type="application/json" set:html={filterConfig}></script>
+
+<script>
+	import "./archive-hero-client";
+</script>
+
+<style>
+	.archive-hero {
+		--archive-hero-meta-size: var(--text-caption-size);
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: end;
+		gap: var(--space-cluster);
+		padding: var(--space-card);
+	}
+	.archive-hero__intro { min-width: 0; }
+	.archive-hero h1 {
+		font: var(--text-weight-bold) var(--text-page-title-size)/var(--text-heading-leading) var(--font-heading);
+		color: var(--text-primary);
+	}
+	.archive-hero p, .archive-hero a { font-size: var(--text-ui-size); }
+	.archive-hero__navigation { margin-inline-start: auto; }
+	.archive-hero__filter { flex-basis: 100%; min-width: 0; }
+	.archive-hero__search {
+		display: flex;
+		align-items: center;
+		gap: var(--size-3);
+		min-height: 3.25rem;
+		padding: var(--size-2) var(--size-3);
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--radius-lg);
+		background: var(--surface-raised);
+	}
+	.archive-hero__filter-icon { display: grid; place-items: center; flex: none; color: var(--text-muted); font-size: var(--text-icon-inline-size); }
+	.archive-hero__search input { flex: 1; width: 0; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text-primary); font: inherit; font-size: var(--text-ui-size); }
+	.archive-hero__search input::placeholder { color: var(--text-muted); opacity: 1; }
+	.archive-hero__search:focus-within { border-color: color-mix(in srgb, var(--accent) 60%, var(--border-subtle)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 12%, transparent); }
+	.archive-hero__search button { flex: none; min-height: 2.25rem; padding-inline: var(--size-3); border-radius: var(--radius-md); background: var(--accent); color: var(--text-on-accent); font-size: var(--text-ui-size); font-weight: var(--text-weight-semibold); }
+	.archive-hero__search button:hover { filter: brightness(1.05); }
+	.archive-hero__filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-2); margin-block-start: var(--size-3); }
+	:global(.archive-hero__filter-chip) {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--size-2);
+		max-width: 100%;
+		padding: var(--size-1) var(--size-2) var(--size-1) var(--size-3);
+		border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border-subtle));
+		border-radius: var(--radius-full);
+		background: color-mix(in srgb, var(--accent) 8%, var(--surface-card));
+		color: var(--text-secondary);
+		font-size: var(--text-ui-size);
+		cursor: pointer;
+		transition: border-color var(--motion-fast) var(--motion-ease-standard), background-color var(--motion-fast) var(--motion-ease-standard), color var(--motion-fast) var(--motion-ease-standard);
+	}
+	:global(.archive-hero__filter-chip:hover) { border-color: var(--accent); color: var(--accent); }
+	:global(.archive-hero__filter-chip-remove) { color: var(--text-muted); font-size: var(--text-icon-inline-size); line-height: 1; }
+	.archive-hero__clear { flex: none; padding: var(--size-2) var(--size-3); border-radius: var(--radius-md); color: var(--accent); font-size: var(--text-ui-size); font-weight: var(--text-weight-semibold); transition: background-color var(--motion-fast) var(--motion-ease-standard); }
+	.archive-hero__clear:hover { background: color-mix(in srgb, var(--accent) 9%, var(--surface-card)); }
+	.archive-hero__clear:focus-visible, :global(.archive-hero__filter-chip:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+	.archive-hero__filter-footer { display: flex; justify-content: space-between; align-items: center; gap: var(--size-3); }
+	.archive-hero__filter-status { margin-block-start: var(--size-2); color: var(--text-muted); font-size: var(--archive-hero-meta-size); }
+	.archive-hero [hidden] { display: none; }
+	@media (max-width: 40rem) {
+		.archive-hero { align-items: start; }
+		.archive-hero__navigation { width: 100%; margin-inline-start: 0; justify-content: flex-start; }
+		.archive-hero__filter-footer { align-items: end; }
+	}
+</style>

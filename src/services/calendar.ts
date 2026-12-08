@@ -4,8 +4,13 @@ import type { PostIndexEntry } from "./core/types";
 export type CalendarPostData = {
 	id: string;
 	title: string;
+	description: string;
 	date: string;
 	url: string;
+	category?: { name: string; slug: string };
+	tags: Array<{ name: string; slug: string }>;
+	words: number;
+	minutes: number;
 };
 
 export async function getCalendarData(): Promise<CalendarPostData[]> {
@@ -26,8 +31,15 @@ export function buildCalendarPosts(
 		return {
 			id: post.id,
 			title: post.title,
+			description: post.description || post.excerpt || post.title,
 			date: `${year}-${month}-${day}`,
 			url: post.route.canonicalUrl,
+			category: post.category.name
+				? { name: post.category.name, slug: post.category.slug }
+				: undefined,
+			tags: post.tags.map(({ name, slug }) => ({ name, slug })),
+			words: post.words,
+			minutes: post.minutes,
 		};
 	});
 }
