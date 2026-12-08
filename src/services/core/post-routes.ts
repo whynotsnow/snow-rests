@@ -1,4 +1,4 @@
-import { url } from "@/utils/url";
+import { isPostPaginationSlug, url } from "@/utils/url";
 import type { PostRoute, PostRouteIndex, PostRouteSource } from "./types";
 
 const FORBIDDEN_ALIAS_CHARACTER_PATTERN = /[?#\\]/;
@@ -126,6 +126,11 @@ export function validatePostRoutes(posts: readonly PostRouteSource[]): void {
 	for (const post of posts) {
 		try {
 			const route = buildPostRoute(post);
+			if (isPostPaginationSlug(collisionKey(route.canonicalSlug))) {
+				issues.push(
+					`${describePost(post)}: slug "${route.canonicalSlug}" is reserved for post pagination`,
+				);
+			}
 			validRoutes.set(post.id, route);
 			pushBucket(defaultBuckets, route.defaultSlug, post);
 			if (route.usesAlias)

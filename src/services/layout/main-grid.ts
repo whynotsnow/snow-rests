@@ -1,6 +1,7 @@
 import { getBannerImages, type BannerImages } from "@/services/banner";
 import type { SiteConfig } from "@/types/config";
 import { getFooterViewModel, type FooterViewModel } from "@/services/footer";
+import { getCategoryHubUrl, getPostListUrl } from "@/utils/url";
 import { resolvePageLayout } from "./resolver";
 import type {
 	PageInteractionPolicy,
@@ -40,8 +41,9 @@ export async function buildMainGridLayoutViewModel({
 	pathname,
 }: BuildMainGridLayoutViewModelOptions): Promise<MainGridLayoutViewModel> {
 	const isHomePage = pathname === "/" || pathname === "";
-	const isCategoryPage = pathname.startsWith("/category/");
-	const isPostPage = pathname.startsWith("/posts/");
+	const usesContentStart =
+		pathname.startsWith(getCategoryHubUrl()) ||
+		pathname.startsWith(getPostListUrl());
 	const keepsBannerOnContentPage =
 		layoutPolicy === "listing" || layoutPolicy === "post";
 	const mobileNonHomeClass =
@@ -61,7 +63,7 @@ export async function buildMainGridLayoutViewModel({
 		pageLayout: resolvePageLayout(layoutPolicy),
 		interaction: {
 			navbar: isHomePage ? "banner-aware" : "fixed-visible",
-			entryScroll: isCategoryPage || isPostPage ? "content-start" : "top",
+			entryScroll: usesContentStart ? "content-start" : "top",
 		},
 		banner: {
 			hasCredit: config.banner.credit.enable,

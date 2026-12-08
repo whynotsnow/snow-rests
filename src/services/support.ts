@@ -183,7 +183,7 @@ export function toSupportCategoryLink(
 		slug: category.slug,
 		name: category.name,
 		count: category.count,
-		url: category.url ?? `/category/${category.slug}/`,
+		url: category.url ?? `/categories/${category.slug}/`,
 	};
 }
 
@@ -195,7 +195,7 @@ export function toSupportTagLink(
 		slug: tag.slug,
 		name: tag.name,
 		count: tag.count,
-		url: `/category/${categorySlug}/?tag=${tag.slug}`,
+		url: `/categories/${categorySlug}/?tag=${tag.slug}`,
 	};
 }
 

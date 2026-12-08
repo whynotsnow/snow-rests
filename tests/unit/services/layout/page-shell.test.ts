@@ -16,10 +16,10 @@ describe("layout page shell canonical URL", () => {
 
 	it("uses the current pathname for pages without an explicit canonical URL", () => {
 		const model = buildLayoutPageShellModel({
-			pathname: "/archive/",
+			pathname: "/archives/",
 			site: new URL("https://example.com/"),
 		});
 
-		expect(model.canonicalUrl).toBe("https://example.com/archive/");
+		expect(model.canonicalUrl).toBe("https://example.com/archives/");
 	});
 });

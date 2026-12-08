@@ -25,8 +25,8 @@ describe("category taxonomy", () => {
 	});
 
 	it("routes canonical categories to category pages", () => {
-		expect(getCategoryUrl("tech")).toBe("/category/tech/");
-		expect(getCategoryUrl(null)).toBe("/category/uncategorized/");
+		expect(getCategoryUrl("tech")).toBe("/categories/tech/");
+		expect(getCategoryUrl(null)).toBe("/categories/uncategorized/");
 	});
 
 	it("rejects duplicate canonical slugs", () => {

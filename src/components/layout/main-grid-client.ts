@@ -8,6 +8,11 @@ import { onPageLifecycle } from "@/utils/page-lifecycle";
 import { initSakura, stopSakura } from "@/utils/sakura-manager";
 import { applyWallpaperVisualSettings } from "@/utils/setting-utils";
 import type { WALL_MODE } from "@/types/config";
+import {
+	getCategoryHubUrl,
+	getPostListUrl,
+	isPostDetailPath,
+} from "@/utils/url";
 
 const defaultWallpaperMode = siteConfig.wallpaperMode.defaultMode;
 const navbarTransparentMode =
@@ -63,7 +68,7 @@ function syncMainContentPosition(mode: WALL_MODE) {
 		window.location.pathname === "/" || window.location.pathname === "";
 	const isPostPage =
 		document.body.classList.contains("is-post") ||
-		window.location.pathname.startsWith("/posts/");
+		isPostDetailPath(window.location.pathname);
 	const targetsContentStart =
 		document.getElementById("swup-container")?.dataset.entryScroll ===
 		"content-start";
@@ -610,7 +615,8 @@ function applyPageEntryScrollPolicy(visit?: {
 
 	const pathname = visit.to?.url ?? window.location.pathname;
 	const targetsContentStart =
-		(pathname.startsWith("/category/") || pathname.startsWith("/posts/")) &&
+		(pathname.startsWith(getCategoryHubUrl()) ||
+			pathname.startsWith(getPostListUrl())) &&
 		usesMainRegionEntry();
 
 	if (targetsContentStart) {

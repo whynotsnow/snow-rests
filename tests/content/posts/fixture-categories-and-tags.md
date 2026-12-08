@@ -42,16 +42,16 @@ comment: true
 
 ## 分类页
 
-分类根路径是 `/category/{slug}/`。这是分类第一页，也是分类和标签筛选的主入口。
+分类根路径是 `/categories/{slug}/`。这是分类第一页，也是分类和标签筛选的主入口。
 
-分类分页从 `/category/{slug}/page/2/` 开始，不生成 `/page/1/`。文章卡片和文章详情中的分类链接都指向分类根路径。
+分类分页从 `/categories/{slug}/page/2/` 开始，不生成 `/page/1/`。文章卡片和文章详情中的分类链接都指向分类根路径。
 
 ## Tag 筛选
 
 文章标签链接会进入所属分类下的查询模式，例如：
 
 ```text
-/category/blog-tech/?tag=markdown
+/categories/blog-tech/?tag=markdown
 ```
 
 浏览器会在需要时加载对应分类的 Tag 索引，然后在同一页面内完成筛选。这样普通分类页不需要一次性携带全部文章数据。

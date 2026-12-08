@@ -58,8 +58,8 @@ describe("isSiteNoticeVisible", () => {
 	it("applies explicit exclusions before scope rules", () => {
 		expect(
 			isSiteNoticeVisible(
-				{ scope: "all", exclude: ["/archive/"] },
-				"/archive/",
+				{ scope: "all", exclude: ["/archives/"] },
+				"/archives/",
 			),
 		).toBe(false);
 	});

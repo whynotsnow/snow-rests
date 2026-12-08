@@ -251,12 +251,12 @@ test("Swup shows navigation progress independently from page entry scrolling", a
 					dispose?.();
 					finish(false);
 				}, 5_000);
-				window.swup.navigate("/archive/?progress-test=1");
+				window.swup.navigate("/archives/?progress-test=1");
 			}),
 	);
 	const progress = page.locator("#navigation-progress");
 	expect(sawActiveProgress).toBe(true);
-	await expect(page).toHaveURL(/\/archive\/\?progress-test=1$/);
+	await expect(page).toHaveURL(/\/archives\/\?progress-test=1$/);
 	await expect(progress).toHaveAttribute("data-state", "idle");
 });
 
@@ -309,10 +309,10 @@ test("category links use one smooth page-entry scroll", async ({ page }) => {
 			);
 			nativeScrollTo(options);
 		}) as typeof window.scrollTo;
-		window.swup.navigate("/category/recent/");
+		window.swup.navigate("/categories/recent/");
 	});
 
-	await expect(page).toHaveURL(/\/category\/recent\/$/);
+	await expect(page).toHaveURL(/\/categories\/recent\/$/);
 	await expect(page.locator("#navigation-progress")).toHaveAttribute(
 		"data-state",
 		"idle",
@@ -534,7 +534,9 @@ test("page layout policy follows Swup navigation", async ({ page }) => {
 	);
 	await expect(grid).toHaveAttribute("data-desktop-layout", "content-right");
 
-	const postLink = page.locator('a[href^="/posts/"]').first();
+	const postLink = page
+		.locator("#post-list-recent .post-list-card__title")
+		.first();
 	await expect(postLink).toBeVisible();
 	await postLink.click();
 	await expect(page).toHaveURL(/\/posts\/.+\/$/);

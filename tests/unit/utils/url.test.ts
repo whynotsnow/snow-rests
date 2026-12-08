@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
 	getCategoryPageUrl,
 	getCategoryTagUrl,
+	getArchiveCategoryUrl,
+	getArchiveTagUrl,
 	getTagUrl,
 	pathsEqual,
 	toSlug,
@@ -25,19 +27,25 @@ describe("universal URL utilities", () => {
 
 	it("encodes tag query values consistently", () => {
 		expect(getTagUrl("Astro 技巧 & Notes")).toBe(
-			"/archive/?tag=Astro%20%E6%8A%80%E5%B7%A7%20%26%20Notes",
+			"/archives/?tag=Astro%20%E6%8A%80%E5%B7%A7%20%26%20Notes",
 		);
-		expect(getTagUrl("  ")).toBe("/archive/");
+		expect(getTagUrl("  ")).toBe("/archives/");
+		expect(getArchiveTagUrl("写作规范")).toBe(
+			"/archives/?tag=%E5%86%99%E4%BD%9C%E8%A7%84%E8%8C%83",
+		);
+		expect(getArchiveCategoryUrl("test-content")).toBe(
+			"/archives/?category=test-content",
+		);
 	});
 
 	it("builds category and category-scoped tag URLs", () => {
-		expect(getCategoryPageUrl("tech")).toBe("/category/tech/");
+		expect(getCategoryPageUrl("tech")).toBe("/categories/tech/");
 		expect(getCategoryTagUrl("tech", "astro")).toBe(
-			"/category/tech/?tag=astro",
+			"/categories/tech/?tag=astro",
 		);
 		expect(getCategoryTagUrl("技术", "Astro 技巧")).toBe(
-			"/category/%E6%8A%80%E6%9C%AF/?tag=Astro%20%E6%8A%80%E5%B7%A7",
+			"/categories/%E6%8A%80%E6%9C%AF/?tag=Astro%20%E6%8A%80%E5%B7%A7",
 		);
-		expect(getCategoryTagUrl("tech", "  ")).toBe("/category/tech/");
+		expect(getCategoryTagUrl("tech", "  ")).toBe("/categories/tech/");
 	});
 });

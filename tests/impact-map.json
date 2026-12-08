@@ -39,6 +39,13 @@
 			"test",
 			"tests/e2e/features/post-list.spec.ts"
 		],
+		"archive": [
+			"pnpm",
+			"exec",
+			"playwright",
+			"test",
+			"tests/e2e/features/archive.spec.ts"
+		],
 		"post-detail": [
 			"pnpm",
 			"exec",
@@ -161,7 +168,8 @@
 			"patterns": [
 				"src/components/Navbar.astro",
 				"src/components/modules/shell-controls/**",
-				"src/components/modules/shell-panels/**"
+				"src/components/modules/shell-panels/**",
+				"src/constants/link-presets.ts"
 			],
 			"groups": [
 				"lint",
@@ -327,10 +335,44 @@
 				"src/pages/about.astro",
 				"src/pages/guestbook.astro",
 				"src/pages/friends.astro",
+				"src/pages/archive.astro",
+				"src/pages/archives.astro",
+				"src/pages/api/archive-calendar.json.ts",
+				"src/components/about/**",
+				"src/components/archive/**",
+				"src/services/archive.ts",
+				"src/services/archive-calendar.ts",
+				"src/services/calendar.ts",
+				"src/i18n/i18nKey.ts",
+				"src/i18n/languages/**",
+				"src/components/guestbook/**",
 				"src/components/friends/**",
 				"src/components/page/**"
 			],
-			"groups": ["lint", "type", "declaration-type", "astro", "design"]
+			"groups": [
+				"lint",
+				"type",
+				"declaration-type",
+				"astro",
+				"design",
+				"unit",
+				"archive",
+				"astro-build"
+			]
+		},
+		{
+			"patterns": ["src/utils/url.ts"],
+			"groups": [
+				"lint",
+				"type",
+				"declaration-type",
+				"unit",
+				"archive",
+				"post-list",
+				"post-detail",
+				"design-contract",
+				"smoke"
+			]
 		},
 		{
 			"patterns": [
@@ -364,6 +406,7 @@
 				"astro",
 				"home",
 				"post-list",
+				"archive",
 				"post-detail",
 				"page-support"
 			]
@@ -372,7 +415,7 @@
 			"patterns": [
 				"src/config/category-slugs.ts",
 				"src/data/category-assets.ts",
-				"src/pages/category/**",
+				"src/pages/categories/**",
 				"src/pages/api/categories/**",
 				"src/components/category/**",
 				"src/components/post/**",
@@ -383,7 +426,27 @@
 		},
 		{
 			"patterns": [
+				"src/services/post-list.ts",
+				"src/pages/api/posts.json.ts",
+				"src/components/page/listing-hero.css",
+				"src/pages/posts/index.astro",
+				"src/pages/posts/page/**"
+			],
+			"groups": [
+				"lint",
+				"type",
+				"declaration-type",
+				"astro",
+				"post-list",
+				"astro-build"
+			]
+		},
+		{
+			"patterns": [
 				"src/services/feed.ts",
+				"src/components/feed/**",
+				"src/pages/rss.astro",
+				"src/pages/atom.astro",
 				"src/pages/rss.xml.ts",
 				"src/pages/atom.xml.ts"
 			],
@@ -417,6 +480,7 @@
 				"public/assets/js/twikoo.nocss.js",
 				"public/assets/css/twikoo.css",
 				"src/components/comment/**",
+				"src/components/PostMeta.astro",
 				"src/components/post-detail/**",
 				"src/components/password-protection/**",
 				"src/components/Encryptor.astro",
@@ -502,6 +566,10 @@
 		{
 			"patterns": ["tests/e2e/features/post-list.spec.ts"],
 			"groups": ["test-type", "post-list"]
+		},
+		{
+			"patterns": ["tests/e2e/features/archive.spec.ts"],
+			"groups": ["test-type", "archive"]
 		},
 		{
 			"patterns": ["tests/e2e/features/post-detail.spec.ts"],

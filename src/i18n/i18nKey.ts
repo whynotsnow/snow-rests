@@ -1,7 +1,21 @@
 enum I18nKey {
 	home = "home",
+	posts = "posts",
 	about = "about",
 	archive = "archive",
+	archiveCalendar = "archiveCalendar",
+	archiveToday = "archiveToday",
+	archiveCurrentMonth = "archiveCurrentMonth",
+	archiveNoPosts = "archiveNoPosts",
+	archiveDiscovery = "archiveDiscovery",
+	archivePopularTags = "archivePopularTags",
+	archiveRecentMonths = "archiveRecentMonths",
+	archivePostTotal = "archivePostTotal",
+	archiveCategoryTotal = "archiveCategoryTotal",
+	archiveTagTotal = "archiveTagTotal",
+	archiveMonthPosts = "archiveMonthPosts",
+	archiveViewDay = "archiveViewDay",
+	archiveNoResults = "archiveNoResults",
 	search = "search",
 	other = "other",
 
@@ -16,6 +30,8 @@ enum I18nKey {
 
 	tags = "tags",
 	categories = "categories",
+	categoryTagNoResults = "categoryTagNoResults",
+	categoryViewAllPosts = "categoryViewAllPosts",
 	recentPosts = "recentPosts",
 	postList = "postList",
 	tableOfContents = "tableOfContents",
@@ -79,6 +95,7 @@ enum I18nKey {
 
 	author = "author",
 	publishedAt = "publishedAt",
+	updatedAt = "updatedAt",
 	license = "license",
 	friends = "friends",
 	friendsSubtitle = "friendsSubtitle",

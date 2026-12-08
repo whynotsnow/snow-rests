@@ -55,7 +55,7 @@ draft: true
 
 每篇文章只选一个分类。上面的例子如果主要在讲 Astro 静态路由、请求和测试，放进「技术」比较准确；如果正文想讨论首页的信息层级、技术实现只有一小段，可以等站点攒下一组相关稿件，再考虑放进合适的设计栏目。决定时先想清楚：读者会从哪个主题开始找这篇文章。分类名一时定不下来，就等整稿写完再补。
 
-标签用来把同一分类里可以接着读的文章串起来。上例留 Astro 和信息架构就够了；如果其他文章已经用过 Astro，就沿用这个名字。同一个主题写成几种同义标签，读者会搜到好几组内容，每组都不全。本站的标签链接指向所在分类的筛选。想找同一个月写了什么，则回到归档按发布时间看。可以打开下面的实际筛选地址，试试刷新后是否会保留标签。 [「技术」下的 Coding Agent 文章](/category/tech/?tag=coding-agent) · [分类管理](https://github.com/whynotsnow/snow-rests/blob/main/docs/developers/category-management.md)
+标签用来把同一分类里可以接着读的文章串起来。上例留 Astro 和信息架构就够了；如果其他文章已经用过 Astro，就沿用这个名字。同一个主题写成几种同义标签，读者会搜到好几组内容，每组都不全。本站的标签链接指向所在分类的筛选。想找同一个月写了什么，则回到归档按发布时间看。可以打开下面的实际筛选地址，试试刷新后是否会保留标签。 [「技术」下的 Coding Agent 文章](/categories/tech/?tag=coding-agent) · [分类管理](https://github.com/whynotsnow/snow-rests/blob/main/docs/developers/category-management.md)
 
 ## 组织正文和目录
 

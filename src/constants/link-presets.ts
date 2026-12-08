@@ -2,12 +2,18 @@ import { GUESTBOOK_PATH } from "../config/comments";
 import I18nKey from "../i18n/i18nKey";
 import { i18n } from "../i18n/translation";
 import { LinkPreset, type NavBarLink } from "../types/config";
+import { POSTS_PATH } from "@/utils/url";
 
 export const LinkPresets: { [key in LinkPreset]: NavBarLink } = {
 	[LinkPreset.Home]: {
 		name: i18n(I18nKey.home),
 		url: "/",
 		icon: "material-symbols:home",
+	},
+	[LinkPreset.Posts]: {
+		name: i18n(I18nKey.posts),
+		url: POSTS_PATH,
+		icon: "material-symbols:article-outline",
 	},
 	[LinkPreset.About]: {
 		name: i18n(I18nKey.about),
@@ -16,7 +22,7 @@ export const LinkPresets: { [key in LinkPreset]: NavBarLink } = {
 	},
 	[LinkPreset.Archive]: {
 		name: i18n(I18nKey.archive),
-		url: "/archive/",
+		url: "/archives/",
 		icon: "material-symbols:archive",
 	},
 	[LinkPreset.Friends]: {

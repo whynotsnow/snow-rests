@@ -58,7 +58,7 @@
 
 ## 页面模块与布局
 
-项目不再提供通用 Widget registry、placement preset 或跨端点 resolver。业务模块由页面显式拥有：首页通过 `MainGridLayout` 的 `support` slot 传入一份 Profile；归档页在主内容流中组合 Calendar 与 Timeline，只负责时间维度浏览；分类与 Tag 浏览由分类页持有；站点统计由 Footer service 和 Footer component 持有；文章 TOC 属于 post detail feature。
+项目不再提供通用 Widget registry、placement preset 或跨端点 resolver。业务模块由页面显式拥有：首页通过 `MainGridLayout` 的 `support` slot 传入一份 Profile；归档页在主内容流中组合 Calendar 与 Timeline，并通过 `support` slot 放置本站标签、月份和文章统计发现卡；分类与 Tag 浏览由分类页持有；站点统计的全局摘要由 Footer service 和 Footer component 持有；文章 TOC 属于 post detail feature。
 
 `shellStrategy` 选择页面级响应式几何：当前页面统一使用 `container-content` 的 Page Shell Container Query。`pageLayoutPolicies` 只声明页面语义策略和由配置确定的 Desktop Layout；`content` 用于普通无侧栏内容页，`listing` 用于首页与分类列表，`post` 用于文章详情。不再提供用户侧 Desktop Layout Preference，也不描述业务模块 inventory。新增模块时应在所属页面或 layout 中显式组合，不要向配置层添加通用 placement 描述。
 
@@ -113,13 +113,13 @@
 
 ## 特色页面
 
-`siteConfig.featurePages` 控制可选页面是否启用。顶部导航会根据这些开关自动派生特色页面链接：开启后按 `src/config/navbar.ts` 中的 `featureOrder` 加入导航，关闭后自动移除对应链接。
+`siteConfig.featurePages` 控制可选页面是否启用。顶部导航根据 `src/config/navbar.ts` 中的 `featureOrder` 和对应页面开关派生特色页面链接。
 
 需要调整自动生成的导航项时，不要重新维护一份完整 `links` 列表，优先修改 `src/config/navbar.ts` 中的 `navBarAutoConfig`：
 
-- `baseLinks`：始终显示的基础链接，例如 Home 和 Archive。
+- `baseLinks`：始终显示的基础链接，例如 Home、Posts 和 Archive。
 - `featureOrder`：特色页面出现在导航中的顺序。
-- `featureItems`：定义每个特色页面对应的导航项；需要覆盖 `name`、`url`、`icon` 或 `children` 时，把对应页面从 `LinkPreset` 改成完整链接对象即可，例如把相册显示为 `Gallery`。
+- `featureItems`：定义参与 Navbar 的特色页面导航项。需要覆盖 `name`、`url`、`icon` 或 `children` 时，可以使用完整链接对象。相册页由 `siteConfig.featurePages.albums` 控制，其访问入口独立于 Navbar。
 - `extraLinks`：不受 `featurePages` 控制的自定义链接，例如 About。
 
 当前可选页面：
@@ -157,4 +157,4 @@
 
 浏览器与构建阶段共用的纯 URL 工具位于 `src/utils/url.ts`，分页 URL 展示算法位于 `src/utils/pagination.ts`。分类与标签规范化由 `src/services/core/taxonomy.ts` 负责，文章 canonical URL 由 `src/services/core/post-routes.ts` 负责；包含 Astro Content 或 Node API 的图片解析只允许放在 `src/services/core/content-assets.ts`。
 
-新增代码不要硬编码分类、标签、文章 URL，也不要让客户端模块导入构建期工具。分类链接应使用分类页 `/category/{slug}/`；Tag 链接应带所属分类上下文，例如 `/category/{slug}/?tag={tagSlug}`。文章详情页使用 `/posts/{slug}/`，可选 `alias` 会生成 `/posts/{alias}/`。
+新增代码不要硬编码分类、标签、文章 URL，也不要让客户端模块导入构建期工具。分类链接应使用分类页 `/categories/{slug}/`；Tag 链接应带所属分类上下文，例如 `/categories/{slug}/?tag={tagSlug}`。文章详情页使用 `/posts/{slug}/`，可选 `alias` 会生成 `/posts/{alias}/`。

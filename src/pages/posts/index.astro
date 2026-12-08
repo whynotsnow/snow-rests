@@ -1,0 +1,8 @@
+---
+import PostListPage from "@components/post/PostListPage.astro";
+import { getPostListPages } from "@/services/post-list";
+
+const [model] = await getPostListPages();
+---
+
+<PostListPage {model} />

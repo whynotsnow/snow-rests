@@ -1040,7 +1040,10 @@ test("global motion and scrollbar utilities stay active", async ({ page }) => {
 		.evaluate((node) => getComputedStyle(node).animationName);
 	expect(postItemAnimation).toContain("post-list-item-enter");
 
-	await gotoPage(page, "/archive/");
-	const archivePostsList = page.locator("#calendar-posts-list");
-	await expect(archivePostsList).toHaveCSS("scrollbar-width", "thin");
+	await gotoPage(page, "/archives/");
+	const archiveCalendarGrid = page.locator("#calendar-grid");
+	await expect(archiveCalendarGrid).toHaveCSS("display", "grid");
+	await expect(
+		archiveCalendarGrid.locator(".archive-calendar__day").first(),
+	).toBeVisible();
 });

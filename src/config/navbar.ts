@@ -6,7 +6,7 @@ import {
 import { siteConfig } from "./site";
 import { commentConfig } from "./comments";
 
-type FeaturePageKey = keyof typeof siteConfig.featurePages;
+type FeaturePageKey = Exclude<keyof typeof siteConfig.featurePages, "albums">;
 type NavBarItem = NavBarLink | LinkPreset;
 
 type AutoNavBarConfig = {
@@ -23,19 +23,13 @@ const featurePageNavItems: Record<FeaturePageKey, NavBarItem> = {
 	projects: LinkPreset.Projects,
 	skills: LinkPreset.Skills,
 	timeline: LinkPreset.Timeline,
-	albums: {
-		name: "Gallery",
-		url: "/albums/",
-		icon: "material-symbols:photo-library",
-	},
 	devices: LinkPreset.Devices,
 };
 
 const navBarAutoConfig: AutoNavBarConfig = {
-	baseLinks: [LinkPreset.Home, LinkPreset.Archive],
+	baseLinks: [LinkPreset.Home, LinkPreset.Posts, LinkPreset.Archive],
 	featureOrder: [
 		"diary",
-		"albums",
 		"friends",
 		"timeline",
 		"anime",

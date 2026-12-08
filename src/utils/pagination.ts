@@ -1,6 +1,12 @@
 export const HIDDEN = -1;
 export const ADJ_DIST = 2;
 
+export interface LinkPagination {
+	currentPage: number;
+	lastPage: number;
+	url: { current: string; prev?: string; next?: string };
+}
+
 export function generatePages(
 	currentPage: number,
 	lastPage: number,

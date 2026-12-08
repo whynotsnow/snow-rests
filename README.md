@@ -143,10 +143,11 @@ pnpm dev:prod-content
 ### 内容浏览
 
 - 首页展示最近更新、推荐阅读和分类入口。
-- `/category/` 是分类 Hub，负责全部分类、热门 Tag 和发现入口。
-- `/category/recent/` 和 `/category/recommended/` 分别展示最近更新与推荐阅读。
-- `/category/{slug}/` 支持具体分类分页、Tag 筛选和按需加载紧凑索引。
-- `/archive/` 聚焦时间维度浏览，包含 Calendar 与 Timeline。
+- `/posts/` 按发布时间浏览全部文章，每页 12 篇，后续页面从 `/posts/page/2/` 开始。
+- `/categories/` 是分类 Hub，负责全部分类、热门 Tag 和发现入口。
+- `/categories/recent/` 和 `/categories/recommended/` 分别展示最近更新与推荐阅读。
+- `/categories/{slug}/` 支持具体分类分页、Tag 筛选和按需加载紧凑索引。
+- `/archives/` 聚焦时间维度浏览，包含文章日历、日期预览与时间线，也支持按分类和标签筛选。
 - RSS、Atom 和 Open Graph 图片由独立 service 生成。
 
 ### 文章体验

@@ -30,9 +30,13 @@ function buildPost(
 		title: `Title ${id}`,
 		description: "",
 		published: new Date("2026-01-01T00:00:00.000Z"),
-		category: { slug: "tech", name: "Tech", url: "/category/tech/" },
+		category: { slug: "tech", name: "Tech", url: "/categories/tech/" },
 		tags: [
-			{ slug: "astro", name: "Astro", url: "/category/tech/?tag=astro" },
+			{
+				slug: "astro",
+				name: "Astro",
+				url: "/categories/tech/?tag=astro",
+			},
 		],
 		score: 1,
 		words: 100,
@@ -103,7 +107,7 @@ describe("feed service", () => {
 					category: {
 						slug: "quoted",
 						name: 'A "quoted" category',
-						url: "/category/quoted/",
+						url: "/categories/quoted/",
 					},
 				}),
 			],

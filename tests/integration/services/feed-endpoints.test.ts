@@ -24,8 +24,10 @@ const post: PostIndexEntry = {
 	description: "Summary & literal ]]>",
 	published: new Date("2026-01-01T00:00:00.000Z"),
 	updated: new Date("2026-01-02T00:00:00.000Z"),
-	category: { slug: "tech", name: "Tech & Tools", url: "/category/tech/" },
-	tags: [{ slug: "astro", name: "Astro", url: "/category/tech/?tag=astro" }],
+	category: { slug: "tech", name: "Tech & Tools", url: "/categories/tech/" },
+	tags: [
+		{ slug: "astro", name: "Astro", url: "/categories/tech/?tag=astro" },
+	],
 	score: 1,
 	words: 100,
 	minutes: 1,

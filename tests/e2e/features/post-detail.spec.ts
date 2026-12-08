@@ -69,10 +69,47 @@ test("desktop TOC root boundary switches rebind highlight in place", () => {
 test("post detail components render through the thin route", async ({
 	page,
 }) => {
+	await page.setViewportSize({ width: 375, height: 812 });
 	await gotoPage(page, E2E_POSTS.writing.path);
 
 	await expect(page.locator(".post-detail__shell")).toBeVisible();
 	await expect(page.locator(".post-detail__header h1")).toBeVisible();
+	const breadcrumb = page.getByRole("navigation", { name: "面包屑" });
+	await expect(
+		breadcrumb.getByRole("link", { name: "首页" }),
+	).toHaveAttribute("href", "/");
+	await expect(
+		breadcrumb.getByRole("link", { name: "文章" }),
+	).toHaveAttribute("href", "/posts/");
+	await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText(
+		await page.locator(".post-detail__title").innerText(),
+	);
+	const header = page.locator(".post-detail__header");
+	const primary = header.locator(".post-meta__primary");
+	const tags = header.getByRole("list", { name: "文章标签" });
+	await expect(primary.locator("time").first()).toHaveAttribute(
+		"datetime",
+		/\d{4}-\d{2}-\d{2}/,
+	);
+	await expect(primary.locator(".post-meta__category")).toHaveAttribute(
+		"href",
+		/\/categories\//,
+	);
+	await expect(tags.locator("a").first()).toHaveAttribute("href", /\?tag=/);
+	const layout = await header.evaluate((node) => {
+		const rects = [
+			...node.querySelectorAll(
+				"nav, h1, .post-meta__primary, .post-meta__tags",
+			),
+		].map((item) => item.getBoundingClientRect());
+		return (
+			rects.every(
+				(rect, index) =>
+					index === 0 || rect.top >= rects[index - 1].bottom,
+			) && node.scrollWidth <= node.clientWidth
+		);
+	});
+	expect(layout).toBe(true);
 	await expect(page.locator(".post-detail__content")).toBeVisible();
 	await expect(page.locator(".post-detail__navigation")).toBeVisible();
 	await expect(page.locator("#post-container")).toHaveCount(1);

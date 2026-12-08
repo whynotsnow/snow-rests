@@ -1,0 +1,9 @@
+---
+import PostListPage from "@components/post/PostListPage.astro";
+import { buildPostListStaticPaths, type PostListPageViewModel } from "@/services/post-list";
+
+export const getStaticPaths = buildPostListStaticPaths;
+const { model } = Astro.props as { model: PostListPageViewModel };
+---
+
+<PostListPage {model} />

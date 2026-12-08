@@ -2,6 +2,147 @@ import { expect, test } from "@playwright/test";
 import { E2E_CATEGORY } from "../../support/content-fixtures";
 import { gotoPage } from "../../support/navigation";
 
+test("category hero leads to all posts with themed full-list search and right sidebar", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await gotoPage(page, "/posts/page/2/");
+	const target = page
+		.locator("#all-posts-list .post-list-card__title")
+		.first();
+	await expect(target).toBeVisible();
+	const targetTitle = (await target.innerText()).trim();
+	const targetHref = await target.getAttribute("href");
+	await gotoPage(page, "/categories/");
+	const categoryHero = page.locator(".category-hub-hero");
+	const guide = categoryHero.getByRole("link", { name: "全部文章" });
+	await expect(guide).toHaveAttribute("href", "/posts/");
+	const tabs = await categoryHero.getByRole("navigation").boundingBox();
+	const action = await guide.boundingBox();
+	expect(action!.x).toBeGreaterThanOrEqual(tabs!.x + tabs!.width);
+	await guide.click();
+	await expect(page).toHaveURL(/\/posts\/$/);
+	const hero = page.locator(".all-posts-page .listing-hero");
+	const sidebar = page.getByRole("complementary", { name: "文章发现" });
+	await expect(hero.getByRole("heading", { name: "全部文章" })).toBeVisible();
+	await expect(
+		sidebar.getByRole("link", { name: "全部分类", exact: true }),
+	).toBeVisible();
+	const mainBox = await hero.boundingBox();
+	const sideBox = await sidebar.boundingBox();
+	expect(sideBox!.x).toBeGreaterThanOrEqual(mainBox!.x + mainBox!.width);
+	await expect(
+		page
+			.locator("#all-posts-list")
+			.getByRole("link", { name: targetTitle, exact: true }),
+	).toHaveCount(0);
+
+	const search = hero.getByRole("searchbox", { name: "搜索文章" });
+	await expect(
+		hero.locator('[data-local-icon="material-symbols:search"]'),
+	).toBeVisible();
+	const status = page.locator(".post-search__status");
+	await search.fill(targetTitle);
+	await expect(status).toContainText("找到");
+	await expect(
+		page
+			.locator('.all-posts-page [data-post-list-renderer="svelte"]')
+			.getByRole("link", { name: targetTitle, exact: true })
+			.first(),
+	).toHaveAttribute("href", targetHref!);
+	await search.fill(E2E_CATEGORY.name);
+	const searchPagination = page.getByRole("navigation", {
+		name: "搜索结果分页",
+	});
+	await searchPagination.getByRole("button", { name: "下一页" }).click();
+	await expect(status).toContainText("第 2 页");
+	await expect(status).toBeFocused();
+	await expect(
+		searchPagination.getByRole("button", { name: "下一页" }),
+	).toBeDisabled();
+	await search.fill("没有对应文章的搜索词 4301");
+	await expect(status).toHaveText("没有找到相关文章。");
+	await hero.getByRole("button", { name: "清除" }).click();
+	await expect(search).toBeFocused();
+	await expect(page.locator("#all-posts-list .post-list__item")).toHaveCount(
+		12,
+	);
+
+	await page
+		.locator("html")
+		.evaluate((node) => node.classList.remove("dark"));
+	const form = hero.getByRole("search");
+	const light = await form.evaluate(
+		(node) => getComputedStyle(node).backgroundColor,
+	);
+	await page.locator("html").evaluate((node) => node.classList.add("dark"));
+	await expect
+		.poll(() =>
+			form.evaluate((node) => getComputedStyle(node).backgroundColor),
+		)
+		.not.toBe(light);
+	await page.locator("body").evaluate((node) => {
+		node.classList.add("wallpaper-transparent");
+		node.style.setProperty("--card-transparent-opacity", "0.65");
+	});
+	await expect(hero).toHaveCSS("background-color", /0\.65/);
+	await page.setViewportSize({ width: 375, height: 812 });
+	await expect(sidebar).toBeHidden();
+	await expect(search).toBeVisible();
+});
+
+test("all posts uses publication order and stable static pagination", async ({
+	page,
+	request,
+}) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	await gotoPage(page, "/posts/");
+	const list = page.locator("#all-posts-list");
+	const titles = list.locator(".post-list-card__title");
+	await expect(titles).toHaveCount(12);
+	const firstPage = await titles.evaluateAll((links) =>
+		links.map((link) => link.getAttribute("href")),
+	);
+	const readDates = () =>
+		list
+			.locator("time")
+			.evaluateAll((times) =>
+				times.map((time) =>
+					Date.parse(time.getAttribute("datetime") ?? ""),
+				),
+			);
+	const firstDates = await readDates();
+	await expect(
+		page.getByRole("link", { name: "分类", exact: true }),
+	).toHaveAttribute("href", "/categories/");
+	await expect(page.getByRole("navigation", { name: "面包屑" })).toHaveCount(
+		0,
+	);
+
+	await page
+		.locator('#posts-pagination a[href="/posts/page/2/"]')
+		.first()
+		.click();
+	await expect(page).toHaveURL(/\/posts\/page\/2\/$/);
+	await expect(
+		page.locator('#posts-pagination [aria-current="page"]'),
+	).toHaveText("2");
+	await page.reload();
+	await expect(list).toBeVisible();
+	const secondPage = await titles.evaluateAll((links) =>
+		links.map((link) => link.getAttribute("href")),
+	);
+	expect(secondPage.length).toBeGreaterThan(0);
+	expect(secondPage.every((href) => !firstPage.includes(href))).toBe(true);
+	const dates = [...firstDates, ...(await readDates())];
+	expect(dates.every(Number.isFinite)).toBe(true);
+	expect(dates).toEqual([...dates].sort((a, b) => b - a));
+	await page.locator('#posts-pagination a[href="/posts/"]').first().click();
+	await expect(page).toHaveURL(/\/posts\/$/);
+	expect((await request.get("/posts/page/1/")).status()).toBe(404);
+	expect((await request.get("/category/")).status()).toBe(404);
+});
+
 test("fixed Grid view follows the post Feed container width", async ({
 	page,
 }) => {
@@ -42,7 +183,7 @@ test("category hub lists all categories and links to category pages", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 1000, height: 900 });
-	await gotoPage(page, "/category/");
+	await gotoPage(page, "/categories/");
 
 	const hub = page.locator("[data-category-hub]");
 	await expect(hub).toHaveAttribute("data-category-hub-view", "all");
@@ -66,10 +207,10 @@ test("category hub lists all categories and links to category pages", async ({
 	});
 	expect(activeTabColors.color).toBe(activeTabColors.textOnAccent);
 	await expect(
-		page.locator('.category-hub-tab[href="/category/recent/"]'),
+		page.locator('.category-hub-tab[href="/categories/recent/"]'),
 	).toHaveText("最近更新");
 	await expect(
-		page.locator('.category-hub-tab[href="/category/recommended/"]'),
+		page.locator('.category-hub-tab[href="/categories/recommended/"]'),
 	).toHaveText("推荐阅读");
 
 	const blogTechCard = page.locator(
@@ -94,7 +235,7 @@ test("category recommended view renders recommended posts", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 1000, height: 900 });
-	await gotoPage(page, "/category/recommended/");
+	await gotoPage(page, "/categories/recommended/");
 
 	const hub = page.locator("[data-category-hub]");
 	await expect(hub).toHaveAttribute("data-category-hub-view", "recommended");
@@ -107,8 +248,8 @@ test("category recommended view renders recommended posts", async ({
 	const postList = page.locator("#category-recommended-post-list");
 	await expect(postList).toHaveAttribute("data-post-list-renderer", "astro");
 	await expect(postList.locator(":scope > .post-list__item")).toHaveCount(12);
-	await page.locator('.category-hub-tab[href="/category/"]').click();
-	await expect(page).toHaveURL(/\/category\/$/);
+	await page.locator('.category-hub-tab[href="/categories/"]').click();
+	await expect(page).toHaveURL(/\/categories\/$/);
 	await expect(hub).toHaveAttribute("data-category-hub-view", "all");
 });
 
@@ -116,7 +257,7 @@ test("category recent view renders recently updated posts", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 1000, height: 900 });
-	await gotoPage(page, "/category/recent/");
+	await gotoPage(page, "/categories/recent/");
 
 	const hub = page.locator("[data-category-hub]");
 	await expect(hub).toHaveAttribute("data-category-hub-view", "recent");
@@ -130,9 +271,9 @@ test("category recent view renders recently updated posts", async ({
 	await expect(postList).toHaveAttribute("data-post-list-renderer", "astro");
 	await expect(postList.locator(":scope > .post-list__item")).toHaveCount(12);
 	await page
-		.locator('.category-hub-tab[href="/category/recommended/"]')
+		.locator('.category-hub-tab[href="/categories/recommended/"]')
 		.click();
-	await expect(page).toHaveURL(/\/category\/recommended\/$/);
+	await expect(page).toHaveURL(/\/categories\/recommended\/$/);
 	await expect(hub).toHaveAttribute("data-category-hub-view", "recommended");
 });
 
@@ -784,6 +925,22 @@ test("category tag index skips constrained prefetch but loads in tag mode", asyn
 	expect(indexRequests).toBe(1);
 });
 
+test("Chinese archive tag links load matching category posts", async ({
+	page,
+}) => {
+	await gotoPage(
+		page,
+		`${E2E_CATEGORY.path}?tag=${encodeURIComponent("写作规范")}`,
+	);
+
+	const list = page.locator('[data-post-list-renderer="svelte"]');
+	await expect(list).toBeVisible();
+	await expect(list.locator(".post-list__item").first()).toBeVisible();
+	await expect(list).toContainText("Mermaid 图表写作");
+	await expect(page.locator(".category-filter")).toContainText("写作规范");
+	await expect(page).toHaveURL(/\?tag=%E5%86%99%E4%BD%9C%E8%A7%84%E8%8C%83$/);
+});
+
 test("category tag index exposes a retry state after a request failure", async ({
 	page,
 }) => {
@@ -807,7 +964,7 @@ test("category tag index exposes a retry state after a request failure", async (
 	expect(attempts).toBe(2);
 });
 
-test("unknown category tags render an empty result without loading the index", async ({
+test("unknown category tags show an empty state without loading the index", async ({
 	page,
 }) => {
 	let indexRequests = 0;
@@ -818,12 +975,13 @@ test("unknown category tags render an empty result without loading the index", a
 	});
 
 	await gotoPage(page, E2E_CATEGORY.missingTagPath);
-	await expect(
-		page.locator('[data-post-list-renderer="svelte"]'),
-	).toBeVisible();
-	await expect(
-		page.locator('[data-post-list-renderer="svelte"] .post-list__item'),
-	).toHaveCount(0);
+	const emptyState = page.locator('[data-category-index-state="empty"]');
+	await expect(emptyState).toBeVisible();
+	await expect(emptyState).toContainText("这个标签下还没有文章");
+	await expect(emptyState.getByRole("link")).toHaveAttribute(
+		"href",
+		E2E_CATEGORY.path,
+	);
 	await expect(page.locator(".category-filter")).toContainText("0 篇文章");
 	expect(indexRequests).toBe(0);
 });

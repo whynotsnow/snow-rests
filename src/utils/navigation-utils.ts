@@ -1,3 +1,5 @@
+import { isPostDetailPath } from "./url";
+
 /**
  * 导航工具函数
  * 提供统一的页面导航功能，支持 Swup 无刷新跳转
@@ -153,6 +155,5 @@ export function isHomePage(): boolean {
  * 检查是否为文章页面
  */
 export function isPostPage(): boolean {
-	const path = getCurrentPath();
-	return path.startsWith("/posts/");
+	return isPostDetailPath(getCurrentPath());
 }

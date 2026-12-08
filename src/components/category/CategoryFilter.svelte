@@ -46,7 +46,7 @@
 		<div class="ds-cluster" style="--cluster-space: var(--size-2);">
 			{#each categories as category (category.slug)}
 				<a
-					href={url(`/category/${category.slug}/`)}
+					href={url(`/categories/${category.slug}/`)}
 					aria-current={category.slug === categorySlug
 						? "page"
 						: undefined}
@@ -66,7 +66,7 @@
 			<div class="mt-4 border-t border-(--border-subtle) pt-4">
 				<div class="ds-cluster" style="--cluster-space: var(--size-2);">
 					<a
-						href={url(`/category/${activeCategory.slug}/`)}
+						href={url(`/categories/${activeCategory.slug}/`)}
 						aria-current={!currentTag ? "page" : undefined}
 						class={`category-filter__tag rounded-(--radius-md) px-2.5 py-1.5 font-semibold transition ${
 							!currentTag
@@ -79,7 +79,7 @@
 					{#each activeCategory.tags as tag (tag.slug)}
 						<a
 							href={url(
-								`/category/${activeCategory.slug}/?tag=${tag.slug}`,
+								`/categories/${activeCategory.slug}/?tag=${tag.slug}`,
 							)}
 							aria-current={currentTag === tag.slug
 								? "page"

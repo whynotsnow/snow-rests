@@ -3,8 +3,22 @@ import type { Translation } from "../translation";
 
 export const en: Translation = {
 	[Key.home]: "Home",
+	[Key.posts]: "Posts",
 	[Key.about]: "About",
 	[Key.archive]: "Archive",
+	[Key.archiveCalendar]: "Archive calendar",
+	[Key.archiveToday]: "Latest month",
+	[Key.archiveCurrentMonth]: "Posts in the selected month",
+	[Key.archiveNoPosts]: "No posts on this date",
+	[Key.archiveDiscovery]: "Archive discovery",
+	[Key.archivePopularTags]: "Popular tags",
+	[Key.archiveRecentMonths]: "Monthly archive",
+	[Key.archivePostTotal]: "Posts",
+	[Key.archiveCategoryTotal]: "Categories",
+	[Key.archiveTagTotal]: "Tags",
+	[Key.archiveMonthPosts]: "posts",
+	[Key.archiveViewDay]: "View updates for this day",
+	[Key.archiveNoResults]: "No posts match these filters.",
 	[Key.search]: "Search",
 	[Key.other]: "Other",
 
@@ -20,6 +34,8 @@ export const en: Translation = {
 
 	[Key.tags]: "Tags",
 	[Key.categories]: "Categories",
+	[Key.categoryTagNoResults]: "There are no posts for this tag yet.",
+	[Key.categoryViewAllPosts]: "View all posts in this category",
 	[Key.recentPosts]: "Recent Posts",
 	[Key.postList]: "Post List",
 	[Key.tableOfContents]: "Table of Contents",
@@ -91,6 +107,7 @@ export const en: Translation = {
 
 	[Key.author]: "Author",
 	[Key.publishedAt]: "Published at",
+	[Key.updatedAt]: "Updated on",
 	[Key.license]: "License",
 	[Key.anime]: "Anime",
 	[Key.diary]: "Diary",

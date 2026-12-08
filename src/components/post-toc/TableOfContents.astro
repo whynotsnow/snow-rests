@@ -31,6 +31,7 @@ const tocItemsJson = JSON.stringify(tocItems).replaceAll("<", "\\u003c");
 </table-of-contents>
 
 <script>
+	import { isPostDetailPath } from "@/utils/url";
 	import { buildTocItems, collectTocHeadings } from "./toc-data";
 	import {
 		getPostContentRoot,
@@ -300,7 +301,7 @@ const tocItemsJson = JSON.stringify(tocItems).replaceAll("<", "\\u003c");
 		regenerateTOC(retryCount = 0, root?: Element) {
 			// 检查是否为文章页面
 			const isPostPage =
-				window.location.pathname.includes("/posts/") ||
+				isPostDetailPath(window.location.pathname) ||
 				document.querySelector(".custom-md, .markdown-content") !==
 					null;
 			if (!isPostPage) {

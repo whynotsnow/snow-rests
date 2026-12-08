@@ -128,7 +128,7 @@ function buildCategoryPage(
 	slug: string,
 	currentPage: number,
 ): { posts: PostCardViewModel[]; pagination: CategoryPaginationViewModel } {
-	// 分类第一页固定使用 /category/{slug}/，分页路由只从第 2 页开始生成。
+	// 分类第一页固定使用 /categories/{slug}/，分页路由只从第 2 页开始生成。
 	const lastPageNumber = Math.ceil(allPosts.length / CATEGORY_PAGE_SIZE);
 	const start = (currentPage - 1) * CATEGORY_PAGE_SIZE;
 	const end = start + CATEGORY_PAGE_SIZE;
@@ -145,22 +145,22 @@ function buildCategoryPage(
 			url: {
 				current:
 					currentPage === 1
-						? `/category/${slug}/`
-						: `/category/${slug}/page/${currentPage}/`,
-				first: `/category/${slug}/`,
+						? `/categories/${slug}/`
+						: `/categories/${slug}/page/${currentPage}/`,
+				first: `/categories/${slug}/`,
 				last:
 					lastPageNumber > 1
-						? `/category/${slug}/page/${lastPageNumber}/`
-						: `/category/${slug}/`,
+						? `/categories/${slug}/page/${lastPageNumber}/`
+						: `/categories/${slug}/`,
 				prev:
 					currentPage > 1
 						? currentPage === 2
-							? `/category/${slug}/`
-							: `/category/${slug}/page/${currentPage - 1}/`
+							? `/categories/${slug}/`
+							: `/categories/${slug}/page/${currentPage - 1}/`
 						: undefined,
 				next:
 					currentPage < lastPageNumber
-						? `/category/${slug}/page/${currentPage + 1}/`
+						? `/categories/${slug}/page/${currentPage + 1}/`
 						: undefined,
 			},
 		},

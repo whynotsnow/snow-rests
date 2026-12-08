@@ -2,6 +2,7 @@ import { onMount } from "svelte";
 import { derived, writable, type Readable, type Writable } from "svelte/store";
 import type { ClientPostCard } from "@/services/category-page";
 import type { UIPagination } from "@components/post/types";
+import { toSlug } from "@utils/url";
 
 export type CategoryPaginationState = {
 	isTagMode: boolean;
@@ -83,7 +84,8 @@ export function shouldPrefetchCategoryTagIndex({
 
 export function parseCategoryUrl(href: string): CategoryPaginationState {
 	const currentUrl = new URL(href);
-	const tag = currentUrl.searchParams.get("tag")?.trim() ?? "";
+	const tagValue = currentUrl.searchParams.get("tag")?.trim() ?? "";
+	const tag = toSlug(tagValue.normalize("NFC"));
 	const rawTagPage = Number(currentUrl.searchParams.get("tagPage") ?? 1);
 	const pageMatch = currentUrl.pathname.match(/\/page\/(\d+)/);
 

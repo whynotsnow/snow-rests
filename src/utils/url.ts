@@ -3,6 +3,42 @@ function normalizeBase(base: string): string {
 	return `/${base.replace(/^\/+|\/+$/g, "")}`;
 }
 
+export const POSTS_PATH = "/posts/";
+export const ARCHIVES_PATH = "/archives/";
+
+export function getArchiveUrl(): string {
+	return url(ARCHIVES_PATH);
+}
+
+export function getArchiveTagUrl(slug: string): string {
+	const normalized = slug.trim();
+	return normalized
+		? url(`${ARCHIVES_PATH}?tag=${encodeURIComponent(normalized)}`)
+		: getArchiveUrl();
+}
+
+export function getArchiveCategoryUrl(slug: string): string {
+	const normalized = slug.trim();
+	return normalized
+		? url(`${ARCHIVES_PATH}?category=${encodeURIComponent(normalized)}`)
+		: getArchiveUrl();
+}
+
+export function getPostListUrl(page = 1): string {
+	return url(page === 1 ? POSTS_PATH : `${POSTS_PATH}page/${page}/`);
+}
+
+export function isPostPaginationSlug(slug: string): boolean {
+	return /^page\/\d+\/?$/.test(slug);
+}
+
+export function isPostDetailPath(pathname: string): boolean {
+	const prefix = url(POSTS_PATH);
+	if (!pathname.startsWith(prefix)) return false;
+	const slug = pathname.slice(prefix.length);
+	return slug !== "" && !isPostPaginationSlug(slug);
+}
+
 export function url(
 	path: string,
 	base: string = import.meta.env.BASE_URL ?? "/",
@@ -23,24 +59,24 @@ export function toSlug(value: string): string {
 
 export function getTagUrl(tag: string): string {
 	const normalized = tag.trim();
-	if (!normalized) return url("/archive/");
-	return url(`/archive/?tag=${encodeURIComponent(normalized)}`);
+	if (!normalized) return getArchiveUrl();
+	return getArchiveTagUrl(normalized);
 }
 
 export function getCategoryPageUrl(slug: string): string {
-	return url(`/category/${encodeURIComponent(slug.trim())}/`);
+	return url(`/categories/${encodeURIComponent(slug.trim())}/`);
 }
 
 export function getCategoryHubUrl(): string {
-	return url("/category/");
+	return url("/categories/");
 }
 
 export function getCategoryRecentUrl(): string {
-	return url("/category/recent/");
+	return url("/categories/recent/");
 }
 
 export function getCategoryRecommendedUrl(): string {
-	return url("/category/recommended/");
+	return url("/categories/recommended/");
 }
 
 export function getCategoryTagUrl(
@@ -52,6 +88,6 @@ export function getCategoryTagUrl(
 	if (!normalizedCategory) return getTagUrl(normalizedTag);
 	if (!normalizedTag) return getCategoryPageUrl(normalizedCategory);
 	return url(
-		`/category/${encodeURIComponent(normalizedCategory)}/?tag=${encodeURIComponent(normalizedTag)}`,
+		`/categories/${encodeURIComponent(normalizedCategory)}/?tag=${encodeURIComponent(normalizedTag)}`,
 	);
 }

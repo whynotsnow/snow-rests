@@ -1,0 +1,45 @@
+---
+import Pagination from "@components/control/Pagination.astro";
+import CategorySupport from "@components/category/CategorySupport.astro";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { getCategoryHubUrl, getPostListUrl, url } from "@utils/url";
+import type { PostListPageViewModel } from "@/services/post-list";
+import PostGrid from "./PostGrid.astro";
+import PostListSearch from "./PostListSearch.svelte";
+
+interface Props {
+	model: PostListPageViewModel;
+}
+
+const { posts, pagination, support } = Astro.props.model;
+const title = pagination.currentPage === 1
+	? "全部文章"
+	: `全部文章 · 第 ${pagination.currentPage} 页`;
+---
+
+<MainGridLayout {title} layoutPolicy="listing">
+	<CategorySupport slot="support" {support} label="文章发现" />
+	<PostListSearch
+		client:load
+		indexUrl={url("/api/posts.json/")}
+		listUrl={getPostListUrl()}
+		categoryUrl={getCategoryHubUrl()}
+		archiveUrl={url("/archives/")}
+	>
+		{posts.length > 0
+			? <PostGrid {posts} id="all-posts-list" />
+			: <p class="all-posts-page__empty ds-surface-card">暂无文章</p>}
+		{pagination.lastPage > 1 && (
+			<nav aria-label="全部文章分页">
+				<Pagination page={pagination} pageUrl={getPostListUrl} id="posts-pagination" />
+			</nav>
+		)}
+	</PostListSearch>
+</MainGridLayout>
+
+<style>
+	.all-posts-page__empty {
+		padding: var(--space-card);
+		color: var(--text-secondary);
+	}
+</style>

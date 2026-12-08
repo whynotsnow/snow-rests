@@ -35,13 +35,17 @@ function buildPost(
 		title: `Title ${id}`,
 		description: "",
 		published: new Date("2026-01-02T00:00:00.000Z"),
-		category: { slug: "tech", name: "Tech", url: "/category/tech/" },
+		category: { slug: "tech", name: "Tech", url: "/categories/tech/" },
 		tags: [
-			{ slug: "astro", name: "Astro", url: "/category/tech/?tag=astro" },
+			{
+				slug: "astro",
+				name: "Astro",
+				url: "/categories/tech/?tag=astro",
+			},
 			{
 				slug: "svelte",
 				name: "Svelte",
-				url: "/category/tech/?tag=svelte",
+				url: "/categories/tech/?tag=svelte",
 			},
 		],
 		score: 1,
@@ -76,17 +80,17 @@ describe("category tag index", () => {
 			title: "Title high",
 			summary: "Preferred summary",
 			published: "2026-01-02T00:00:00.000Z",
-			category: { name: "Tech", url: "/category/tech/" },
+			category: { name: "Tech", url: "/categories/tech/" },
 			tags: [
 				{
 					slug: "astro",
 					name: "Astro",
-					url: "/category/tech/?tag=astro",
+					url: "/categories/tech/?tag=astro",
 				},
 				{
 					slug: "svelte",
 					name: "Svelte",
-					url: "/category/tech/?tag=svelte",
+					url: "/categories/tech/?tag=svelte",
 				},
 			],
 			words: 1200,

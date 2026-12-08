@@ -5,6 +5,9 @@
 	import PostListView from "@components/post/PostListView.svelte";
 	import CategoryFilter from "./CategoryFilter.svelte";
 	import { useCategoryPagination } from "./category-page-client";
+	import { getCategoryPageUrl } from "@utils/url";
+	import I18nKey from "@i18n/i18nKey";
+	import { i18n } from "@i18n/translation";
 
 	export let categories: PostNavigatorCategory[];
 	export let categorySlug: string;
@@ -64,6 +67,17 @@
 					重试
 				</button>
 			</div>
+		{:else if $page.total === 0}
+			<div
+				class="category-page__state category-page__empty ds-surface-card"
+				role="status"
+				data-category-index-state="empty"
+			>
+				<p>{i18n(I18nKey.categoryTagNoResults)}</p>
+				<a href={getCategoryPageUrl(categorySlug)}>
+					{i18n(I18nKey.categoryViewAllPosts)}
+				</a>
+			</div>
 		{:else}
 			<PostListView posts={$page.data} />
 			<PaginationClient
@@ -84,5 +98,23 @@
 
 	.category-page__state {
 		font-size: var(--category-page-state-size);
+	}
+
+	.category-page__empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--space-cluster);
+		padding: var(--space-card);
+		color: var(--text-secondary);
+		text-align: center;
+	}
+
+	.category-page__empty a {
+		color: var(--accent);
+		font-weight: var(--text-weight-semibold);
+	}
+
+	.category-page__empty a:is(:hover, :focus-visible) {
+		text-decoration: underline;
 	}
 </style>

@@ -3,8 +3,22 @@ import type { Translation } from "../translation";
 
 export const zh_CN: Translation = {
 	[Key.home]: "主页",
+	[Key.posts]: "文章",
 	[Key.about]: "关于",
 	[Key.archive]: "归档",
+	[Key.archiveCalendar]: "归档日历",
+	[Key.archiveToday]: "返回最新月份",
+	[Key.archiveCurrentMonth]: "当前月份文章",
+	[Key.archiveNoPosts]: "这个日期还没有文章",
+	[Key.archiveDiscovery]: "归档发现",
+	[Key.archivePopularTags]: "热门标签",
+	[Key.archiveRecentMonths]: "月度归档",
+	[Key.archivePostTotal]: "文章总数",
+	[Key.archiveCategoryTotal]: "分类总数",
+	[Key.archiveTagTotal]: "标签总数",
+	[Key.archiveMonthPosts]: "篇文章",
+	[Key.archiveViewDay]: "查看当日更新",
+	[Key.archiveNoResults]: "没有找到符合条件的文章。",
 	[Key.search]: "搜索",
 	[Key.other]: "其他",
 
@@ -20,6 +34,8 @@ export const zh_CN: Translation = {
 
 	[Key.tags]: "标签",
 	[Key.categories]: "分类",
+	[Key.categoryTagNoResults]: "这个标签下还没有文章。",
+	[Key.categoryViewAllPosts]: "查看该分类的全部文章",
 	[Key.recentPosts]: "最新文章",
 	[Key.postList]: "文章列表",
 	[Key.tableOfContents]: "目录",
@@ -91,6 +107,7 @@ export const zh_CN: Translation = {
 
 	[Key.author]: "作者",
 	[Key.publishedAt]: "发布于",
+	[Key.updatedAt]: "更新于",
 	[Key.license]: "许可协议",
 	[Key.anime]: "追番",
 	[Key.diary]: "日记",

@@ -21,7 +21,7 @@ function indexPost(id: string, route: PostRoute): PostIndexEntry {
 		category: {
 			name: "uncategorized",
 			slug: "uncategorized",
-			url: "/category/uncategorized/",
+			url: "/categories/uncategorized/",
 		},
 		tags: [],
 		score: 0,

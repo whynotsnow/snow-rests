@@ -69,6 +69,15 @@ describe("post route model", () => {
 });
 
 describe("post route validation", () => {
+	it("reserves numbered post pagination routes for both aliases and default slugs", () => {
+		expect(() => validatePostRoutes([post("guide", "PAGE/%32")])).toThrow(
+			"reserved for post pagination",
+		);
+		expect(() => validatePostRoutes([post("page/3")])).toThrow(
+			"reserved for post pagination",
+		);
+		expect(() => validatePostRoutes([post("page/guide")])).not.toThrow();
+	});
 	it("aggregates alias and default-slug collisions", () => {
 		const posts = [
 			post("guide"),

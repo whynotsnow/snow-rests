@@ -3,8 +3,22 @@ import type { Translation } from "../translation";
 
 export const ja: Translation = {
 	[Key.home]: "ホーム",
+	[Key.posts]: "記事",
 	[Key.about]: "このブログについて",
 	[Key.archive]: "アーカイブ",
+	[Key.archiveCalendar]: "アーカイブカレンダー",
+	[Key.archiveToday]: "最新月に戻る",
+	[Key.archiveCurrentMonth]: "選択中の月の記事",
+	[Key.archiveNoPosts]: "この日の記事はありません",
+	[Key.archiveDiscovery]: "アーカイブ案内",
+	[Key.archivePopularTags]: "人気タグ",
+	[Key.archiveRecentMonths]: "月別アーカイブ",
+	[Key.archivePostTotal]: "記事数",
+	[Key.archiveCategoryTotal]: "カテゴリー数",
+	[Key.archiveTagTotal]: "タグ数",
+	[Key.archiveMonthPosts]: "件の記事",
+	[Key.archiveViewDay]: "この日の更新を見る",
+	[Key.archiveNoResults]: "条件に一致する記事はありません。",
 	[Key.search]: "検索",
 	[Key.other]: "その他",
 
@@ -20,6 +34,8 @@ export const ja: Translation = {
 
 	[Key.tags]: "タグ",
 	[Key.categories]: "カテゴリー",
+	[Key.categoryTagNoResults]: "このタグの記事はまだありません。",
+	[Key.categoryViewAllPosts]: "このカテゴリーのすべての記事を見る",
 	[Key.recentPosts]: "最近の投稿",
 	[Key.postList]: "投稿の一覧",
 	[Key.tableOfContents]: "目次",
@@ -91,6 +107,7 @@ export const ja: Translation = {
 
 	[Key.author]: "著者",
 	[Key.publishedAt]: "公開日",
+	[Key.updatedAt]: "更新日",
 	[Key.license]: "ライセンス",
 	[Key.anime]: "視聴したアニメ",
 	[Key.diary]: "日記",

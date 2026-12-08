@@ -182,6 +182,7 @@ export enum LinkPreset {
 	Timeline = 9,
 	Devices = 10,
 	Guestbook = 11,
+	Posts = 12,
 }
 
 export type NavBarLink = {

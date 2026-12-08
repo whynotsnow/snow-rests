@@ -15,9 +15,13 @@ const posts: ClientPostCard[] = [
 		title: "One",
 		summary: "Summary",
 		published: "2026-01-01T00:00:00.000Z",
-		category: { name: "Tech", url: "/category/tech/" },
+		category: { name: "Tech", url: "/categories/tech/" },
 		tags: [
-			{ slug: "astro", name: "Astro", url: "/category/tech/?tag=astro" },
+			{
+				slug: "astro",
+				name: "Astro",
+				url: "/categories/tech/?tag=astro",
+			},
 		],
 		words: 100,
 		pinned: false,
@@ -32,12 +36,31 @@ describe("category page client", () => {
 	it("normalizes invalid tag pages and reads static page paths", () => {
 		expect(
 			parseCategoryUrl(
-				"https://example.com/category/tech/page/2/?tag=astro&tagPage=-4",
+				"https://example.com/categories/tech/page/2/?tag=astro&tagPage=-4",
 			),
 		).toEqual({ isTagMode: true, tag: "astro", page: 2, tagPage: 1 });
 		expect(
-			parseCategoryUrl("https://example.com/category/tech/?tagPage=NaN"),
+			parseCategoryUrl(
+				"https://example.com/categories/tech/?tagPage=NaN",
+			),
 		).toEqual({ isTagMode: false, tag: "", page: 1, tagPage: 1 });
+	});
+
+	it("normalizes Unicode and case in category tag query values", () => {
+		expect(
+			parseCategoryUrl(
+				"https://example.com/categories/test-content/?tag=写作规范",
+			).tag,
+		).toBe("写作规范");
+		expect(
+			parseCategoryUrl("https://example.com/categories/tech/?tag=ASTRO")
+				.tag,
+		).toBe("astro");
+		expect(
+			parseCategoryUrl(
+				`https://example.com/categories/language/?tag=${encodeURIComponent("cafe\u0301")}`,
+			).tag,
+		).toBe("café");
 	});
 
 	it("clamps pagination to the available range", () => {

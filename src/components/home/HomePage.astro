@@ -1,5 +1,6 @@
 ---
 import type { HomePageViewModel } from "@/services/home";
+import { getPostListUrl } from "@utils/url";
 import HomeCategorySection from "./HomeCategorySection.astro";
 import HomeSection from "./HomeSection.astro";
 
@@ -12,5 +13,26 @@ const { model } = Astro.props;
 
 <div id="page-content" class="listing-page home-page ds-stack w-full" style="--stack-space: var(--space-section);">
 	{model.sections.map((section) => <HomeSection section={section} />)}
+	<div class="home-page__all-posts">
+		<a href={getPostListUrl()}>查看全部文章</a>
+	</div>
 	<HomeCategorySection section={model.categorySection} />
 </div>
+
+<style>
+	.home-page__all-posts {
+		display: flex;
+		justify-content: center;
+	}
+
+	.home-page__all-posts a {
+		font-size: var(--text-ui-size);
+		font-weight: var(--text-weight-semibold);
+		color: var(--accent);
+	}
+
+	.home-page__all-posts a:hover,
+	.home-page__all-posts a:focus-visible {
+		text-decoration: underline;
+	}
+</style>

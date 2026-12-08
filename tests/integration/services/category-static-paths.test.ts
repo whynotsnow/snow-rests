@@ -44,13 +44,13 @@ function buildPosts(count: number, categorySlug: string): PostIndexEntry[] {
 		category: {
 			slug: categorySlug,
 			name: categorySlug,
-			url: `/category/${categorySlug}/`,
+			url: `/categories/${categorySlug}/`,
 		},
 		tags: [
 			{
 				slug: `${categorySlug}-tag`,
 				name: `${categorySlug} tag`,
-				url: `/category/${categorySlug}/?tag=${categorySlug}-tag`,
+				url: `/categories/${categorySlug}/?tag=${categorySlug}-tag`,
 			},
 		],
 		score: count - index,
@@ -82,7 +82,7 @@ function categoryEntry(slug: string, posts: PostIndexEntry[]): CategoryEntry {
 			slug,
 			name: slug,
 			count: posts.length,
-			url: `/category/${slug}/`,
+			url: `/categories/${slug}/`,
 		},
 		posts,
 		tags,
@@ -139,7 +139,7 @@ describe("category static paths", () => {
 			{ slug: "notes" },
 		]);
 		const firstPage = paths[0]?.props as CategoryPageProps;
-		expect(firstPage.pagination.url.current).toBe("/category/tech/");
+		expect(firstPage.pagination.url.current).toBe("/categories/tech/");
 		expect(firstPage.posts).toHaveLength(12);
 		expect(firstPage.posts[0]).toEqual({ id: "post-1" });
 		expect(firstPage).not.toHaveProperty("allPosts");
@@ -155,9 +155,9 @@ describe("category static paths", () => {
 		]);
 		const secondPage = paths[0]?.props as CategoryPageProps;
 		expect(secondPage.pagination.url).toMatchObject({
-			current: "/category/tech/page/2/",
-			first: "/category/tech/",
-			prev: "/category/tech/",
+			current: "/categories/tech/page/2/",
+			first: "/categories/tech/",
+			prev: "/categories/tech/",
 		});
 	});
 });

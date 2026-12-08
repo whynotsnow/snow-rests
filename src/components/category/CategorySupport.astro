@@ -5,14 +5,14 @@ import SupportLinkPanel from "@components/support/SupportLinkPanel.astro";
 import type { CategoryPageProps } from "@/services/category-page";
 import { formatDateToYYYYMMDD } from "@/utils/date-utils";
 
-type Props = Pick<CategoryPageProps, "support">;
+type Props = Pick<CategoryPageProps, "support"> & { label?: string };
 
-const { support } = Astro.props as Props;
+const { support, label = "分类上下文" } = Astro.props as Props;
 const enabledModules = new Set(support.modules);
 const categoryNavigation = support.categoryNavigation;
 ---
 
-<aside class="category-support ds-stack" aria-label="分类上下文">
+<aside class="category-support ds-stack" aria-label={label}>
 	{
 		support.discoveryCards.map((card) => (
 			<GlobalDiscoveryCard card={card} />

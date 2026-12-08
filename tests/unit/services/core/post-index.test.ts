@@ -65,12 +65,12 @@ describe("post index", () => {
 		expect(index).toMatchObject({
 			id: "indexed",
 			title: "Indexed post",
-			category: { name: "技术", slug: "tech", url: "/category/tech/" },
+			category: { name: "技术", slug: "tech", url: "/categories/tech/" },
 			tags: [
 				{
 					name: "Astro",
 					slug: "astro",
-					url: "/category/tech/?tag=astro",
+					url: "/categories/tech/?tag=astro",
 				},
 			],
 			words: 42,

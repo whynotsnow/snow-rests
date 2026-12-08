@@ -23,7 +23,11 @@ function post(id: string, category: string): PostIndexEntry {
 		published: new Date("2026-01-01T00:00:00.000Z"),
 		category: buildCategoryItems(category),
 		tags: [
-			{ name: "Astro", slug: "astro", url: "/category/tech/?tag=astro" },
+			{
+				name: "Astro",
+				slug: "astro",
+				url: "/categories/tech/?tag=astro",
+			},
 		],
 		score: 0,
 		words: 0,
@@ -48,9 +52,9 @@ describe("content store taxonomy", () => {
 			count: 2,
 		});
 		expect(store.categoryMap.get("tech")?.tags.get("astro")?.count).toBe(2);
-		expect(store.categories[0]?.url).toBe("/category/tech/");
+		expect(store.categories[0]?.url).toBe("/categories/tech/");
 		expect(store.categories[0]?.tags[0]?.url).toBe(
-			"/category/tech/?tag=astro",
+			"/categories/tech/?tag=astro",
 		);
 	});
 });

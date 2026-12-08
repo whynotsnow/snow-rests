@@ -1,13 +1,13 @@
 export const E2E_CATEGORY = {
 	name: "测试内容",
 	slug: "test-content",
-	path: "/category/test-content/",
+	path: "/categories/test-content/",
 	tagApiPath: "/api/categories/test-content.json/",
-	markdownTagPath: "/category/test-content/?tag=markdown",
-	missingTagPath: "/category/test-content/?tag=missing-tag",
-	tagLinkPrefix: "/category/test-content/?tag=",
+	markdownTagPath: "/categories/test-content/?tag=markdown",
+	missingTagPath: "/categories/test-content/?tag=missing-tag",
+	tagLinkPrefix: "/categories/test-content/?tag=",
 	tagApiGlob: "**/api/categories/test-content.json/",
-	pathPattern: /\/category\/test-content\/$/,
+	pathPattern: /\/categories\/test-content\/$/,
 } as const;
 
 export const E2E_POSTS = {

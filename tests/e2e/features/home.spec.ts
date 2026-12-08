@@ -5,6 +5,13 @@ import { gotoPage } from "../../support/navigation";
 test("home sections expose configured guide destinations", async ({ page }) => {
 	await page.setViewportSize({ width: 1536, height: 900 });
 	await gotoPage(page, "/");
+	await expect(
+		page.getByRole("link", { name: "查看全部文章" }),
+	).toHaveAttribute("href", "/posts/");
+	const navbarLinks = page.locator("#navbar-links-container a");
+	await expect(navbarLinks.nth(0)).toHaveAttribute("href", "/");
+	await expect(navbarLinks.nth(1)).toHaveAttribute("href", "/posts/");
+	await expect(page.locator('#navbar a[href="/albums/"]')).toHaveCount(0);
 
 	const sections = page.locator(".home-section");
 	await expect(sections).toHaveCount(3);
@@ -14,15 +21,15 @@ test("home sections expose configured guide destinations", async ({ page }) => {
 	await expect(
 		sections
 			.nth(0)
-			.locator('.home-section__link[href="/category/recent/"]'),
+			.locator('.home-section__link[href="/categories/recent/"]'),
 	).toBeVisible();
 	await expect(
 		sections
 			.nth(1)
-			.locator('.home-section__link[href="/category/recommended/"]'),
+			.locator('.home-section__link[href="/categories/recommended/"]'),
 	).toBeVisible();
 	await expect(
-		sections.nth(2).locator('.home-section__link[href="/category/"]'),
+		sections.nth(2).locator('.home-section__link[href="/categories/"]'),
 	).toBeVisible();
 	await expect(sections.locator(".home-section__link")).toHaveText([
 		"更多",

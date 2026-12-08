@@ -9,7 +9,11 @@ import {
 	categoryAssets,
 	type CategoryImageAsset,
 } from "@/data/category-assets";
-import type { CategoryTaxonomy, PostCardViewModel } from "./core/types";
+import type {
+	CategoryTaxonomy,
+	ContentStore,
+	PostCardViewModel,
+} from "./core/types";
 import { getContentStore } from "./core/content-store";
 import { toPostCardViewModel } from "./core/inject";
 import { sortByScore } from "./core/sort";
@@ -20,6 +24,7 @@ import {
 	toSupportCategoryLink,
 	toSupportPostLink,
 	toSupportTagLink,
+	type SupportDiscoveryId,
 	type SupportPostLink,
 	type SupportTaxonomyLink,
 } from "./support";
@@ -99,16 +104,6 @@ async function buildCategoryHubPageViewModel(
 				)
 					.slice(0, CATEGORY_PAGE_SIZE)
 					.map(toPostCardViewModel);
-	const supportTags = Array.from(store.categoryMap.values())
-		.flatMap((entry) =>
-			Array.from(entry.tags.values()).map((tag) =>
-				toSupportTagLink(tag, entry.category.slug),
-			),
-		)
-		.sort((a, b) => b.count - a.count)
-		.slice(0, CATEGORY_HUB_SUPPORT_TAG_LIMIT);
-
-	// support 复用全局导航结构，但会隐藏当前 Hub 视图对应的发现卡。
 	return {
 		activeView,
 		title:
@@ -126,24 +121,43 @@ async function buildCategoryHubPageViewModel(
 		tabs: buildCategoryHubTabs(),
 		categories,
 		posts,
-		support: {
-			modules: [...CATEGORY_HUB_SUPPORT_MODULES],
-			recentPosts: sortByRecentActivity(store.posts)
-				.slice(0, CATEGORY_HUB_SUPPORT_RECENT_POST_LIMIT)
-				.map(toSupportPostLink),
-			discoveryCards: buildGlobalDiscoveryCards({
-				posts: store.posts,
-				categories: store.categories,
-				current: activeView === "all" ? "category" : activeView,
-			}),
-			categoryNavigation: {
-				featuredLinks: [],
-				categories: store.categories
-					.slice(0, CATEGORY_HUB_SUPPORT_CATEGORY_LIMIT)
-					.map(toSupportCategoryLink),
-			},
-			tags: supportTags,
+		support: buildListingSupport(
+			store,
+			activeView === "all" ? "category" : activeView,
+		),
+	};
+}
+
+export function buildListingSupport(
+	store: ContentStore,
+	current?: SupportDiscoveryId,
+): CategorySupportViewModel {
+	const supportTags = Array.from(store.categoryMap.values())
+		.flatMap((entry) =>
+			Array.from(entry.tags.values()).map((tag) =>
+				toSupportTagLink(tag, entry.category.slug),
+			),
+		)
+		.sort((a, b) => b.count - a.count)
+		.slice(0, CATEGORY_HUB_SUPPORT_TAG_LIMIT);
+
+	return {
+		modules: [...CATEGORY_HUB_SUPPORT_MODULES],
+		recentPosts: sortByRecentActivity(store.posts)
+			.slice(0, CATEGORY_HUB_SUPPORT_RECENT_POST_LIMIT)
+			.map(toSupportPostLink),
+		discoveryCards: buildGlobalDiscoveryCards({
+			posts: store.posts,
+			categories: store.categories,
+			current,
+		}),
+		categoryNavigation: {
+			featuredLinks: [],
+			categories: store.categories
+				.slice(0, CATEGORY_HUB_SUPPORT_CATEGORY_LIMIT)
+				.map(toSupportCategoryLink),
 		},
+		tags: supportTags,
 	};
 }
 

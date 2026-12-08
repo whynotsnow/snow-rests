@@ -43,7 +43,7 @@ function post(id: string, categorySlug: string, score: number): PostIndexEntry {
 			{
 				name: `${categorySlug}-tag`,
 				slug: `${categorySlug}-tag`,
-				url: `/category/${categorySlug}/?tag=${categorySlug}-tag`,
+				url: `/categories/${categorySlug}/?tag=${categorySlug}-tag`,
 			},
 		],
 		words: 100,
@@ -68,7 +68,7 @@ function buildStore(posts: PostIndexEntry[]): ContentStore {
 					slug: entry.category.slug,
 					name: entry.category.name,
 					count: 0,
-					url: `/category/${entry.category.slug}/`,
+					url: `/categories/${entry.category.slug}/`,
 				},
 				posts: [],
 				tags: new Map<string, TagItem>(),
@@ -137,12 +137,12 @@ describe("home page content selection", () => {
 			"recent",
 			"recommended",
 		]);
-		expect(page.sections[0].href).toBe("/category/recent/");
-		expect(page.sections[1].href).toBe("/category/recommended/");
+		expect(page.sections[0].href).toBe("/categories/recent/");
+		expect(page.sections[1].href).toBe("/categories/recommended/");
 		expect(page.categorySection).toMatchObject({
 			id: "categories",
 			title: "文章分类",
-			href: "/category/",
+			href: "/categories/",
 			linkLabel: "全部分类",
 		});
 		expect(
@@ -198,7 +198,7 @@ describe("home page content selection", () => {
 		expect(category).toMatchObject({
 			slug: "tech",
 			name: "tech",
-			url: "/category/tech/",
+			url: "/categories/tech/",
 			count: 2,
 			tagCount: 1,
 			description: "记录前端工程、框架实践、构建工具与技术问题处理。",
@@ -211,7 +211,7 @@ describe("home page content selection", () => {
 				slug: "tech-tag",
 				name: "tech-tag",
 				count: 2,
-				url: "/category/tech/?tag=tech-tag",
+				url: "/categories/tech/?tag=tech-tag",
 			},
 		]);
 		expect(category.recentPosts.map((post) => post.title)).toEqual([
