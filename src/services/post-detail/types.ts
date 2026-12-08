@@ -58,6 +58,7 @@ export type PostDetailHeaderViewModel = {
 	words: number;
 	minutes: number;
 	hasCover: boolean;
+	canonicalPath: string;
 };
 
 export type PostDetailPageProps = {

@@ -21,7 +21,9 @@ export type FooterViewModel = {
 	lastActivityDate: string | null;
 	traffic: {
 		pageViewsLabel: string;
+		visitorsLabel: string;
 		visitsLabel: string;
+		unavailableLabel: string;
 	};
 };
 
@@ -75,7 +77,9 @@ export function buildFooterViewModel(
 		],
 		traffic: {
 			pageViewsLabel: i18n(I18nKey.profileStatsPageViews),
+			visitorsLabel: i18n(I18nKey.profileStatsVisitors),
 			visitsLabel: i18n(I18nKey.profileStatsVisits),
+			unavailableLabel: i18n(I18nKey.profileStatsUnavailable),
 		},
 	};
 }

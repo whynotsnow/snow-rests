@@ -1,5 +1,6 @@
 ---
 import { expressiveCodeConfig, siteConfig } from "../config";
+import { umamiConfig } from "@/config";
 ---
 
 <!-- 全局配置载体 -->
@@ -35,4 +36,4 @@ import { expressiveCodeConfig, siteConfig } from "../config";
 </script>
 
 <!-- 引入Umami Share工具脚本 -->
-<script is:inline src="/js/umami-share.js"></script>
+<script is:inline src="/js/umami-share.js" data-share-url={umamiConfig.shareUrl}></script>

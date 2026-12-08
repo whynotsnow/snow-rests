@@ -84,17 +84,18 @@ declare global {
 		sakuraInitialized?: boolean;
 		semifullScrollHandler?: EventListener;
 		panelManager?: typeof panelManager;
-		oddmisc?: {
+		umamiStats?: {
 			getSiteStats: () => Promise<{
 				pageviews?: number;
 				visits?: number;
 				visitors?: number;
 			}>;
-			getStats: (path: string) => Promise<{
+			getPageStats: (path: string) => Promise<{
 				pageviews?: number;
 				visits?: number;
 				visitors?: number;
 			}>;
+			clearCache: () => void;
 		};
 		siteConfig: RuntimeSiteConfig;
 	}

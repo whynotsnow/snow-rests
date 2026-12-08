@@ -183,7 +183,7 @@ pnpm dev:prod-content
 | `CONTENT_DIR` | 外部内容 staging、release、current 和本地备份目录。 |
 | `GTM_ID` | Google Tag Manager 容器 ID。 |
 | `CLARITY_PROJECT_ID` | Microsoft Clarity 项目 ID。 |
-| `UMAMI_API_KEY` | Umami 统计 API key。 |
+| `UMAMI_SHARE_URL` | Umami 网站只读分享链接；分享范围内的统计数据会展示给站点访客。 |
 | `MONGODB_URI` | Twikoo MongoDB 连接字符串。 |
 | `BILI_SESSDATA` | 可选 Bilibili 数据源凭证。 |
 

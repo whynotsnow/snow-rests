@@ -120,6 +120,8 @@ export async function getPostDetailPageData(
 			words: index.words,
 			minutes: index.minutes,
 			hasCover: Boolean(raw.data.image),
+			canonicalPath: new URL(index.route.canonicalUrl, siteConfig.siteURL)
+				.pathname,
 		},
 		cover: raw.data.image
 			? {

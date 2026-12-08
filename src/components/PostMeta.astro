@@ -5,9 +5,9 @@ import { i18n } from "@i18n/translation";
 import { formatDateToYYYYMMDD } from "@utils/date-utils";
 import type { PostDetailHeaderViewModel } from "@/services/post-detail/types";
 
-type Props = Pick<PostDetailHeaderViewModel, "id" | "published" | "updated" | "category" | "tags" | "words" | "minutes">;
+type Props = Pick<PostDetailHeaderViewModel, "id" | "published" | "updated" | "category" | "tags" | "words" | "minutes" | "canonicalPath">;
 
-const { id, published, updated, category, tags, words, minutes } = Astro.props;
+const { id, published, updated, category, tags, words, minutes, canonicalPath } = Astro.props;
 const publishedLabel = i18n(I18nKey.publishedAt);
 const updatedLabel = i18n(I18nKey.updatedAt);
 const publishedDate = formatDateToYYYYMMDD(published);
@@ -44,13 +44,16 @@ const updatedDate = updated ? formatDateToYYYYMMDD(updated) : undefined;
 		</li>
 		{id && (
 			<li
-				class="hidden post-meta__item umami-page-views"
+				class="post-meta__item umami-page-views"
 				data-id={id}
+				data-path={canonicalPath}
 				data-page-views-label={i18n(I18nKey.profileStatsPageViews)}
+				data-visitors-label={i18n(I18nKey.profileStatsVisitors)}
 				data-visits-label={i18n(I18nKey.profileStatsVisits)}
+				data-unavailable-label={i18n(I18nKey.pageViewsUnavailable)}
 			>
 				<Icon name="material-symbols:visibility-outline-rounded" class="post-meta__icon" aria-hidden="true" />
-				<span class="page-views-display">{i18n(I18nKey.pageViewsLoading)}</span>
+				<span class="page-views-display" aria-live="polite">{i18n(I18nKey.pageViewsLoading)}</span>
 			</li>
 		)}
 	</ul>
@@ -65,49 +68,6 @@ const updatedDate = updated ? formatDateToYYYYMMDD(updated) : undefined;
 	)}
 </div>
 
-<script is:inline>
-	(() => {
-		const container = document.querySelector(".umami-page-views");
-
-		function generateStatsText(container, pageViews, visits) {
-			const pageViewsText = container.dataset.pageViewsLabel ?? "";
-			const visitsText = container.dataset.visitsLabel ?? "";
-			return `${pageViewsText} ${pageViews} · ${visitsText} ${visits}`;
-		}
-
-		async function fetchPageViews() {
-			if (!container) return;
-			if (!window.oddmisc) {
-				container?.classList.add("hidden");
-				return;
-			}
-
-			try {
-				const stats = await window.oddmisc.getStats(
-					`/posts/${container.dataset.id}/`,
-				);
-				const pageViews = stats.pageviews || 0;
-				const visits = stats.visits || 0;
-
-				if (pageViews === 0 && visits === 0) {
-					container?.classList.add("hidden");
-					return;
-				}
-
-				container?.classList.remove("hidden");
-				container?.classList.add("flex");
-				container.querySelector(".page-views-display").textContent =
-					generateStatsText(container, pageViews, visits);
-			} catch (error) {
-				console.error("Error fetching page views:", error);
-				container?.classList.add("hidden");
-			}
-		}
-
-		if (document.readyState === "loading") {
-			document.addEventListener("DOMContentLoaded", fetchPageViews);
-		} else {
-			fetchPageViews();
-		}
-	})();
+<script>
+	import "./post-detail/post-meta-stats";
 </script>
