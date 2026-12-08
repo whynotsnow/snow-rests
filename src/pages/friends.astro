@@ -2,7 +2,7 @@
 import { getEntry, render } from "astro:content";
 import FriendCard from "@components/friends/FriendCard.astro";
 import Markdown from "@components/misc/Markdown.astro";
-import PageHeader from "@components/page/PageHeader.astro";
+import PageHero from "@components/page/PageHero.svelte";
 import { siteConfig } from "../config";
 import { getShuffledFriendsList } from "../data/friends";
 import I18nKey from "../i18n/i18nKey";
@@ -36,17 +36,14 @@ const subtitle = i18n(I18nKey.friendsSubtitle);
 		window.isFriendsPage = true;
 	</script>
 
-	<div
-		class="flex w-full rounded-(--radius-large) overflow-hidden relative min-h-32"
-	>
-		<div class="card-base z-10 px-9 py-6 relative w-full">
-			<PageHeader {title} {subtitle} />
-
+	<div class="page-with-hero ds-stack">
+		<PageHero {title} description={subtitle}>
 			<!-- 搜索和筛选栏 -->
-			<div class="mb-6 space-y-3">
+			<div class="space-y-3">
 				<!-- 搜索框 -->
 				<div class="w-full">
 					<div class="relative">
+						<label class="sr-only" for="friend-search">{i18n(I18nKey.friendsSearchPlaceholder)}</label>
 						<input
 							type="text"
 							id="friend-search"
@@ -87,7 +84,8 @@ const subtitle = i18n(I18nKey.friendsSubtitle);
 					}
 				</div>
 			</div>
-
+		</PageHero>
+		<div class="card-base z-10 px-9 py-6 relative w-full">
 			<!-- 友链卡片网格 -->
 			<div
 				id="friends-grid"

@@ -1,0 +1,71 @@
+---
+import { url } from "@utils/url";
+import type { AlbumGroup } from "@/types/album";
+
+interface Props { title: string; subtitle: string; featuredAlbum?: AlbumGroup; }
+
+const { title, subtitle, featuredAlbum } = Astro.props;
+---
+
+<header class="albums-hero ds-surface-card" data-page-hero="albums">
+	<div class="albums-hero__intro">
+		<h1>{title}</h1>
+		<p>{subtitle}</p>
+	</div>
+	{featuredAlbum && (
+		<a class="albums-hero__cover" href={url(`/albums/${featuredAlbum.id}/`)}>
+			<img src={featuredAlbum.coverThumbnail || featuredAlbum.cover} alt="" decoding="async" />
+			<span>{featuredAlbum.title}</span>
+		</a>
+	)}
+</header>
+
+<style>
+	.albums-hero {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-items: center;
+		overflow: hidden;
+	}
+	.albums-hero__intro { padding: clamp(var(--space-card), 3cqi, var(--space-content)); }
+	.albums-hero h1 {
+		font: var(--text-weight-bold) var(--text-page-title-size)/var(--text-heading-leading) var(--font-heading);
+		color: var(--text-primary);
+	}
+	.albums-hero p {
+		margin-block-start: var(--size-1);
+		color: var(--text-secondary);
+		font-size: var(--text-ui-size);
+	}
+	.albums-hero__cover {
+		position: relative;
+		display: grid;
+		align-items: end;
+		min-block-size: 8rem;
+		aspect-ratio: 3 / 1;
+		background: var(--surface-raised);
+	}
+	.albums-hero__cover img {
+		position: absolute;
+		inset: 0;
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+	}
+	.albums-hero__cover span {
+		position: relative;
+		justify-self: start;
+		margin: var(--size-2);
+		padding: var(--size-1) var(--size-2);
+		border-radius: var(--radius-sm);
+		background: var(--surface-raised);
+		color: var(--text-primary);
+		font-size: var(--text-ui-size);
+	}
+	.albums-hero__cover:focus-visible { outline-offset: -2px; }
+	.albums-hero__cover:is(:hover, :focus-visible) span { color: var(--accent); }
+	@media (min-width: 640px) {
+		.albums-hero:has(.albums-hero__cover) { grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr); }
+		.albums-hero__cover { align-self: stretch; }
+	}
+</style>

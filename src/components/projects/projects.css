@@ -142,11 +142,6 @@
   }
 }
 
-.projects-page__title {
-  font-size: var(--text-page-title-size);
-}
-
-.projects-page__subtitle,
 .projects-page__section-title,
 .projects-page__card-title {
   font-size: var(--text-section-title-size);

@@ -1,4 +1,5 @@
 ---
+import DiaryHero from "@components/diary/DiaryHero.astro";
 import MomentCard from "../components/diary/MomentCard.astro";
 import FilterTabs from "../components/filter-tabs/FilterTabs.astro";
 import { siteConfig } from "../config";
@@ -42,24 +43,10 @@ const subtitle = i18n(I18nKey.diarySubtitle);
 		import("../components/modules/diary/diary-client");
 	</script>
 
-	<div
-		class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative min-h-32"
-	>
+	<div class="ds-stack">
+		<DiaryHero {title} {subtitle} momentCount={moments.length} />
 		<div class="card-base z-10 relative w-full overflow-hidden">
 			<div class="px-6 sm:px-9 py-6">
-				<header class="moments-header">
-					<div class="moments-header__info">
-						<h1>{title}</h1>
-						<p>{subtitle}</p>
-					</div>
-					<div class="moments-header__stats">
-						<span>{moments.length}</span>
-						<small>{i18n(I18nKey.diaryCount)}</small>
-					</div>
-				</header>
-			</div>
-
-			<div class="px-6 sm:px-9 pt-2 pb-6">
 				{
 					moments.length > 0 && allTags.length > 0 && (
 						<div class="mb-8">
@@ -120,61 +107,6 @@ const subtitle = i18n(I18nKey.diarySubtitle);
 </MainGridLayout>
 
 <style>
-	.moments-header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		border-radius: 0.75rem;
-		padding: 1.25rem;
-		background: linear-gradient(
-			135deg,
-			var(--primary) 0%,
-			var(--primary-dark, var(--primary)) 100%
-		);
-		color: white;
-	}
-
-	.moments-header__info {
-		min-width: 0;
-	}
-
-	.moments-header h1 {
-		margin-bottom: 0.25rem;
-		font-size: var(--text-page-title-size);
-		font-weight: 700;
-		line-height: 1.15;
-		text-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-	}
-
-	.moments-header p {
-		overflow: hidden;
-		color: rgba(255, 255, 255, 0.82);
-		font-size: var(--text-ui-size);
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.moments-header__stats {
-		flex-shrink: 0;
-		text-align: center;
-	}
-
-	.moments-header__stats span {
-		display: block;
-		font-size: var(--text-list-title-size);
-		font-weight: 700;
-		line-height: 1;
-		text-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-	}
-
-	.moments-header__stats small {
-		display: block;
-		margin-top: 0.25rem;
-		color: rgba(255, 255, 255, 0.72);
-		font-size: var(--text-caption-size);
-	}
-
 	.moments-empty-icon {
 		font-size: var(--text-icon-display-size);
 		line-height: 1;
@@ -188,11 +120,4 @@ const subtitle = i18n(I18nKey.diarySubtitle);
 		font-size: var(--text-ui-size);
 	}
 
-	@media (width < 640px) {
-		.moments-header {
-			flex-direction: column;
-			align-items: stretch;
-			text-align: center;
-		}
-	}
 </style>

@@ -60,7 +60,7 @@ test("page support modules follow page-specific intent", async ({ page }) => {
 	await expect(page.locator(".profile-card")).toHaveCount(0);
 
 	await page.setViewportSize({ width: 1280, height: 900 });
-	await gotoPage(page, "/category/");
+	await gotoPage(page, "/categories/");
 	await expect(page.locator(".category-support")).toBeVisible();
 	await expect(
 		page.locator('.category-support [data-discovery-card="category"]'),
@@ -104,7 +104,7 @@ test("page support modules follow page-specific intent", async ({ page }) => {
 		page.locator(
 			'.category-support [data-discovery-card="category"] .global-discovery-card__header',
 		),
-	).toHaveAttribute("href", "/category/");
+	).toHaveAttribute("href", "/categories/");
 	await expect(
 		page.locator('.category-support [data-discovery-card="recent"]'),
 	).toContainText("最近更新");

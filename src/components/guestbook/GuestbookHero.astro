@@ -1,0 +1,54 @@
+---
+import { Icon } from "astro-icon/components";
+
+interface Props { title: string; description: string; enabled: boolean; }
+
+const { title, description, enabled } = Astro.props;
+---
+
+<header class="guestbook-hero ds-surface-card" data-page-hero="guestbook">
+	<Icon name="material-symbols:chat-bubble-outline" class="guestbook-hero__icon" aria-hidden="true" />
+	<div>
+		<h1>{title}</h1>
+		<p>{description}</p>
+	</div>
+	{enabled && <a href="#guestbook-comments" class="guestbook-hero__link">去留言</a>}
+</header>
+
+<style>
+	.guestbook-hero {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--size-3);
+		padding: var(--space-card);
+	}
+	.guestbook-hero > div { flex: 1 1 10rem; min-inline-size: 0; }
+	.guestbook-hero :global(.guestbook-hero__icon) {
+		box-sizing: content-box;
+		flex: none;
+		padding: var(--size-2);
+		border-radius: var(--radius-md);
+		background: color-mix(in oklab, var(--accent) 12%, var(--surface-raised));
+		color: var(--accent);
+		font-size: var(--text-icon-large-size);
+	}
+	.guestbook-hero h1 {
+		font: var(--text-weight-bold) var(--text-page-title-size)/var(--text-heading-leading) var(--font-heading);
+		color: var(--text-primary);
+	}
+	.guestbook-hero p {
+		margin-block-start: var(--size-1);
+		color: var(--text-secondary);
+		font-size: var(--text-ui-size);
+	}
+	.guestbook-hero__link {
+		margin-inline-start: auto;
+		padding: var(--size-2) var(--size-3);
+		border: 1px solid var(--border-default);
+		border-radius: var(--radius-md);
+		color: var(--text-primary);
+		font-size: var(--text-ui-size);
+	}
+	.guestbook-hero__link:is(:hover, :focus-visible) { border-color: var(--accent); color: var(--accent); }
+</style>

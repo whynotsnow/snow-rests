@@ -2,6 +2,72 @@ import { expect, test } from "@playwright/test";
 import { E2E_POSTS } from "../../support/content-fixtures";
 import { gotoPage } from "../../support/navigation";
 
+test("secondary pages render one page hero in main content", async ({
+	page,
+}) => {
+	test.setTimeout(90_000);
+	await page.setViewportSize({ width: 375, height: 812 });
+	const routes = [
+		"/posts/",
+		"/categories/",
+		"/archives/",
+		"/about/",
+		"/friends/",
+		"/diary/",
+		"/albums/",
+		"/guestbook/",
+		"/rss/",
+		"/atom/",
+	];
+	const pageSpecificHeroes: Record<string, string> = {
+		"/archives/": "archive",
+		"/about/": "about",
+		"/diary/": "diary",
+		"/albums/": "albums",
+		"/guestbook/": "guestbook",
+		"/rss/": "feed",
+		"/atom/": "feed",
+	};
+	for (const route of routes) {
+		const response = await page.goto(route, {
+			waitUntil: "domcontentloaded",
+		});
+		expect(response?.ok(), route).toBe(true);
+		const main = page.locator(".page-main-content");
+		const hero = main.locator("[data-page-hero]");
+		await expect(hero, route).toHaveCount(1);
+		await expect(main.locator("h1"), route).toHaveCount(1);
+		await expect(hero.locator("h1"), route).toBeVisible();
+		if (pageSpecificHeroes[route]) {
+			await expect(hero, route).toHaveAttribute(
+				"data-page-hero",
+				pageSpecificHeroes[route],
+			);
+		} else {
+			await expect(hero, route).toHaveClass(/listing-hero/);
+		}
+	}
+});
+
+test("feed heroes expose working subscription URLs and copy controls", async ({
+	page,
+	context,
+}) => {
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	await page.setViewportSize({ width: 375, height: 812 });
+	for (const kind of ["rss", "atom"]) {
+		await gotoPage(page, `/${kind}/`);
+		const hero = page.locator('[data-page-hero="feed"]');
+		const address = await hero.getByRole("link").getAttribute("href");
+		expect(address).toMatch(new RegExp(`/${kind}\\.xml$`));
+		await hero.locator(`#copy-${kind}-btn`).click();
+		await expect(hero.getByRole("status")).toHaveText("已复制订阅地址。");
+		expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+			address,
+		);
+	}
+});
+
 test("design tokens and patterns preserve page contracts", async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 900 });
 	await gotoPage(page, "/");
@@ -38,7 +104,7 @@ test("design tokens and patterns preserve page contracts", async ({ page }) => {
 		)
 		.toContain("0.35");
 
-	await gotoPage(page, "/archive/");
+	await gotoPage(page, "/archives/");
 	await expect(page.locator("panel-card").first()).toHaveClass(
 		/ds-surface-card/,
 	);
@@ -124,7 +190,7 @@ test("design tokens and patterns preserve page contracts", async ({ page }) => {
 	expect(widthContract.wide).toBeLessThanOrEqual(widthContract.wideLimit + 1);
 	expect(widthContract.overflow).toBeLessThanOrEqual(0);
 
-	await gotoPage(page, "/archive/");
+	await gotoPage(page, "/archives/");
 	await expect(page.locator("body")).not.toHaveClass(/is-home|is-post/);
 	expect(
 		await page.evaluate(

@@ -1,0 +1,64 @@
+---
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+
+interface Props { title: string; subtitle: string; momentCount: number; }
+
+const { title, subtitle, momentCount } = Astro.props;
+---
+
+<header class="diary-hero ds-surface-card" data-page-hero="diary">
+	<div>
+		<h1>{title}</h1>
+		<p>{subtitle}</p>
+	</div>
+	<div class="moments-header__stats">
+		<span>{momentCount}</span>
+		<small>{i18n(I18nKey.diaryCount)}</small>
+	</div>
+</header>
+
+<style>
+	.diary-hero {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: center;
+		gap: var(--space-cluster);
+		padding: clamp(var(--space-card), 3cqi, var(--space-content));
+		background-image: linear-gradient(115deg, color-mix(in oklab, var(--accent) 12%, transparent), transparent 70%);
+	}
+	.diary-hero h1 {
+		font: var(--text-weight-bold) var(--text-page-title-size)/var(--text-heading-leading) var(--font-heading);
+		color: var(--text-primary);
+	}
+	.diary-hero p {
+		margin-block-start: var(--size-1);
+		color: var(--text-secondary);
+		font-size: var(--text-ui-size);
+	}
+	.moments-header__stats {
+		flex-shrink: 0;
+		padding: var(--size-2) var(--size-3);
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--radius-md);
+		background: var(--surface-raised);
+		color: var(--text-primary);
+		text-align: center;
+	}
+
+	.moments-header__stats span {
+		display: block;
+		font-size: var(--text-list-title-size);
+		font-weight: 700;
+		line-height: 1;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.moments-header__stats small {
+		display: block;
+		margin-top: 0.25rem;
+		color: var(--text-secondary);
+		font-size: var(--text-caption-size);
+	}
+</style>

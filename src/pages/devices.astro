@@ -1,4 +1,5 @@
 ---
+import PageHero from "@components/page/PageHero.svelte";
 import { Icon } from "astro-icon/components";
 import { siteConfig } from "../config";
 import { devicesData } from "../data/devices";
@@ -18,22 +19,10 @@ const brands = Object.keys(devices);
 ---
 
 <MainGridLayout title={i18n(I18nKey.devices)} layoutPolicy="content">
-  <div class="devices-page flex w-full rounded-(--radius-large) overflow-hidden relative min-h-32">
-    <div class="card-base z-10 px-9 py-6 relative w-full">
-      <!-- 页面标题 -->
-      <div class="flex flex-col items-start justify-center mb-8">
-        <h1 class="devices-page__title font-bold text-90 mb-2 relative
-                  before:w-1 before:h-8 before:rounded-md before:bg-(--primary)
-                  before:absolute before:top-1/2 before:-translate-y-1/2 before:-left-4">
-          {i18n(I18nKey.devices)}
-        </h1>
-        <p class="devices-page__subtitle text-60">
-          {i18n(I18nKey.devicesSubtitle)}
-        </p>
-      </div>
-
+  <div class="devices-page page-with-hero ds-stack">
+    <PageHero title={i18n(I18nKey.devices)} description={i18n(I18nKey.devicesSubtitle)}>
       <!-- 过滤按钮 -->
-      <div class="mb-6">
+      <div>
         <div class="filter-container flex flex-wrap gap-2">
           {brands.map((brand, index) => (
             <button
@@ -47,7 +36,8 @@ const brands = Object.keys(devices);
           ))}
         </div>
       </div>
-
+    </PageHero>
+    <div class="card-base z-10 px-9 py-6 relative w-full">
       <!-- 设备列表 -->
       <div id="devices-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {brands.length > 0 && devices[brands[0]].map((device, index) => (
@@ -183,13 +173,7 @@ const brands = Object.keys(devices);
   </script>
 
   <style>
-    .devices-page__title {
-      font-size: var(--text-page-title-size);
-    }
 
-    .devices-page__subtitle {
-      font-size: var(--text-section-title-size);
-    }
 
     .devices-page__card-title {
       font-size: var(--text-section-title-size);
@@ -210,7 +194,6 @@ const brands = Object.keys(devices);
       display: flex;
       flex-wrap: wrap;
       gap: 0.75rem;
-      margin-bottom: 1rem;
     }
 
     .filter-tag {

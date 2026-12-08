@@ -1,0 +1,95 @@
+---
+import { Icon } from "astro-icon/components";
+import { url } from "@utils/url";
+
+interface Props {
+	kind: "rss" | "atom";
+	title: string;
+	description: string;
+	copyLabel: string;
+}
+
+const { kind, title, description, copyLabel } = Astro.props;
+const feedUrl = new URL(url(`/${kind}.xml`), Astro.site ?? Astro.url).href;
+---
+
+<header class="feed-hero ds-surface-card" data-page-hero="feed" data-feed-hero>
+	<div class="feed-hero__intro">
+		<Icon name="material-symbols:rss-feed" class="feed-hero__icon" aria-hidden="true" />
+		<div>
+			<h1>{title}</h1>
+			<p>{description}</p>
+		</div>
+	</div>
+	<div class="feed-hero__address">
+		<a href={feedUrl}><code>{feedUrl}</code></a>
+		<button type="button" id={`copy-${kind}-btn`} data-feed-copy={feedUrl}>{copyLabel}</button>
+	</div>
+	<p class="feed-hero__status" data-feed-copy-status role="status"></p>
+</header>
+
+<script>
+	document.addEventListener("click", async (event) => {
+		const button = event.target instanceof Element
+			? event.target.closest<HTMLButtonElement>("button[data-feed-copy]")
+			: null;
+		const status = button?.closest("[data-feed-hero]")?.querySelector<HTMLElement>("[data-feed-copy-status]");
+		if (!button?.dataset.feedCopy || !status) return;
+
+		try {
+			await navigator.clipboard.writeText(button.dataset.feedCopy);
+			status.textContent = "已复制订阅地址。";
+		} catch {
+			status.textContent = "复制失败，请手动复制订阅地址。";
+		}
+	});
+</script>
+
+<style>
+	.feed-hero { padding: var(--space-card); margin-block-end: var(--space-grid-gap); }
+	.feed-hero__intro { display: flex; align-items: center; gap: var(--size-3); }
+	.feed-hero :global(.feed-hero__icon) {
+		box-sizing: content-box;
+		flex: none;
+		padding: var(--size-2);
+		border-radius: var(--radius-md);
+		background: color-mix(in oklab, var(--accent) 12%, var(--surface-raised));
+		color: var(--accent);
+		font-size: var(--text-icon-large-size);
+	}
+	.feed-hero h1 {
+		font: var(--text-weight-bold) var(--text-page-title-size)/var(--text-heading-leading) var(--font-heading);
+		color: var(--text-primary);
+	}
+	.feed-hero p { color: var(--text-secondary); font-size: var(--text-ui-size); }
+	.feed-hero__intro p { margin-block-start: var(--size-1); }
+	.feed-hero__address {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		margin-block-start: var(--size-4);
+		gap: var(--size-2);
+	}
+	.feed-hero__address a {
+		flex: 1 1 14rem;
+		min-inline-size: 0;
+		padding: var(--size-2) var(--size-3);
+		border: 1px solid var(--border-default);
+		border-radius: var(--radius-md);
+		background: var(--surface-raised);
+		color: var(--text-primary);
+		font-size: var(--text-ui-size);
+		overflow-wrap: anywhere;
+	}
+	.feed-hero__address a:is(:hover, :focus-visible) { text-decoration: underline; }
+	.feed-hero__address button {
+		padding: var(--size-2) var(--size-3);
+		border-radius: var(--radius-md);
+		background: var(--accent);
+		color: var(--text-on-accent);
+		font-size: var(--text-ui-size);
+		font-weight: var(--text-weight-semibold);
+	}
+	.feed-hero__address button:hover { background: var(--accent-hover); }
+	.feed-hero__status:not(:empty) { margin-block-start: var(--size-2); }
+</style>

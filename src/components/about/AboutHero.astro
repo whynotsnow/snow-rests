@@ -1,0 +1,49 @@
+---
+import ImageWrapper from "@components/misc/ImageWrapper.astro";
+import { profileConfig, siteConfig } from "@/config";
+
+interface Props { title: string; }
+
+const { title } = Astro.props;
+const { avatar } = profileConfig;
+---
+
+<header class="about-hero ds-surface-card" data-page-hero="about">
+	{avatar && (
+		<div class="about-hero__avatar">
+			<ImageWrapper class="w-full h-full" src={avatar} alt="" loading="eager" />
+		</div>
+	)}
+	<div class="about-hero__identity">
+		<h1>{title}</h1>
+		<p>{profileConfig.name} <span aria-hidden="true">·</span> {siteConfig.title}</p>
+	</div>
+</header>
+
+<style>
+	.about-hero {
+		display: flex;
+		align-items: center;
+		gap: var(--size-4);
+		padding: clamp(var(--space-card), 3cqi, var(--space-content));
+	}
+	.about-hero__avatar {
+		flex: none;
+		overflow: hidden;
+		inline-size: clamp(3.5rem, 9cqi, 5rem);
+		aspect-ratio: 1;
+		border-radius: 50%;
+		border: 1px solid var(--border-subtle);
+	}
+	.about-hero__identity { min-inline-size: 0; }
+	.about-hero h1 {
+		font: var(--text-weight-bold) var(--text-page-title-size)/var(--text-heading-leading) var(--font-heading);
+		color: var(--text-primary);
+	}
+	.about-hero p {
+		margin-block-start: var(--size-1);
+		color: var(--text-secondary);
+		font-size: var(--text-ui-size);
+		overflow-wrap: anywhere;
+	}
+</style>

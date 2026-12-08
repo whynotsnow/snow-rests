@@ -1,7 +1,7 @@
 ---
+import GuestbookHero from "@components/guestbook/GuestbookHero.astro";
 import Comment from "@components/comment/index.astro";
 import TwikooHead from "@components/comment/TwikooHead.astro";
-import PageHeader from "@components/page/PageHeader.astro";
 import { commentConfig, GUESTBOOK_PATH } from "@/config/comments";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
@@ -14,14 +14,20 @@ const enabled = Boolean(commentConfig.enable && commentConfig.twikoo);
 
 <MainGridLayout {title} {description} canonicalUrl={GUESTBOOK_PATH} layoutPolicy="content">
 	{enabled && <TwikooHead slot="head" />}
-	<div class="card-base ds-surface-card px-9 py-6" data-guestbook>
-		<PageHeader {title} subtitle={description} />
-		{
-			enabled ? (
-				<Comment {enabled} path={GUESTBOOK_PATH} bare />
-			) : (
-				<p>{i18n(I18nKey.guestbookUnavailable)}</p>
-			)
-		}
+	<div class="ds-stack">
+		<GuestbookHero {title} {description} {enabled} />
+		<div id="guestbook-comments" class="card-base ds-surface-card px-6 sm:px-9 py-6" data-guestbook>
+			{
+				enabled ? (
+					<Comment {enabled} path={GUESTBOOK_PATH} bare />
+				) : (
+					<p>{i18n(I18nKey.guestbookUnavailable)}</p>
+				)
+			}
+		</div>
 	</div>
 </MainGridLayout>
+
+<style>
+	#guestbook-comments { scroll-margin-block-start: var(--page-entry-clearance); }
+</style>
