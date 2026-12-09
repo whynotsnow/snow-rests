@@ -18,6 +18,7 @@
 	const MAX_RETRIES = 3;
 	const RETRY_DELAY = 1000; // 1秒
 	const MERMAID_SECURITY_LEVEL = "strict";
+	let fullscreenSession = null;
 
 	function getCurrentTheme() {
 		const isDark = document.documentElement.classList.contains("dark");
@@ -77,6 +78,7 @@
 					const isDark = target.classList.contains("dark");
 
 					if (wasDark !== isDark) {
+						closeMermaidFullscreen();
 						if (hasThemeChanged()) {
 							// 延迟渲染，避免主题切换时的闪烁
 							setTimeout(
@@ -261,8 +263,100 @@
 			});
 	}
 
+	function closeMermaidFullscreen() {
+		if (!fullscreenSession) return;
+
+		const session = fullscreenSession;
+		fullscreenSession = null;
+		session.eventController.abort();
+		session.overlay.remove();
+		document.body.classList.remove("mermaid-fullscreen-open");
+		if (session.previousFocus?.isConnected) {
+			session.previousFocus.focus({ preventScroll: true });
+		}
+	}
+
+	function openMermaidFullscreen(svgElement, trigger) {
+		closeMermaidFullscreen();
+
+		const eventController = new AbortController();
+		const { signal } = eventController;
+		const overlay = document.createElement("div");
+		overlay.className = "mermaid-fullscreen-overlay";
+		overlay.setAttribute("role", "dialog");
+		overlay.setAttribute("aria-modal", "true");
+		overlay.setAttribute("aria-label", "全屏 Mermaid 图表");
+
+		const stage = document.createElement("div");
+		stage.className = "mermaid-fullscreen-stage";
+		const viewport = document.createElement("div");
+		viewport.className = "mermaid-fullscreen-viewport";
+		const clonedSvg = svgElement.cloneNode(true);
+		clonedSvg.removeAttribute("width");
+		clonedSvg.removeAttribute("height");
+		clonedSvg.style.width = "100%";
+		clonedSvg.style.height = "100%";
+		clonedSvg.style.maxWidth = "100%";
+		clonedSvg.style.maxHeight = "100%";
+		clonedSvg.style.minHeight = "0";
+		viewport.appendChild(clonedSvg);
+		stage.appendChild(viewport);
+		attachZoomControls(viewport, clonedSvg, {
+			allowFullscreen: false,
+			allowClose: true,
+			wheelZoom: true,
+		});
+		overlay.appendChild(stage);
+		overlay.addEventListener(
+			"click",
+			(event) => {
+				if (event.target === overlay) closeMermaidFullscreen();
+			},
+			{ signal },
+		);
+		document.addEventListener(
+			"keydown",
+			(event) => {
+				if (event.key === "Escape") {
+					event.preventDefault();
+					closeMermaidFullscreen();
+					return;
+				}
+				if (event.key !== "Tab") return;
+				const focusable = Array.from(
+					overlay.querySelectorAll("button:not([disabled])"),
+				);
+				const first = focusable[0];
+				const last = focusable[focusable.length - 1];
+				if (event.shiftKey && document.activeElement === first) {
+					event.preventDefault();
+					last.focus();
+				} else if (!event.shiftKey && document.activeElement === last) {
+					event.preventDefault();
+					first.focus();
+				}
+			},
+			{ signal },
+		);
+
+		fullscreenSession = {
+			overlay,
+			eventController,
+			previousFocus: trigger,
+		};
+		document.body.appendChild(overlay);
+		document.body.classList.add("mermaid-fullscreen-open");
+		stage
+			.querySelector('[data-action="close"]')
+			?.focus({ preventScroll: true });
+	}
+
 	// 缩放平移
-	function attachZoomControls(element, svgElement) {
+	function attachZoomControls(
+		element,
+		svgElement,
+		{ allowFullscreen = true, allowClose = false, wheelZoom = false } = {},
+	) {
 		if (element.__zoomAttached) return;
 		element.__zoomAttached = true;
 
@@ -278,6 +372,8 @@
 		let ty = 0;
 		const MIN_SCALE = 0.2;
 		const MAX_SCALE = 6;
+		const MAX_WHEEL_DELTA_PIXELS = 120;
+		const WHEEL_ZOOM_SENSITIVITY = 0.0005;
 
 		function applyTransform() {
 			wrapper.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
@@ -290,14 +386,45 @@
 			applyTransform();
 		}
 
+		function setScale(nextScale, clientPoint) {
+			const boundedScale = Math.min(
+				MAX_SCALE,
+				Math.max(MIN_SCALE, nextScale),
+			);
+			if (boundedScale === scale) return;
+
+			const rect = element.getBoundingClientRect();
+			const anchorX = clientPoint
+				? clientPoint.clientX - rect.left
+				: rect.width / 2;
+			const anchorY = clientPoint
+				? clientPoint.clientY - rect.top
+				: rect.height / 2;
+			const diagramX = (anchorX - tx) / scale;
+			const diagramY = (anchorY - ty) / scale;
+
+			scale = +boundedScale.toFixed(4);
+			tx = anchorX - diagramX * scale;
+			ty = anchorY - diagramY * scale;
+			applyTransform();
+		}
+
 		const controls = document.createElement("div");
 		controls.className = "mermaid-zoom-controls";
+		controls.setAttribute("role", "toolbar");
+		controls.setAttribute("aria-label", "图表缩放操作");
 		controls.innerHTML = `
-			<button class="btn-regular rounded-lg h-10 w-10 active:scale-90" data-action="zoom-in" title="Zoom in">+</button>
-			<button class="btn-regular rounded-lg h-10 w-10 active:scale-90" data-action="zoom-out" title="Zoom out">−</button>
-			<button class="btn-regular rounded-lg h-10 w-10 active:scale-90" data-action="reset" title="Reset">⤾</button>
+			<button type="button" class="mermaid-zoom-button h-9 w-9 active:scale-90" data-action="zoom-in" title="放大图表" aria-label="放大图表">+</button>
+			<button type="button" class="mermaid-zoom-button h-9 w-9 active:scale-90" data-action="zoom-out" title="缩小图表" aria-label="缩小图表">−</button>
+			<button type="button" class="mermaid-zoom-button h-9 w-9 active:scale-90" data-action="reset" title="重置图表视图" aria-label="重置图表视图">⤾</button>
+			${allowFullscreen ? '<button type="button" class="mermaid-zoom-button h-9 w-9 active:scale-90" data-action="fullscreen" title="全屏查看图表" aria-label="全屏查看图表">⛶</button>' : ""}
+			${allowClose ? '<button type="button" class="mermaid-zoom-button h-9 w-9 active:scale-90 mermaid-fullscreen-close" data-action="close" title="关闭全屏图表" aria-label="关闭全屏图表">×</button>' : ""}
 		`;
-		element.appendChild(controls);
+		const controlsHost =
+			element.closest(".mermaid-fullscreen-stage") ||
+			element.closest(".mermaid-wrapper") ||
+			element;
+		controlsHost.prepend(controls);
 
 		controls.addEventListener("click", (ev) => {
 			const action =
@@ -306,15 +433,19 @@
 
 			switch (action) {
 				case "zoom-in":
-					scale = Math.min(MAX_SCALE, +(scale * 1.2).toFixed(3));
-					applyTransform();
+					setScale(scale * 1.2);
 					break;
 				case "zoom-out":
-					scale = Math.max(MIN_SCALE, +(scale / 1.2).toFixed(3));
-					applyTransform();
+					setScale(scale / 1.2);
 					break;
 				case "reset":
 					resetView();
+					break;
+				case "fullscreen":
+					openMermaidFullscreen(svgElement, ev.target);
+					break;
+				case "close":
+					closeMermaidFullscreen();
 					break;
 			}
 		});
@@ -325,14 +456,16 @@
 		let startTx = 0;
 		let startTy = 0;
 
-		wrapper.style.touchAction = "auto";
-
 		wrapper.addEventListener("pointerdown", (ev) => {
-			if (ev.button !== 0) return; // 仅左键
-			if (!ev.altKey) return;
+			if (
+				!ev.isPrimary ||
+				(ev.pointerType === "mouse" && ev.button !== 0)
+			) {
+				return;
+			}
+			ev.preventDefault();
 			isPanning = true;
 			wrapper.classList.add("is-panning");
-			wrapper.style.touchAction = "none";
 			wrapper.setPointerCapture(ev.pointerId);
 			startX = ev.clientX;
 			startY = ev.clientY;
@@ -344,53 +477,50 @@
 			if (!isPanning) return;
 			const dx = ev.clientX - startX;
 			const dy = ev.clientY - startY;
-			tx = startTx + dx / scale; // 根据当前缩放调整灵敏度
-			ty = startTy + dy / scale;
+			tx = startTx + dx;
+			ty = startTy + dy;
 			applyTransform();
 		});
 
-		wrapper.addEventListener("pointerup", (ev) => {
+		const stopPanning = (ev) => {
+			if (!isPanning) return;
 			isPanning = false;
 			wrapper.classList.remove("is-panning");
-			wrapper.style.touchAction = "auto";
-			try {
+			if (wrapper.hasPointerCapture(ev.pointerId)) {
 				wrapper.releasePointerCapture(ev.pointerId);
-			} catch {
-				// Pointer capture may already be released by the browser.
 			}
-		});
+		};
 
-		wrapper.addEventListener("pointercancel", () => {
+		wrapper.addEventListener("pointerup", stopPanning);
+		wrapper.addEventListener("pointercancel", stopPanning);
+		wrapper.addEventListener("lostpointercapture", () => {
 			isPanning = false;
 			wrapper.classList.remove("is-panning");
-			wrapper.style.touchAction = "auto";
 		});
 
-		// 只有 Option/Alt + 滚轮才缩放，普通滚轮继续交给页面滚动。
-		element.addEventListener(
+		// 正文图表只响应 Alt+滚轮；全屏副本允许普通滚轮缩放。
+		wrapper.addEventListener(
 			"wheel",
 			(ev) => {
-				if (!ev.altKey) return;
+				if (!wheelZoom && !ev.altKey) return;
 				ev.preventDefault();
-				const delta = -ev.deltaY;
-				const zoomFactor = delta > 0 ? 1.12 : 1 / 1.12;
-				const prevScale = scale;
-				scale = Math.min(
-					MAX_SCALE,
-					Math.max(MIN_SCALE, +(scale * zoomFactor).toFixed(3)),
+				const deltaMultiplier =
+					ev.deltaMode === WheelEvent.DOM_DELTA_LINE
+						? 16
+						: ev.deltaMode === WheelEvent.DOM_DELTA_PAGE
+							? element.clientHeight
+							: 1;
+				const deltaPixels = Math.max(
+					-MAX_WHEEL_DELTA_PIXELS,
+					Math.min(
+						MAX_WHEEL_DELTA_PIXELS,
+						ev.deltaY * deltaMultiplier,
+					),
 				);
-
-				const rect = wrapper.getBoundingClientRect();
-				const cx = ev.clientX - rect.left;
-				const cy = ev.clientY - rect.top;
-
-				const worldX = cx / prevScale - tx;
-				const worldY = cy / prevScale - ty;
-
-				tx = cx / scale - worldX;
-				ty = cy / scale - worldY;
-
-				applyTransform();
+				const zoomFactor = Math.exp(
+					-deltaPixels * WHEEL_ZOOM_SENSITIVITY,
+				);
+				setScale(scale * zoomFactor, ev);
 			},
 			{ passive: false },
 		);
@@ -411,6 +541,7 @@
 			currentTheme = getCurrentTheme();
 			setTimeout(() => renderMermaidDiagrams(), 100);
 		});
+		document.addEventListener("astro:before-swap", closeMermaidFullscreen);
 
 		// 监听页面可见性变化，仅补渲染尚未成功的图表。
 		document.addEventListener("visibilitychange", () => {

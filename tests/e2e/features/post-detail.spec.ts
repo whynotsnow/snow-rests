@@ -220,6 +220,50 @@ test("Mermaid diagrams keep page wheel scrolling separate from explicit zoom", a
 	);
 	await expect(svg).not.toHaveCSS("min-height", "300px");
 	await expect(diagram).toHaveAttribute("data-mermaid-state", "rendered");
+	const mermaidWrapper = diagram.locator(
+		"xpath=ancestor::div[contains(@class, 'mermaid-wrapper')]",
+	);
+	const controls = mermaidWrapper.locator(".mermaid-zoom-controls");
+	await expect(controls).toHaveAttribute("role", "toolbar");
+	await expect(controls).toHaveAttribute("aria-label", "图表缩放操作");
+	await expect(controls.locator("button")).toHaveCount(4);
+	const themeButtonColors = await controls
+		.locator('[data-action="zoom-in"]')
+		.evaluate((button) => {
+			const root = document.documentElement;
+			const transition = button.style.transition;
+			button.style.transition = "none";
+			const colors = () => ({
+				accent: getComputedStyle(root)
+					.getPropertyValue("--accent")
+					.trim(),
+				background: getComputedStyle(button).backgroundColor,
+				surfaceTint: (() => {
+					const probe = document.createElement("span");
+					probe.style.backgroundColor =
+						"color-mix(in srgb, var(--surface-card) 92%, var(--accent) 8%)";
+					document.body.appendChild(probe);
+					const color = getComputedStyle(probe).backgroundColor;
+					probe.remove();
+					return color;
+				})(),
+				color: getComputedStyle(button).color,
+			});
+			const light = colors();
+			root.classList.add("dark");
+			const dark = colors();
+			root.classList.remove("dark");
+			button.style.transition = transition;
+			return { light, dark };
+		});
+	expect(themeButtonColors.light.color).toBe(themeButtonColors.light.accent);
+	expect(themeButtonColors.dark.color).toBe(themeButtonColors.dark.accent);
+	expect(themeButtonColors.light.background).toBe(
+		themeButtonColors.light.surfaceTint,
+	);
+	expect(themeButtonColors.dark.background).toBe(
+		themeButtonColors.dark.surfaceTint,
+	);
 	await expect(diagram).toHaveAttribute(
 		"data-mermaid-theme",
 		/^(default|dark)$/,
@@ -266,6 +310,31 @@ test("Mermaid diagrams keep page wheel scrolling separate from explicit zoom", a
 		Math.min(sizing.availableWidth, Number.parseFloat(sizing.naturalWidth)),
 		0,
 	);
+	const desktopLayout = await mermaidWrapper.evaluate((element) => {
+		const wrapperBounds = element.getBoundingClientRect();
+		const controlsBounds = element
+			.querySelector(".mermaid-zoom-controls")!
+			.getBoundingClientRect();
+		const svgBounds = element
+			.querySelector(".mermaid svg")!
+			.getBoundingClientRect();
+		const buttonRadius = Number.parseFloat(
+			getComputedStyle(element.querySelector(".mermaid-zoom-button")!)
+				.borderTopLeftRadius,
+		);
+		return {
+			topOffset: controlsBounds.top - wrapperBounds.top,
+			rightOffset: wrapperBounds.right - controlsBounds.right,
+			controlsHeight: controlsBounds.height,
+			svgGap: svgBounds.top - controlsBounds.bottom,
+			buttonRadius,
+		};
+	});
+	expect(desktopLayout.topOffset).toBeCloseTo(0, 0);
+	expect(desktopLayout.rightOffset).toBeCloseTo(8, 0);
+	expect(desktopLayout.controlsHeight).toBeLessThanOrEqual(42);
+	expect(desktopLayout.svgGap).toBeGreaterThanOrEqual(2);
+	expect(desktopLayout.buttonRadius).toBeCloseTo(8, 0);
 	expect(mermaidRuntimeRequests).toEqual(
 		expect.arrayContaining([
 			expect.stringMatching(
@@ -302,7 +371,9 @@ test("Mermaid diagrams keep page wheel scrolling separate from explicit zoom", a
 			state: element?.dataset.mermaidState,
 			svgId: svgElement?.id,
 			controlCount:
-				element?.querySelectorAll(".mermaid-zoom-controls").length ?? 0,
+				element
+					?.closest(".mermaid-wrapper")
+					?.querySelectorAll(".mermaid-zoom-controls").length ?? 0,
 		};
 	});
 	await page.evaluate(async () => {
@@ -322,7 +393,9 @@ test("Mermaid diagrams keep page wheel scrolling separate from explicit zoom", a
 			state: element?.dataset.mermaidState,
 			svgId: svgElement?.id,
 			controlCount:
-				element?.querySelectorAll(".mermaid-zoom-controls").length ?? 0,
+				element
+					?.closest(".mermaid-wrapper")
+					?.querySelectorAll(".mermaid-zoom-controls").length ?? 0,
 		};
 	});
 	expect(afterManualRender).toEqual(beforeManualRender);
@@ -332,7 +405,7 @@ test("Mermaid diagrams keep page wheel scrolling separate from explicit zoom", a
 			document.querySelector(".mermaid-zoom-wrapper") as HTMLElement
 		).style.transform,
 	}));
-	const plainWheelAllowed = await diagram.evaluate((element) =>
+	const plainWheelAllowed = await wrapper.evaluate((element) =>
 		element.dispatchEvent(
 			new WheelEvent("wheel", {
 				bubbles: true,
@@ -349,7 +422,7 @@ test("Mermaid diagrams keep page wheel scrolling separate from explicit zoom", a
 	expect(plainWheelAllowed).toBe(true);
 	expect(afterPlainWheel.transform).toBe(beforePlainWheel.transform);
 
-	const altWheelAllowed = await diagram.evaluate((element) =>
+	const altWheelAllowed = await wrapper.evaluate((element) =>
 		element.dispatchEvent(
 			new WheelEvent("wheel", {
 				altKey: true,
@@ -369,29 +442,230 @@ test("Mermaid diagrams keep page wheel scrolling separate from explicit zoom", a
 	expect(altWheelAllowed).toBe(false);
 	expect(afterAltWheel.transform).not.toBe(afterPlainWheel.transform);
 
-	await diagram.locator('[data-action="reset"]').click();
+	await controls.locator('[data-action="reset"]').click();
+	await wrapper.scrollIntoViewIfNeeded();
+	const pageCanvasBounds = await wrapper.boundingBox();
+	if (!pageCanvasBounds) throw new Error("Missing Mermaid canvas bounds");
+	await page.mouse.move(
+		pageCanvasBounds.x + pageCanvasBounds.width / 2,
+		pageCanvasBounds.y + pageCanvasBounds.height / 2,
+	);
+	await page.mouse.down();
+	await expect(wrapper).toHaveClass(/is-panning/);
+	await page.mouse.move(
+		pageCanvasBounds.x + pageCanvasBounds.width / 2 + 36,
+		pageCanvasBounds.y + pageCanvasBounds.height / 2 + 24,
+	);
+	await page.mouse.up();
+	await expect(wrapper).not.toHaveClass(/is-panning/);
+	const afterCanvasDrag = await wrapper.evaluate(
+		(element) => element.style.transform,
+	);
+	expect(afterCanvasDrag).toContain("translate(36px, 24px)");
+	await controls.locator('[data-action="reset"]').click();
+	await wrapper.evaluate((element) =>
+		element.dispatchEvent(
+			new WheelEvent("wheel", {
+				altKey: true,
+				bubbles: true,
+				cancelable: true,
+				deltaY: -2,
+			}),
+		),
+	);
+	const smallWheelScale = await wrapper.evaluate((element) =>
+		Number.parseFloat(
+			element.style.transform.match(/scale\(([^)]+)\)/)![1],
+		),
+	);
+	expect(smallWheelScale).toBeGreaterThan(1);
+	expect(smallWheelScale).toBeLessThan(1.01);
+	await controls.locator('[data-action="reset"]').click();
+	await wrapper.evaluate((element) =>
+		element.dispatchEvent(
+			new WheelEvent("wheel", {
+				altKey: true,
+				bubbles: true,
+				cancelable: true,
+				deltaY: -120,
+			}),
+		),
+	);
+	const largerWheelScale = await wrapper.evaluate((element) =>
+		Number.parseFloat(
+			element.style.transform.match(/scale\(([^)]+)\)/)![1],
+		),
+	);
+	expect(largerWheelScale).toBeGreaterThan(smallWheelScale);
+	expect(largerWheelScale).toBeLessThan(1.1);
+
+	await controls.locator('[data-action="reset"]').click();
 	await expect(wrapper).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
+	const fullscreenButton = controls.locator('[data-action="fullscreen"]');
+	await fullscreenButton.click();
+	const fullscreenDialog = page.getByRole("dialog", {
+		name: "全屏 Mermaid 图表",
+	});
+	await expect(fullscreenDialog).toBeVisible();
+	await expect(
+		fullscreenDialog.getByRole("button", { name: "关闭全屏图表" }),
+	).toBeFocused();
+	const fullscreenControls = fullscreenDialog.locator(
+		".mermaid-zoom-controls",
+	);
+	await expect(fullscreenControls.locator("button")).toHaveCount(4);
+	const closeButtonLayout = await fullscreenControls.evaluate((element) => {
+		const buttons = Array.from(element.querySelectorAll("button"));
+		const closeButton = buttons.at(-1)!;
+		const previousButton = buttons.at(-2)!;
+		return {
+			closeButtonIsLast: closeButton.dataset.action === "close",
+			closeButtonIsRightmost:
+				closeButton.getBoundingClientRect().left >
+				previousButton.getBoundingClientRect().right,
+		};
+	});
+	expect(closeButtonLayout.closeButtonIsLast).toBe(true);
+	expect(closeButtonLayout.closeButtonIsRightmost).toBe(true);
+	const fullscreenViewport = fullscreenDialog.locator(
+		".mermaid-fullscreen-viewport",
+	);
+	const fullscreenWrapper = fullscreenDialog.locator(".mermaid-zoom-wrapper");
+	await expect(fullscreenViewport).toHaveCSS("overflow", "hidden");
+	const viewportFrame = await fullscreenDialog.evaluate((dialog) => {
+		const stage = dialog.querySelector(".mermaid-fullscreen-stage")!;
+		const viewport = dialog.querySelector(".mermaid-fullscreen-viewport")!;
+		const stageBounds = stage.getBoundingClientRect();
+		const viewportBounds = viewport.getBoundingClientRect();
+		const stageStyle = getComputedStyle(stage);
+		const borderTop = Number.parseFloat(stageStyle.borderTopWidth);
+		const borderBottom = Number.parseFloat(stageStyle.borderBottomWidth);
+		const paddingTop = Number.parseFloat(stageStyle.paddingTop);
+		const paddingBottom = Number.parseFloat(stageStyle.paddingBottom);
+		return {
+			canvasWithinStage:
+				viewportBounds.top >=
+					stageBounds.top + borderTop + paddingTop &&
+				viewportBounds.bottom <=
+					stageBounds.bottom - borderBottom - paddingBottom,
+			viewportHeight: viewportBounds.height,
+		};
+	});
+	expect(viewportFrame.canvasWithinStage).toBe(true);
+	expect(viewportFrame.viewportHeight).toBeGreaterThan(0);
+	const fullscreenBeforeWheel = await fullscreenWrapper.evaluate(
+		(element) => element.style.transform,
+	);
+	const fullscreenWheelAllowed = await fullscreenDialog
+		.locator(".mermaid-zoom-wrapper")
+		.evaluate((element) =>
+			element.dispatchEvent(
+				new WheelEvent("wheel", {
+					bubbles: true,
+					cancelable: true,
+					deltaY: -160,
+					clientX:
+						element.getBoundingClientRect().left +
+						element.clientWidth / 2,
+					clientY:
+						element.getBoundingClientRect().top +
+						element.clientHeight / 2,
+				}),
+			),
+		);
+	expect(fullscreenWheelAllowed).toBe(false);
+	await expect(fullscreenWrapper).not.toHaveCSS(
+		"transform",
+		fullscreenBeforeWheel,
+	);
+	const fullscreenZoomButton = fullscreenDialog.locator(
+		'[data-action="zoom-in"]',
+	);
+	await fullscreenDialog.locator('[data-action="reset"]').click();
+	await fullscreenZoomButton.click();
+	const centeredButtonZoom = await fullscreenWrapper.evaluate((element) => {
+		const transform = element.style.transform;
+		const translate = transform.match(
+			/translate\(([-\d.]+)px, ([-\d.]+)px\)/,
+		);
+		return translate?.slice(1).map(Number) ?? [];
+	});
+	expect(centeredButtonZoom[0]).toBeLessThan(0);
+	expect(centeredButtonZoom[1]).toBeLessThan(0);
+	for (let step = 1; step < 8; step += 1) {
+		await fullscreenZoomButton.click();
+	}
+	const fullscreenOverflow = await fullscreenViewport.evaluate((element) => {
+		const stage = element.closest(".mermaid-fullscreen-stage")!;
+		const viewportBounds = element.getBoundingClientRect();
+		const wrapperBounds = element
+			.querySelector(".mermaid-zoom-wrapper")!
+			.getBoundingClientRect();
+		const stageBounds = stage.getBoundingClientRect();
+		return {
+			overflow: getComputedStyle(element).overflow,
+			viewportFitsStage: viewportBounds.bottom < stageBounds.bottom,
+			wrapperExceedsCanvas: wrapperBounds.right > viewportBounds.right,
+		};
+	});
+	expect(fullscreenOverflow.overflow).toBe("hidden");
+	expect(fullscreenOverflow.viewportFitsStage).toBe(true);
+	expect(fullscreenOverflow.wrapperExceedsCanvas).toBe(true);
+	const fullscreenCanvasBounds = await fullscreenViewport.boundingBox();
+	if (!fullscreenCanvasBounds)
+		throw new Error("Missing fullscreen Mermaid canvas bounds");
+	const beforeFullscreenDrag = await fullscreenWrapper.evaluate(
+		(element) => element.style.transform,
+	);
+	await page.mouse.move(
+		fullscreenCanvasBounds.x + fullscreenCanvasBounds.width / 2,
+		fullscreenCanvasBounds.y + fullscreenCanvasBounds.height / 2,
+	);
+	await page.mouse.down();
+	await expect(fullscreenWrapper).toHaveClass(/is-panning/);
+	await page.mouse.move(
+		fullscreenCanvasBounds.x + fullscreenCanvasBounds.width / 2 + 36,
+		fullscreenCanvasBounds.y + fullscreenCanvasBounds.height / 2 + 24,
+	);
+	await page.mouse.up();
+	await expect(fullscreenWrapper).not.toHaveClass(/is-panning/);
+	await expect(fullscreenWrapper).not.toHaveCSS(
+		"transform",
+		beforeFullscreenDrag,
+	);
+	await page.keyboard.press("Escape");
+	await expect(fullscreenDialog).toBeHidden();
+	await expect(fullscreenButton).toBeFocused();
+	await fullscreenButton.click();
+	await expect(fullscreenDialog).toBeVisible();
+	await page.evaluate(() => document.documentElement.classList.add("dark"));
+	await expect(fullscreenDialog).toBeHidden();
+	await page.evaluate(() =>
+		document.documentElement.classList.remove("dark"),
+	);
 
 	await page.setViewportSize({ width: 390, height: 844 });
-	const mobileLayout = await diagram.evaluate((element) => {
-		const diagramBounds = element.getBoundingClientRect();
-		const svgBounds = element.querySelector("svg")!.getBoundingClientRect();
+	const mobileLayout = await mermaidWrapper.evaluate((element) => {
+		const wrapperBounds = element.getBoundingClientRect();
+		const diagram = element.querySelector(".mermaid")!;
+		const svgBounds = diagram.querySelector("svg")!.getBoundingClientRect();
 		const controls = element
 			.querySelector(".mermaid-zoom-controls")!
 			.getBoundingClientRect();
 		return {
-			availableWidth: diagramBounds.width,
+			availableWidth: diagram.clientWidth,
 			svgWidth: svgBounds.width,
-			svgBottom: svgBounds.bottom,
-			controlsTop: controls.top,
+			topOffset: controls.top - wrapperBounds.top,
+			rightOffset: wrapperBounds.right - controls.right,
+			svgGap: svgBounds.top - controls.bottom,
 		};
 	});
 	expect(mobileLayout.svgWidth).toBeLessThanOrEqual(
 		mobileLayout.availableWidth,
 	);
-	expect(mobileLayout.controlsTop).toBeGreaterThanOrEqual(
-		mobileLayout.svgBottom,
-	);
+	expect(mobileLayout.topOffset).toBeCloseTo(0, 0);
+	expect(mobileLayout.rightOffset).toBeCloseTo(8, 0);
+	expect(mobileLayout.svgGap).toBeGreaterThanOrEqual(2);
 });
 
 test("Mermaid render failures show Chinese fallback and copyable source", async ({
