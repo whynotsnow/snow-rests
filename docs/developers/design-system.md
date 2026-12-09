@@ -92,7 +92,9 @@ Pattern 不包含路由、业务 ID、组件状态或交互逻辑。Astro 与 Sv
 
 Footer 不设置固定 Shell 高度，而是由内容自然撑开；外层间距、Stats 的横向与换行间距、Meta 行间距统一消费 Footer Feature-local token，并随同一 Desktop Landscape 补偿曲线变化。Banner 的容器高度仍只由 `--banner-block-size` 的 `vh`/`svh`/`dvh` 几何决定，文字补偿不得反向改变首屏比例。
 
-Navbar 外层高度由 `--navbar-shell-height` 所有；`--main-content-offset` 与 Page Entry Clearance 从该高度和 `--navbar-shell-clearance` 推导。`container-content` 在同一 Desktop Landscape 范围内将 Shell 高度从 `1536px` viewport 的约 `64.8px` 平滑恢复到 `2000px` 的 `72px`，但 Navigation Button 继续保留 `44px` 点击区域，Logo 高度也不随这轮补偿变化。Navbar 滚动阈值必须消费同一高度契约，不得重新写入固定 `72px` 或 `88px`。右侧文章 TOC 的 sticky top 使用 `--main-content-offset`，不要使用更大的 `--page-entry-clearance`，否则会把 navbar clearance 叠加两次。
+Navbar 外层高度由 `--navbar-shell-height` 所有；`--main-content-offset` 与 Page Entry Clearance 从该高度和 `--navbar-shell-clearance` 推导。`container-content` 在同一 Desktop Landscape 范围内将 Shell 高度从 `1536px` viewport 的约 `64.8px` 平滑恢复到 `2000px` 的 `72px`，但 Navigation Button 继续保留 `44px` 点击区域，Logo 高度也不随这轮补偿变化。Navbar 滚动阈值消费当前 `.navbar__inner` 的实际高度，不重新写入固定 `72px` 或 `88px`。桌面链接在 `1280px` 及以上显示，较窄宽度使用移动导航面板，避免仅图标且没有菜单入口的中间状态；桌面搜索展开时暂时隐藏链接以让出空间。右侧文章 TOC 的 sticky top 使用 `--main-content-offset`，不要使用更大的 `--page-entry-clearance`，否则会把 navbar clearance 叠加两次。
+
+Navbar 在 Swup 页面生命周期更新时，从当前页面 URL 同步首页样式条件和 `aria-current`。桌面下拉与移动菜单面板由明确的触发器 `aria-controls`、`aria-expanded` 状态驱动；关闭面板和折叠子菜单必须同时设置 `aria-hidden` 与 `inert`，使其退出辅助技术树和键盘 Tab 顺序。菜单支持 Escape 关闭并把焦点还给触发器。
 
 顶部 Navigation Progress 是 Shell-local Pattern：颜色消费 `--accent`，过渡消费 `--motion-*`，固定覆盖在页面顶部且不占文档流高度。它消费 Swup 生命周期并保证快速导航仍有短暂的可见反馈，但不作为内容、图片或 Svelte hydration 的完成状态。
 

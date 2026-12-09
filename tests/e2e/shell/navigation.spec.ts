@@ -197,6 +197,59 @@ test("home retains banner-aware navbar behavior", async ({ page }) => {
 	await expect(navbar).toHaveClass(/scrolled/);
 });
 
+test("navbar switches between labeled desktop navigation and the compact menu", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1024, height: 900 });
+	await gotoPage(page, "/");
+
+	await expect(page.locator("#navbar-links-container")).toBeHidden();
+	await expect(page.locator("#nav-menu-switch")).toBeVisible();
+	await expect(page.locator("#search-switch")).toBeVisible();
+	await expect(page.locator("#search-bar")).toBeHidden();
+
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await expect(page.locator("#navbar-links-container")).toBeVisible();
+	await expect(
+		page.locator("#navbar-links-container span").first(),
+	).toBeVisible();
+	await expect(page.locator("#nav-menu-switch")).toBeHidden();
+	await expect(page.locator("#search-switch")).toBeHidden();
+	await expect(page.locator("#search-bar")).toBeVisible();
+
+	await page.waitForTimeout(600);
+	await page.locator("#search-input-desktop").focus();
+	await expect(page.locator("#navbar")).toHaveClass(/is-searching/);
+	await expect(page.locator("#navbar-links-container")).toHaveCSS(
+		"visibility",
+		"hidden",
+	);
+});
+
+test("mobile navbar menu exposes state and restores focus on Escape", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1024, height: 900 });
+	await gotoPage(page, "/");
+
+	const menuSwitch = page.locator("#nav-menu-switch");
+	const panel = page.locator("#nav-menu-panel");
+	await menuSwitch.click();
+	await expect(menuSwitch).toHaveAttribute("aria-expanded", "true");
+	await expect(panel).toHaveAttribute("aria-hidden", "false");
+	await expect(panel).toHaveJSProperty("inert", false);
+
+	const firstMenuLink = panel.getByRole("link").first();
+	await page.keyboard.press("Tab");
+	await expect(firstMenuLink).toBeFocused();
+
+	await page.keyboard.press("Escape");
+	await expect(menuSwitch).toHaveAttribute("aria-expanded", "false");
+	await expect(panel).toHaveAttribute("aria-hidden", "true");
+	await expect(panel).toHaveJSProperty("inert", true);
+	await expect(menuSwitch).toBeFocused();
+});
+
 test("navbar current-page link does not retain pointer focus", async ({
 	page,
 }) => {
@@ -526,6 +579,33 @@ test("navbar stays sticky while the desktop banner scrolls", async ({
 
 test("page layout policy follows Swup navigation", async ({ page }) => {
 	await gotoPage(page, "/");
+	await expect(page.locator("#navbar")).toHaveAttribute(
+		"data-is-home",
+		"true",
+	);
+	await expect(
+		page.locator('#navbar-links-container a[href="/"]'),
+	).toHaveAttribute("aria-current", "page");
+
+	await page.locator('#navbar-links-container a[href="/posts/"]').click();
+	await expect(page).toHaveURL(/\/posts\/$/);
+	await expect(page.locator("#navbar")).toHaveAttribute(
+		"data-is-home",
+		"false",
+	);
+	await expect(
+		page.locator('#navbar-links-container a[href="/posts/"]'),
+	).toHaveAttribute("aria-current", "page");
+
+	await page.goBack();
+	await expect(page).toHaveURL(/\/$/);
+	await expect(page.locator("#navbar")).toHaveAttribute(
+		"data-is-home",
+		"true",
+	);
+	await expect(
+		page.locator('#navbar-links-container a[href="/"]'),
+	).toHaveAttribute("aria-current", "page");
 
 	const grid = page.locator("#main-grid");
 	await expect(grid).toHaveAttribute(

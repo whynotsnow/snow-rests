@@ -68,6 +68,17 @@
   color: var(--navbar-control-hover-color);
 }
 
+#navbar :is(.navbar__link[aria-current="page"], .mobile-nav-control[aria-current="page"], [data-current="true"]) {
+  color: var(--accent);
+  background: var(--navbar-control-hover-bg);
+}
+
+#navbar.is-searching .navbar__links {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
 #navbar :is(.navbar__brand-content, .navbar__link, .dropdown-content) {
   font-size: var(--navbar-font-size);
 }

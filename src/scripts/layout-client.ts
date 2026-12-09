@@ -19,6 +19,7 @@ const setTimeout = (
 
 const bannerEnabled = !!document.getElementById("banner-wrapper");
 let panelToggleDelegationBound = false;
+let panelLifecycleBound = false;
 
 const DEFAULT_MAIN_CONTENT_OFFSET = 88;
 
@@ -56,6 +57,59 @@ async function initializePanelManager() {
 					return;
 				}
 				await panelManager.togglePanel("nav-menu-panel");
+			});
+
+			document.addEventListener("click", (event) => {
+				const target = event.target;
+				if (!(target instanceof Element)) return;
+				const trigger = target.closest<HTMLElement>(
+					"[data-mobile-dropdown-trigger]",
+				);
+				if (!trigger) return;
+
+				const dropdown = trigger.closest<HTMLElement>(
+					"[data-mobile-dropdown]",
+				);
+				if (!dropdown) return;
+				const shouldExpand =
+					trigger.getAttribute("aria-expanded") !== "true";
+				document
+					.querySelectorAll<HTMLElement>("[data-mobile-dropdown]")
+					.forEach((item) => setMobileDropdownState(item, false));
+				if (shouldExpand) setMobileDropdownState(dropdown, true);
+			});
+
+			document.addEventListener("keydown", (event) => {
+				if (event.key !== "Escape") return;
+				const navPanel = document.getElementById("nav-menu-panel");
+				if (
+					!navPanel ||
+					navPanel.classList.contains("float-panel-closed")
+				)
+					return;
+
+				const openDropdown = navPanel.querySelector<HTMLElement>(
+					'[data-mobile-dropdown][data-expanded="true"]',
+				);
+				if (openDropdown) {
+					event.preventDefault();
+					const trigger = setMobileDropdownState(openDropdown, false);
+					trigger?.focus();
+					return;
+				}
+
+				event.preventDefault();
+				const trigger = document.getElementById("nav-menu-switch");
+				void panelManager
+					.closePanel("nav-menu-panel")
+					.then(() => trigger?.focus());
+			});
+		}
+
+		if (!panelLifecycleBound) {
+			panelLifecycleBound = true;
+			onPageLifecycle("link-click", () => {
+				void panelManager.closePanel("nav-menu-panel");
 			});
 		}
 
@@ -100,6 +154,25 @@ async function initializePanelManager() {
 		console.error("Failed to initialize panel manager:", error);
 		return null;
 	}
+}
+
+function setMobileDropdownState(
+	dropdown: HTMLElement,
+	expanded: boolean,
+): HTMLButtonElement | null {
+	const trigger = dropdown.querySelector<HTMLButtonElement>(
+		"[data-mobile-dropdown-trigger]",
+	);
+	const submenu = dropdown.querySelector<HTMLElement>(
+		"[data-mobile-submenu]",
+	);
+	dropdown.dataset.expanded = String(expanded);
+	trigger?.setAttribute("aria-expanded", String(expanded));
+	if (submenu) {
+		submenu.setAttribute("aria-hidden", String(!expanded));
+		submenu.inert = !expanded;
+	}
+	return trigger;
 }
 
 initializePanelManager();

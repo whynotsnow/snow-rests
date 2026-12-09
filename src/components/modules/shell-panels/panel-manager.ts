@@ -15,6 +15,43 @@ class PanelManager {
 	private panelStack: PanelId[] = [];
 	private readonly duration = 100;
 
+	private syncPanelState(
+		panelId: PanelId,
+		panel: HTMLElement,
+		isOpen: boolean,
+	): void {
+		panel.setAttribute("aria-hidden", String(!isOpen));
+		panel.inert = !isOpen;
+		if (panelId === "nav-menu-panel" && !isOpen) {
+			panel
+				.querySelectorAll<HTMLElement>("[data-mobile-dropdown]")
+				.forEach((dropdown) => {
+					dropdown.dataset.expanded = "false";
+					dropdown
+						.querySelector("[data-mobile-dropdown-trigger]")
+						?.setAttribute("aria-expanded", "false");
+					const submenu = dropdown.querySelector<HTMLElement>(
+						"[data-mobile-submenu]",
+					);
+					if (submenu) {
+						submenu.setAttribute("aria-hidden", "true");
+						submenu.inert = true;
+					}
+				});
+		}
+		document
+			.querySelectorAll<HTMLElement>(`[aria-controls="${panelId}"]`)
+			.forEach((trigger) => {
+				trigger.setAttribute("aria-expanded", String(isOpen));
+				if (trigger.id === "nav-menu-switch") {
+					trigger.setAttribute(
+						"aria-label",
+						isOpen ? "关闭导航菜单" : "打开导航菜单",
+					);
+				}
+			});
+	}
+
 	/**
 	 * 应用动画打开浮窗
 	 */
@@ -31,11 +68,13 @@ class PanelManager {
 				panel.classList.remove("float-panel-closed");
 				panel.style.opacity = "1";
 				panel.style.transform = "scale(1) translateY(0)";
+				this.syncPanelState(panel.id as PanelId, panel, true);
 				resolve();
 				return;
 			}
 
 			panel.classList.remove("float-panel-closed");
+			this.syncPanelState(panel.id as PanelId, panel, true);
 			panel.style.opacity = "0";
 			panel.style.transform = "scale(0.95) translateY(-10px)";
 			panel.style.pointerEvents = "none";
@@ -71,12 +110,14 @@ class PanelManager {
 			if (isThemeTransitioning) {
 				// 主题切换期间，直接关闭面板，不设置pointer-events: none
 				panel.classList.add("float-panel-closed");
+				this.syncPanelState(panel.id as PanelId, panel, false);
 				panel.style.opacity = "";
 				panel.style.transform = "";
 				resolve();
 				return;
 			}
 
+			this.syncPanelState(panel.id as PanelId, panel, false);
 			panel.style.transition = `all ${this.duration}ms ease-out`;
 			panel.style.pointerEvents = "none";
 			panel.style.opacity = "0";
@@ -134,6 +175,8 @@ class PanelManager {
 			await this.animateOut(panel);
 			this.activePanels.delete(panelId);
 			this.panelStack = this.panelStack.filter((id) => id !== panelId);
+		} else if (panel) {
+			this.syncPanelState(panelId, panel, false);
 		}
 	}
 

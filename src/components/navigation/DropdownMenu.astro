@@ -4,14 +4,15 @@ import { LinkPresets } from "../../constants/link-presets";
 import I18nKey from "../../i18n/i18nKey";
 import { i18n } from "../../i18n/translation";
 import type { NavBarLink } from "../../types/config";
-import { url } from "../../utils/url";
+import { pathsEqual, url } from "../../utils/url";
 
 interface Props {
 	link: NavBarLink;
+	menuId: string;
 	class?: string;
 }
 
-const { link, class: className } = Astro.props;
+const { link, menuId, class: className } = Astro.props;
 
 const navTitleMap: Record<string, I18nKey> = {
 	Links: I18nKey.navLinks,
@@ -38,6 +39,14 @@ const children =
 	) ?? [];
 
 const hasChildren = children.length > 0;
+const isCurrentLink = (href: string, external = false): boolean => {
+	if (external) return false;
+	return pathsEqual(new URL(url(href), Astro.url).pathname, Astro.url.pathname);
+};
+const hasCurrentChild = children.some((child) =>
+	isCurrentLink(child.url, child.external),
+);
+const isCurrent = isCurrentLink(link.url, link.external);
 ---
 
 <div class:list={["dropdown-container group", className]} data-dropdown>
@@ -45,22 +54,25 @@ const hasChildren = children.length > 0;
 		hasChildren ? (
 			<>
 				<button
-					class="navbar__link btn-plain scale-animation rounded-(--navbar-control-radius) h-11 font-bold w-11 lg:w-auto lg:px-5 active:scale-95 dropdown-trigger flex items-center justify-center lg:justify-start whitespace-nowrap"
+					type="button"
+					class="navbar__link btn-plain scale-animation rounded-(--navbar-control-radius) h-11 font-bold w-11 min-[1280px]:w-auto min-[1280px]:px-5 active:scale-95 dropdown-trigger flex items-center justify-center min-[1280px]:justify-start whitespace-nowrap"
 					aria-expanded="false"
 					aria-haspopup="true"
+					aria-controls={menuId}
+					data-current={hasCurrentChild ? "true" : undefined}
 					data-dropdown-trigger
 				>
 					{link.icon && (
-						<Icon name={link.icon} class="text-[1.1rem] lg:mr-2 shrink-0" />
+						<Icon name={link.icon} class="text-[1.1rem] min-[1280px]:mr-2 shrink-0" />
 					)}
-					<span class="truncate hidden lg:inline">{getLocalizedName(link.name)}</span>
+					<span class="truncate hidden min-[1280px]:inline">{getLocalizedName(link.name)}</span>
 					<Icon
 						name="material-symbols:keyboard-arrow-down-rounded"
-						class="text-[1.25rem] transition-transform duration-200 dropdown-arrow ml-1 shrink-0 hidden lg:inline"
+						class="text-[1.25rem] transition-transform duration-200 dropdown-arrow ml-1 shrink-0 hidden min-[1280px]:inline"
 					/>
 				</button>
 
-				<div class="dropdown-menu" data-dropdown-menu>
+				<div class="dropdown-menu" id={menuId} aria-hidden="true" inert data-dropdown-menu>
 					<div class="dropdown-content bg-(--surface-overlay) rounded-(--navbar-panel-radius) shadow-xl dark:shadow-none border border-black/5 dark:border-white/10 p-2 min-w-48">
 						{children.map((child) => (
 							<a
@@ -75,6 +87,7 @@ const hasChildren = children.length > 0;
 								}
 								class="dropdown-item flex items-center justify-between px-4 py-2.5 transition-colors duration-150 font-medium rounded-(--navbar-menu-item-radius)"
 								aria-label={child.name}
+								aria-current={isCurrentLink(child.url, child.external) ? "page" : undefined}
 							>
 								<div class="flex items-center">
 									{child.icon && (
@@ -102,16 +115,17 @@ const hasChildren = children.length > 0;
 				href={link.external ? link.url : url(link.url)}
 				target={link.external ? "_blank" : null}
 				rel={link.external ? "noopener noreferrer" : null}
-				class="navbar__link btn-plain scale-animation rounded-(--navbar-control-radius) h-11 font-bold w-11 lg:w-auto lg:px-5 active:scale-95 flex items-center justify-center lg:justify-start whitespace-nowrap"
+				class="navbar__link btn-plain scale-animation rounded-(--navbar-control-radius) h-11 font-bold w-11 min-[1280px]:w-auto min-[1280px]:px-5 active:scale-95 flex items-center justify-center min-[1280px]:justify-start whitespace-nowrap"
+				aria-current={isCurrent ? "page" : undefined}
 			>
 				{link.icon && (
-					<Icon name={link.icon} class="text-[1.1rem] lg:mr-2 shrink-0" />
+					<Icon name={link.icon} class="text-[1.1rem] min-[1280px]:mr-2 shrink-0" />
 				)}
-				<span class="truncate hidden lg:inline">{getLocalizedName(link.name)}</span>
+				<span class="truncate hidden min-[1280px]:inline">{getLocalizedName(link.name)}</span>
 				{link.external && (
 					<Icon
 						name="fa7-solid:arrow-up-right-from-square"
-						class="text-[0.875rem] transition -translate-y-px ml-1 text-black/20 dark:text-white/20 shrink-0 hidden lg:inline"
+						class="text-[0.875rem] transition -translate-y-px ml-1 text-black/20 dark:text-white/20 shrink-0 hidden min-[1280px]:inline"
 					/>
 				)}
 			</a>
@@ -145,8 +159,6 @@ const hasChildren = children.length > 0;
 			visibility var(--motion-fast) step-end;
 	}
 
-	.dropdown-container:hover .dropdown-menu,
-	.dropdown-container:focus-within .dropdown-menu,
 	.dropdown-trigger[aria-expanded="true"] + .dropdown-menu {
 		opacity: 1;
 		visibility: visible;
@@ -173,8 +185,6 @@ const hasChildren = children.length > 0;
 		background: var(--navbar-control-active-bg, var(--btn-plain-bg-active));
 	}
 
-	.dropdown-container:hover .dropdown-arrow,
-	.dropdown-container:focus-within .dropdown-arrow,
 	.dropdown-trigger[aria-expanded="true"] .dropdown-arrow {
 		@apply rotate-180;
 	}
@@ -194,71 +204,76 @@ const hasChildren = children.length > 0;
 </style>
 
 <script>
-	// 键盘导航支持
-	document.addEventListener("DOMContentLoaded", () => {
-		const dropdowns = document.querySelectorAll("[data-dropdown]");
+	const closeDropdown = (dropdown: Element): void => {
+		const trigger = dropdown.querySelector<HTMLElement>("[data-dropdown-trigger]");
+		const menu = dropdown.querySelector<HTMLElement>("[data-dropdown-menu]");
+		trigger?.setAttribute("aria-expanded", "false");
+		menu?.setAttribute("aria-hidden", "true");
+		if (menu) menu.inert = true;
+	};
 
-		dropdowns.forEach((dropdown) => {
-			const trigger = dropdown.querySelector(
-				"[data-dropdown-trigger]",
-			) as HTMLElement;
-			const menu = dropdown.querySelector(
-				"[data-dropdown-menu]",
-			) as HTMLElement;
-			const items = dropdown.querySelectorAll(
-				".dropdown-item",
-			) as NodeListOf<HTMLElement>;
+	document.addEventListener("click", (event) => {
+		const target = event.target instanceof Element ? event.target : null;
+		if (!target) return;
 
-			if (!trigger || !menu) return;
+		const trigger = target.closest<HTMLElement>("[data-dropdown-trigger]");
+		if (trigger) {
+			const dropdown = trigger.closest("[data-dropdown]");
+			if (!dropdown) return;
+			const shouldOpen = trigger.getAttribute("aria-expanded") !== "true";
+			document.querySelectorAll("[data-dropdown]").forEach(closeDropdown);
+			if (shouldOpen) {
+				const menu = dropdown.querySelector<HTMLElement>("[data-dropdown-menu]");
+				trigger.setAttribute("aria-expanded", "true");
+				menu?.setAttribute("aria-hidden", "false");
+				if (menu) menu.inert = false;
+			}
+			return;
+		}
 
-			const closeMenu = () => {
-				trigger.setAttribute("aria-expanded", "false");
-			};
+		if (target.closest(".dropdown-item")) {
+			document.querySelectorAll("[data-dropdown]").forEach(closeDropdown);
+			return;
+		}
+		if (!target.closest("[data-dropdown]")) {
+			document.querySelectorAll("[data-dropdown]").forEach(closeDropdown);
+		}
+	});
 
-			const toggleMenu = () => {
-				const isExpanded =
-					trigger.getAttribute("aria-expanded") === "true";
-				trigger.setAttribute("aria-expanded", String(!isExpanded));
-			};
+	document.addEventListener("keydown", (event) => {
+		const target = event.target instanceof HTMLElement ? event.target : null;
+		if (!target) return;
 
-			trigger.addEventListener("keydown", (e) => {
-				if (e.key === "Enter" || e.key === " ") {
-					e.preventDefault();
-					toggleMenu();
-				} else if (e.key === "ArrowDown") {
-					e.preventDefault();
-					trigger.setAttribute("aria-expanded", "true");
-					if (items.length > 0) items[0].focus();
-				} else if (e.key === "Escape") {
-					closeMenu();
-				}
-			});
+		const dropdown = target.closest("[data-dropdown]");
+		if (!dropdown) return;
+		const trigger = dropdown.querySelector<HTMLElement>("[data-dropdown-trigger]");
+		const items = Array.from(
+			dropdown.querySelectorAll<HTMLElement>(".dropdown-item"),
+		);
 
-			// 菜单项键盘导航
-			items.forEach((item, index) => {
-				item.addEventListener("keydown", (e) => {
-					if (e.key === "ArrowDown") {
-						e.preventDefault();
-						items[(index + 1) % items.length].focus();
-					} else if (e.key === "ArrowUp") {
-						e.preventDefault();
-						items[
-							(index - 1 + items.length) % items.length
-						].focus();
-					} else if (e.key === "Escape") {
-						e.preventDefault();
-						closeMenu();
-						trigger.focus();
-					}
-				});
-			});
+		if (event.key === "ArrowDown" && target.matches("[data-dropdown-trigger]")) {
+			event.preventDefault();
+			trigger?.setAttribute("aria-expanded", "true");
+			const menu = dropdown.querySelector<HTMLElement>("[data-dropdown-menu]");
+			menu?.setAttribute("aria-hidden", "false");
+			if (menu) menu.inert = false;
+			items[0]?.focus();
+			return;
+		}
 
-			// 点击外部关闭
-			document.addEventListener("click", (e) => {
-				if (!dropdown.contains(e.target as Node)) {
-					closeMenu();
-				}
-			});
-		});
+		if (event.key === "Escape") {
+			event.preventDefault();
+			closeDropdown(dropdown);
+			trigger?.focus();
+			return;
+		}
+
+		const index = items.indexOf(target);
+		if (index < 0 || items.length === 0) return;
+		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+			event.preventDefault();
+			const direction = event.key === "ArrowDown" ? 1 : -1;
+			items[(index + direction + items.length) % items.length].focus();
+		}
 	});
 </script>

@@ -12,6 +12,8 @@ import {
 	getCategoryHubUrl,
 	getPostListUrl,
 	isPostDetailPath,
+	pathsEqual,
+	url,
 } from "@/utils/url";
 
 const defaultWallpaperMode = siteConfig.wallpaperMode.defaultMode;
@@ -344,9 +346,68 @@ function syncPageShell() {
 
 function syncPageInteraction() {
 	const container = document.getElementById("swup-container");
+	const navbar = document.getElementById("navbar");
 	const fixedNavbar = container?.dataset.navbarBehavior === "fixed-visible";
+	const isHomePage = pathsEqual(window.location.pathname, url("/"));
 	document.body.classList.toggle("navbar-fixed-visible", fixedNavbar);
+	if (navbar) navbar.setAttribute("data-is-home", String(isHomePage));
+	syncNavbarCurrentPage(navbar);
+	void window.panelManager?.closePanel("nav-menu-panel");
 	window.initSemifullScrollDetection?.();
+}
+
+function syncNavbarCurrentPage(navbar: HTMLElement | null): void {
+	if (!navbar) return;
+	const currentPath = window.location.pathname;
+
+	navbar
+		.querySelectorAll<HTMLAnchorElement>(
+			"#navbar-links-container a[href], #nav-menu-panel a[href]",
+		)
+		.forEach((link) => {
+			const target = new URL(link.href, window.location.href);
+			const isCurrent =
+				link.target !== "_blank" &&
+				target.origin === window.location.origin &&
+				pathsEqual(target.pathname, currentPath);
+			if (isCurrent) {
+				link.setAttribute("aria-current", "page");
+			} else {
+				link.removeAttribute("aria-current");
+			}
+		});
+
+	navbar.querySelectorAll<HTMLElement>("[data-dropdown]").forEach((group) => {
+		const hasCurrentChild =
+			group.querySelector(
+				'[data-dropdown-menu] a[aria-current="page"]',
+			) !== null;
+		const trigger = group.querySelector<HTMLElement>(
+			"[data-dropdown-trigger]",
+		);
+		if (hasCurrentChild) {
+			trigger?.setAttribute("data-current", "true");
+		} else {
+			trigger?.removeAttribute("data-current");
+		}
+	});
+
+	navbar
+		.querySelectorAll<HTMLElement>("[data-mobile-dropdown]")
+		.forEach((group) => {
+			const hasCurrentChild =
+				group.querySelector(
+					'[data-mobile-submenu] a[aria-current="page"]',
+				) !== null;
+			const trigger = group.querySelector<HTMLElement>(
+				"[data-mobile-dropdown-trigger]",
+			);
+			if (hasCurrentChild) {
+				trigger?.setAttribute("data-current", "true");
+			} else {
+				trigger?.removeAttribute("data-current");
+			}
+		});
 }
 
 function settleHomeInitialEntrance() {

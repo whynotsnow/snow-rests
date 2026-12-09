@@ -4,7 +4,7 @@ import { LinkPresets } from "../../constants/link-presets";
 import I18nKey from "../../i18n/i18nKey";
 import { i18n } from "../../i18n/translation";
 import { LinkPreset, type NavBarLink } from "../../types/config";
-import { url } from "../../utils/url";
+import { pathsEqual, url } from "../../utils/url";
 
 interface Props {
 	links: NavBarLink[];
@@ -53,16 +53,23 @@ const processedLinks: ProcessedNavBarLink[] = Astro.props.links.map(
 		),
 	}),
 );
+const isCurrentLink = (href: string, external = false): boolean => {
+	if (external) return false;
+	return pathsEqual(new URL(url(href), Astro.url).pathname, Astro.url.pathname);
+};
 ---
-<div id="nav-menu-panel" class:list={["float-panel float-panel-closed absolute transition-all fixed right-4 px-2 py-2 max-h-[80vh] overflow-y-auto"]}>
-    {processedLinks.map((link) => (
+<nav id="nav-menu-panel" aria-label="主导航" aria-hidden="true" inert class:list={["float-panel float-panel-closed absolute transition-all fixed right-4 px-2 py-2 max-h-[80vh] overflow-y-auto"]}>
+    {processedLinks.map((link, index) => (
         <div class="mobile-menu-item">
             {link.children && link.children.length > 0 ? (
-                <div class="mobile-dropdown" data-mobile-dropdown>
+                <div class="mobile-dropdown" data-mobile-dropdown data-expanded="false">
                     <button
+                        type="button"
                         class="mobile-nav-control group flex justify-between items-center py-2 pl-3 pr-1 rounded-(--navbar-menu-item-radius) gap-4 w-full text-left"
                         data-mobile-dropdown-trigger
+                        aria-controls={`mobile-nav-submenu-${index}`}
                         aria-expanded="false"
+                        data-current={link.children.some((child) => isCurrentLink(child.url, child.external)) ? "true" : undefined}
                     >
                         <div class="flex items-center transition nav-item-text font-bold">
                             {link.icon && <Icon name={link.icon} class="text-[1.1rem] mr-2" />}
@@ -72,10 +79,11 @@ const processedLinks: ProcessedNavBarLink[] = Astro.props.links.map(
                               class="transition text-[1.25rem] text-(--accent) mobile-dropdown-arrow duration-200"
                         />
                     </button>
-                    <div class="mobile-submenu" data-mobile-submenu>
+                    <div class="mobile-submenu" id={`mobile-nav-submenu-${index}`} aria-hidden="true" inert data-mobile-submenu>
                         {link.children.map((child) => (
                             <a href={child.external ? child.url : url(child.url)}
                                class="mobile-nav-control mobile-nav-control--sub group flex justify-between items-center py-2 pl-6 pr-1 rounded-(--navbar-menu-item-radius) gap-4"
+                               aria-current={isCurrentLink(child.url, child.external) ? "page" : undefined}
                                target={child.external ? "_blank" : null}
                             >
                                 <div class="flex items-center transition nav-subitem-text font-medium">
@@ -90,7 +98,7 @@ const processedLinks: ProcessedNavBarLink[] = Astro.props.links.map(
                     </div>
                 </div>
             ) : (
-                <a href={link.external ? link.url : url(link.url)} class="mobile-nav-control group flex justify-between items-center py-2 pl-3 pr-1 rounded-(--navbar-menu-item-radius) gap-4"
+                <a href={link.external ? link.url : url(link.url)} class="mobile-nav-control group flex justify-between items-center py-2 pl-3 pr-1 rounded-(--navbar-menu-item-radius) gap-4" aria-current={isCurrentLink(link.url, link.external) ? "page" : undefined}
                    target={link.external ? "_blank" : null}
                 >
                     <div class="flex items-center transition nav-item-text font-bold">
@@ -107,7 +115,7 @@ const processedLinks: ProcessedNavBarLink[] = Astro.props.links.map(
             )}
         </div>
     ))}
-</div>
+</nav>
 
 <style>
     @reference "../../styles/main.css";
@@ -156,37 +164,3 @@ const processedLinks: ProcessedNavBarLink[] = Astro.props.links.map(
         color: var(--text-disabled);
     }
 </style>
-
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const mobileDropdowns = document.querySelectorAll('[data-mobile-dropdown]');
-        
-        mobileDropdowns.forEach(dropdown => {
-            const trigger = dropdown.querySelector('[data-mobile-dropdown-trigger]');
-            const submenu = dropdown.querySelector('[data-mobile-submenu]');
-            
-            if (!trigger || !submenu) return;
-            
-            trigger.addEventListener('click', function(e) {
-                e.preventDefault();
-                const isExpanded = dropdown.getAttribute('data-expanded') === 'true';
-                
-                // 关闭其他打开的下拉菜单
-                mobileDropdowns.forEach(otherDropdown => {
-                    if (otherDropdown !== dropdown) {
-                        otherDropdown.setAttribute('data-expanded', 'false');
-                        const otherTrigger = otherDropdown.querySelector('[data-mobile-dropdown-trigger]');
-                        if (otherTrigger) {
-                            otherTrigger.setAttribute('aria-expanded', 'false');
-                        }
-                    }
-                });
-                
-                // 切换当前下拉菜单
-                const newState = !isExpanded;
-                dropdown.setAttribute('data-expanded', newState.toString());
-                trigger.setAttribute('aria-expanded', newState.toString());
-            });
-        });
-    });
-</script>

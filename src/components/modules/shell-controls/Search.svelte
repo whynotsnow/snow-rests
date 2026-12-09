@@ -199,16 +199,19 @@
 		if (show) {
 			void panelManager.closeAllPanelsExcept("search-panel");
 			panel.classList.remove("float-panel-closed");
+			panel.removeAttribute("aria-hidden");
+			panel.inert = false;
 		} else {
 			panel.classList.add("float-panel-closed");
+			panel.setAttribute("aria-hidden", "true");
+			panel.inert = true;
 		}
 	};
 
 	const closeSearchPanel = (): void => {
-		const panel = document.getElementById("search-panel");
-		if (panel) {
-			panel.classList.add("float-panel-closed");
-		}
+		void panelManager.closePanel("search-panel");
+		isDesktopSearchExpanded = false;
+		syncNavbarSearchState();
 		// 清空搜索关键词和结果
 		keywordDesktop = "";
 		keywordMobile = "";
@@ -291,7 +294,7 @@
 </script>
 
 <!-- search bar for desktop view (collapsed by default) -->
-<div class="hidden lg:block relative w-11 h-11 shrink-0">
+<div class="hidden min-[1280px]:block relative w-11 h-11 shrink-0">
 	<div
 		id="search-bar"
 		class="flex transition-all items-center h-11 rounded-(--navbar-control-radius) absolute right-0 top-0 shrink-0
@@ -302,6 +305,8 @@
 		role="button"
 		tabindex="0"
 		aria-label="Search"
+		aria-controls="search-panel"
+		aria-expanded={isDesktopSearchExpanded}
 		onkeydown={handleSearchBarKeydown}
 		onmouseenter={() => {
 			if (!isDesktopSearchExpanded) toggleDesktopSearch();
@@ -340,8 +345,10 @@
 <button
 	onclick={togglePanel}
 	aria-label="Search Panel"
+	aria-controls="search-panel"
+	aria-expanded="false"
 	id="search-switch"
-	class="btn-plain scale-animation lg:hidden! rounded-(--navbar-control-radius) w-11 h-11 active:scale-90"
+	class="btn-plain scale-animation min-[1280px]:hidden! rounded-(--navbar-control-radius) w-11 h-11 active:scale-90"
 >
 	<LocalIcon name="material-symbols:search" class="text-[1.25rem]" />
 </button>
@@ -350,11 +357,13 @@
 <div
 	id="search-panel"
 	class="float-panel float-panel-closed ds-surface-raised absolute md:w-120 top-20 left-4 md:left-[unset] right-4 z-50 search-panel shadow-2xl rounded-2xl p-2"
+	aria-hidden="true"
+	inert
 >
 	<!-- search bar inside panel for phone/tablet -->
 	<div
 		id="search-bar-inside"
-		class="flex relative lg:hidden transition-all items-center h-11 rounded-xl search-bar-bg"
+		class="flex relative min-[1280px]:hidden transition-all items-center h-11 rounded-xl search-bar-bg"
 	>
 		<LocalIcon
 			name="material-symbols:search"
