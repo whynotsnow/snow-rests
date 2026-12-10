@@ -111,7 +111,7 @@ Shell 自有的顶部 Navigation Progress 使用 Semantic `--accent` 与 Motion 
 4. `buildPostIndexEntries()` 从 Astro 已准备好的 `entry.rendered.metadata` 读取摘要、字数和阅读时间，并生成不含正文的 `PostIndexEntry`。
 5. Post Index 构建同时返回轻量文章索引与 `buildPostRouteIndex()` 创建的权威 RouteIndex；`buildContentStore()` 直接保留该 RouteIndex 的对象身份，并在构建期拒绝数量、缺失项或 route identity 漂移。Content Store 只保存文章索引、ID/Route Map、分类标签 Taxonomy 与聚合统计；不得保存 Markdown 正文、渲染 HTML、密码或详情专用 frontmatter。
 6. `getContentStore()` 缓存初始化 Promise，首次并发调用共享同一次构建；初始化失败和 Vite HMR disposal 会清除缓存。
-7. 文章 static paths 携带 canonical slug 与文章 ID；配置 Snow Base 数据集读取时，构建会按稳定文章 ID 分批取得附加 JSON 快照，并将当前页数据、站点数据及所用 revision/digest provenance 放入静态 HTML。详情 service 仍按 ID 获取 RawPost，通过有上限的共享队列生成 `Content`、headings 与详情 View Model；UI 不接触 RawPost。站点组合由静态 `/api/json-datasets.json` 输出。数据源未配置时，页面保留原有 Umami 客户端统计读取。
+7. 文章 static paths 携带 canonical slug 与内容索引 ID；Snow Base 逐文章附加数据使用 canonical pathname 作为 `articleKey`，路径规范由 `normalizeCanonicalPostPath()` 统一并与 Twikoo 路径键保持一致。静态 `/api/article-datasets.json` 从 ContentStore 输出已发布文章的登记清单（标题、规范路径和路由状态，不含正文）。详情 service 仍按内容索引 ID 获取 RawPost，通过有上限的共享队列生成 `Content`、headings 与详情 View Model；UI 不接触 RawPost。Snow Base dataset 的构建快照由单独的版本化本地 JSON 管理，站点组合由静态 `/api/json-datasets.json` 输出。
 8. Astro 文章卡片消费可序列化的 `PostCardViewModel`；分类 Tag JSON 使用不含重复 `meta` 的 `ClientPostCard`，Svelte 在首屏稳定后按网络条件 idle 预取，或在合法 Tag 模式立即加载这份索引。
 9. RSS 与 Atom 只从 `PostIndexEntry` 构建 `FeedItemViewModel`，正文采用 `description || excerpt || title` 摘要语义。Feed 不读取 RawPost、不渲染 Markdown；Atom 通过 XML serializer 统一转义文本和属性。
 

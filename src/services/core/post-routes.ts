@@ -15,6 +15,17 @@ export class PostRouteValidationError extends Error {
 	}
 }
 
+export function normalizeCanonicalPostPath(path: string): string {
+	const pathname = new URL(path, "https://snow-rests.invalid").pathname;
+	return pathname
+		.split("/")
+		.map((segment) => {
+			if (!segment) return segment;
+			return encodeURIComponent(decodeURIComponent(segment));
+		})
+		.join("/");
+}
+
 function describePost(post: PostRouteSource): string {
 	return post.filePath ?? post.id;
 }
