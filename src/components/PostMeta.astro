@@ -47,6 +47,7 @@ const updatedDate = updated ? formatDateToYYYYMMDD(updated) : undefined;
 				class="post-meta__item umami-page-views"
 				data-path={canonicalPath}
 				data-build-dataset-mode={buildDatasetMode ? "true" : "false"}
+				data-has-initial-stats={pageStats ? "true" : "false"}
 				data-page-views-label={i18n(I18nKey.profileStatsPageViews)}
 				data-visitors-label={i18n(I18nKey.profileStatsVisitors)}
 				data-visits-label={i18n(I18nKey.profileStatsVisits)}

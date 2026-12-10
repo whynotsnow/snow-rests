@@ -125,6 +125,101 @@ test("post detail components render through the thin route", async ({
 	expect(errors).toEqual([]);
 });
 
+test("article stats refresh once per freshness window and survive Swup restoration", async ({
+	page,
+}) => {
+	await page.route("**/js/umami-share.js", (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: "text/javascript",
+			body: "",
+		}),
+	);
+	await page.addInitScript(() => {
+		const trackedWindow = window as unknown as Window & {
+			__umamiCalls: string[];
+		};
+		trackedWindow.__umamiCalls = [];
+		window.umamiStats = {
+			getSiteStats: async () => ({
+				pageviews: 0,
+				visitors: 0,
+				visits: 0,
+			}),
+			getPageStats: async (path: string) => {
+				trackedWindow.__umamiCalls.push(path);
+				return { pageviews: 321, visitors: 123, visits: 234 };
+			},
+			clearCache: () => {},
+		};
+	});
+	await gotoPage(page, E2E_POSTS.writing.path);
+	const stats = page.locator(".umami-page-views");
+	await expect(stats.locator(".page-views-display")).toContainText("321");
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() =>
+					(
+						window as unknown as Window & {
+							__umamiCalls: string[];
+						}
+					).__umamiCalls.length,
+			),
+		)
+		.toBe(1);
+
+	await page
+		.getByRole("navigation", { name: "面包屑" })
+		.getByRole("link", { name: "首页" })
+		.click();
+	await expect(page).toHaveURL("/");
+	await page.goBack();
+	await expect(page).toHaveURL(new RegExp(`${E2E_POSTS.writing.path}$`));
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() =>
+					(
+						window as unknown as Window & {
+							__umamiCalls: string[];
+						}
+					).__umamiCalls.length,
+			),
+		)
+		.toBe(1);
+
+	await page.evaluate(() => {
+		const trackedWindow = window as unknown as Window & { __now: number };
+		const originalNow = Date.now.bind(Date);
+		trackedWindow.__now = originalNow();
+		Date.now = () => trackedWindow.__now;
+	});
+	await page.evaluate(() => {
+		const trackedWindow = window as unknown as Window & { __now: number };
+		trackedWindow.__now += 10 * 60 * 1000 + 1;
+	});
+	await page
+		.getByRole("navigation", { name: "面包屑" })
+		.getByRole("link", { name: "首页" })
+		.click();
+	await expect(page).toHaveURL("/");
+	await page.goBack();
+	await expect(page).toHaveURL(new RegExp(`${E2E_POSTS.writing.path}$`));
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() =>
+					(
+						window as unknown as Window & {
+							__umamiCalls: string[];
+						}
+					).__umamiCalls.length,
+			),
+		)
+		.toBe(2);
+});
+
 test("post detail exposes one canonical route", async ({ page, request }) => {
 	const response = await gotoPage(page, E2E_POSTS.encrypted.path);
 

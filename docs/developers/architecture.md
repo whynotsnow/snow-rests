@@ -112,8 +112,10 @@ Shell 自有的顶部 Navigation Progress 使用 Semantic `--accent` 与 Motion 
 5. Post Index 构建同时返回轻量文章索引与 `buildPostRouteIndex()` 创建的权威 RouteIndex；`buildContentStore()` 直接保留该 RouteIndex 的对象身份，并在构建期拒绝数量、缺失项或 route identity 漂移。Content Store 只保存文章索引、ID/Route Map、分类标签 Taxonomy 与聚合统计；不得保存 Markdown 正文、渲染 HTML、密码或详情专用 frontmatter。
 6. `getContentStore()` 缓存初始化 Promise，首次并发调用共享同一次构建；初始化失败和 Vite HMR disposal 会清除缓存。
 7. 文章 static paths 携带 canonical slug 与内容索引 ID；Snow Base 逐文章附加数据使用 canonical pathname 作为 `articleKey`，路径规范由 `normalizeCanonicalPostPath()` 统一并与 Twikoo 路径键保持一致。静态 `/api/article-datasets.json` 从 ContentStore 输出已发布文章的登记清单（标题、规范路径和路由状态，不含正文）。详情 service 仍按内容索引 ID 获取 RawPost，通过有上限的共享队列生成 `Content`、headings 与详情 View Model；UI 不接触 RawPost。Snow Base dataset 构建快照保存在 `src/data/build-dataset-snapshot.json`，含 `schemaVersion`、内容 `dataVersion`、生成时间、canonical path 索引、站点数据和 revision/digest provenance。构建时完整校验远端候选后先写入 `.astro` 临时文件；只有 `astro:build:done` 才晋升替换本地 last-known-good。远端网络暂不可用时回退到校验有效的本地快照；无效响应、权限问题和不允许发布的私有数据会终止构建，且不会部分更新快照。站点组合由静态 `/api/json-datasets.json` 输出。
-8. Astro 文章卡片消费可序列化的 `PostCardViewModel`；分类 Tag JSON 使用不含重复 `meta` 的 `ClientPostCard`，Svelte 在首屏稳定后按网络条件 idle 预取，或在合法 Tag 模式立即加载这份索引。
-9. RSS 与 Atom 只从 `PostIndexEntry` 构建 `FeedItemViewModel`，正文采用 `description || excerpt || title` 摘要语义。Feed 不读取 RawPost、不渲染 Markdown；Atom 通过 XML serializer 统一转义文本和属性。
+8. 文章 UV/PV 首屏值来自文章 `umami-stats` dataset；浏览器只在首次加载和 Swup `page-view` 时按 10 分钟 TTL 检查 Umami Share API，不轮询，并按文章路径去重。请求失败保留静态值，过期页面的迟到响应不能覆盖当前文章。
+9. 音乐列表由站点 bundle 的 `music-playlist` dataset 提供构建快照。播放器 hydration 后立即显示曲目元数据，不再等待 Meting；音频 `<audio>` 初始无 `src` 且 `preload="none"`，只有用户播放或选曲时才加载媒体。替换列表时按曲目 ID 保留匹配曲目的播放状态和进度。
+10. Astro 文章卡片消费可序列化的 `PostCardViewModel`；分类 Tag JSON 使用不含重复 `meta` 的 `ClientPostCard`，Svelte 在首屏稳定后按网络条件 idle 预取，或在合法 Tag 模式立即加载这份索引。
+11. RSS 与 Atom 只从 `PostIndexEntry` 构建 `FeedItemViewModel`，正文采用 `description || excerpt || title` 摘要语义。Feed 不读取 RawPost、不渲染 Markdown；Atom 通过 XML serializer 统一转义文本和属性。
 
 发布发现入口包括 `/rss.xml`、`/atom.xml` 和构建时生成的站点地图。文章卡片和社交分享说明取自文章元数据。动态 Open Graph 图片由 `src/config/site.ts` 的 `generateOgImages` 控制，路由位于 `src/pages/og/[...slug].png.ts`。
 
@@ -140,7 +142,7 @@ RawPost
 | `src/pages/categories/[slug]/index.astro` | 具体分类第一页，底层由 `src/services/category-page.ts` 生成页面数据。 |
 | `src/pages/categories/[slug]/page/[page].astro` | 分类分页，底层由 `src/services/category-page.ts` 生成页面数据。 |
 | `src/pages/api/categories/[slug].json.ts` | 每分类一份紧凑 Tag 索引；普通分类访问不会下载。 |
-| `src/pages/archives.astro` | 归档页；`src/services/archive.ts` 汇总时间线、Taxonomy、筛选标签和日历数据。Hero 根据 URL 展示并组合分类、标签、关键词、年份、月份和日期条件，可逐项移除或清除全部，并提供“全部文章”和“分类浏览”入口。日历年月导航只切换浏览范围；年月总结的年份/月份链接和日期详情中的当日归档入口才会应用时间筛选，并保留其他筛选条件。参考 mlxg.top 的日历采用独立浅灰日期格、左上日期和左下农历/节气标记；日历区域本身不铺灰底。日期格使用统一行列间距，所有格子都有轻量 Hover，更新日期显示文章图标和数量。点击更新日期后，Tooltip 根据视口空间在下、右、左、上定位，预览当日文章并提供归档入口；页面滚动、焦点离开或点击 Tooltip 外部时会收起。日历服务在构建期提供农历、节气和年月文章数；页面直接服务端渲染初始日期格，完整交互数据由同一构建生成的版本化 `/api/archive-calendar.json` 提供。客户端以访问时的日期校准默认年月和“今”，显式日期筛选优先。时间线将日期与标题合并为紧凑行，摘要限制一行，分类、阅读时长和标签共用元信息行；标题链接覆盖整张文章卡片，分类与标签入口仍可单独点击。 |
+| `src/pages/archives.astro` | 归档页；`src/services/archive.ts` 汇总时间线、Taxonomy、筛选标签和日历数据。Hero 根据 URL 展示并组合分类、标签、关键词、年份、月份和日期条件，可逐项移除或清除全部，并提供“全部文章”和“分类浏览”入口。日历年月导航只切换浏览范围；年月总结的年份/月份链接和日期详情中的当日归档入口才会应用时间筛选，并保留其他筛选条件。参考 mlxg.top 的日历采用独立浅灰日期格、左上日期和左下农历/节气标记；日历区域本身不铺灰底。日期格使用统一行列间距，所有格子都有轻量 Hover，更新日期显示文章图标和数量。点击更新日期后，Tooltip 根据视口空间在下、右、左、上定位，预览当日文章并提供归档入口；页面滚动、焦点离开或点击 Tooltip 外部时会收起。日历服务在构建期提供农历、节气和年月文章数；页面直接服务端渲染初始日期格，完整交互数据由同一构建生成的版本化 `/api/archive-calendar.json` 提供。客户端以访问时的日期校准默认年月和“今”，显式日期筛选优先。JSON 请求失败时保留 SSR 日期格，显示静态回退提示，文章日期仍可跳转到对应归档列表；日历数据不在浏览器运行时构建或轮询。时间线将日期与标题合并为紧凑行，摘要限制一行，分类、阅读时长和标签共用元信息行；标题链接覆盖整张文章卡片，分类与标签入口仍可单独点击。 |
 | `src/pages/projects.astro` | Projects 页面薄路由，底层由 `src/services/projects.ts` 生成页面模型，并交给 `src/components/projects/` 渲染。 |
 | `src/pages/rss.xml.ts`、`src/pages/atom.xml.ts` | 摘要型 Feed 输出，底层由 `src/services/feed.ts` 统一数据和 XML 语义。 |
 | `src/pages/og/[...slug].png.ts` | Open Graph 图片生成。 |
