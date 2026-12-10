@@ -19,6 +19,16 @@ export type BuildDatasetSnapshots = Readonly<{
 	}>[];
 }>;
 
+export type BuildDatasetSnapshotEnvelope = Readonly<{
+	schemaVersion: 1;
+	dataVersion: string;
+	generatedAt: string | null;
+	sourceRevision: string | null;
+	articles: BuildDatasetSnapshots["articles"];
+	site: BuildDatasetSnapshots["site"];
+	provenance: BuildDatasetSnapshots["provenance"];
+}>;
+
 type DatasetApiResponse = {
 	items?: Record<string, unknown>;
 	bundleKey?: string;
@@ -30,15 +40,198 @@ function isBuildDatasetItem(value: unknown): value is BuildDatasetItem {
 	const item = value as Partial<BuildDatasetItem>;
 	return (
 		typeof item.datasetId === "string" &&
+		item.datasetId.length > 0 &&
 		Number.isSafeInteger(item.revision) &&
+		Number(item.revision) > 0 &&
 		typeof item.digest === "string" &&
+		/^sha256:[a-f0-9]{64}$/u.test(item.digest) &&
 		(item.accessPolicy === "private" || item.accessPolicy === "public") &&
 		"value" in item
 	);
 }
 
-const maximumBatchSize = 25;
+const maximumBatchSize = 100;
 const maximumResponseBytes = 8 * 1024 * 1024;
+const snapshotPath = resolve(
+	process.cwd(),
+	"src/data/build-dataset-snapshot.json",
+);
+const candidatePath = resolve(
+	process.cwd(),
+	".astro/build-dataset-candidate.json",
+);
+
+function snapshotPayload(
+	value: Pick<
+		BuildDatasetSnapshotEnvelope,
+		"articles" | "site" | "provenance"
+	>,
+) {
+	return {
+		articles: value.articles,
+		site: value.site,
+		provenance: value.provenance,
+	};
+}
+
+function snapshotVersion(
+	value: Pick<
+		BuildDatasetSnapshotEnvelope,
+		"articles" | "site" | "provenance"
+	>,
+): string {
+	return createHash("sha256")
+		.update(JSON.stringify(snapshotPayload(value)))
+		.digest("hex")
+		.slice(0, 16);
+}
+
+export function validateBuildDatasetSnapshot(
+	value: unknown,
+): BuildDatasetSnapshotEnvelope {
+	if (!value || typeof value !== "object" || Array.isArray(value))
+		throw new Error("Local JSON dataset snapshot has an invalid shape.");
+	const snapshot = value as Partial<BuildDatasetSnapshotEnvelope>;
+	if (
+		snapshot.schemaVersion !== 1 ||
+		typeof snapshot.dataVersion !== "string" ||
+		!(
+			snapshot.generatedAt === null ||
+			(typeof snapshot.generatedAt === "string" &&
+				!Number.isNaN(Date.parse(snapshot.generatedAt)))
+		) ||
+		!(
+			snapshot.sourceRevision === null ||
+			typeof snapshot.sourceRevision === "string"
+		) ||
+		!snapshot.articles ||
+		typeof snapshot.articles !== "object" ||
+		Array.isArray(snapshot.articles) ||
+		!snapshot.site ||
+		typeof snapshot.site !== "object" ||
+		Array.isArray(snapshot.site) ||
+		!Array.isArray(snapshot.provenance)
+	)
+		throw new Error("Local JSON dataset snapshot has an invalid shape.");
+	for (const [articleKey, slots] of Object.entries(snapshot.articles)) {
+		if (
+			!articleKey.startsWith("/") ||
+			!slots ||
+			typeof slots !== "object" ||
+			Array.isArray(slots)
+		)
+			throw new Error(
+				"Local JSON dataset snapshot has an invalid article entry.",
+			);
+		for (const values of Object.values(slots))
+			if (!Array.isArray(values) || !values.every(isBuildDatasetItem))
+				throw new Error(
+					"Local JSON dataset snapshot has an invalid article entry.",
+				);
+	}
+	for (const item of Object.values(snapshot.site))
+		if (!isBuildDatasetItem(item))
+			throw new Error(
+				"Local JSON dataset snapshot has an invalid site entry.",
+			);
+	if (
+		!snapshot.provenance.every(
+			(entry) =>
+				entry &&
+				typeof entry.datasetId === "string" &&
+				Number.isSafeInteger(entry.revision) &&
+				typeof entry.digest === "string" &&
+				/^sha256:[a-f0-9]{64}$/u.test(entry.digest),
+		)
+	)
+		throw new Error("Local JSON dataset snapshot has invalid provenance.");
+	if (
+		snapshot.dataVersion !==
+		snapshotVersion(snapshot as BuildDatasetSnapshotEnvelope)
+	)
+		throw new Error(
+			"Local JSON dataset snapshot digest does not match its payload.",
+		);
+	return snapshot as BuildDatasetSnapshotEnvelope;
+}
+
+export function createBuildDatasetSnapshot(
+	data: BuildDatasetSnapshots,
+	generatedAt = new Date().toISOString(),
+): BuildDatasetSnapshotEnvelope {
+	const payload = snapshotPayload(data);
+	return {
+		schemaVersion: 1,
+		dataVersion: snapshotVersion(payload),
+		generatedAt,
+		sourceRevision: null,
+		...payload,
+	};
+}
+
+async function readLastKnownGood(): Promise<BuildDatasetSnapshotEnvelope> {
+	try {
+		const parsed: unknown = JSON.parse(
+			await readFile(snapshotPath, "utf8"),
+		);
+		return validateBuildDatasetSnapshot(parsed);
+	} catch (error) {
+		throw new Error(
+			"No valid local last-known-good JSON dataset snapshot is available.",
+			{ cause: error },
+		);
+	}
+}
+
+async function stageSnapshot(
+	snapshot: BuildDatasetSnapshotEnvelope,
+): Promise<void> {
+	await mkdir(resolve(process.cwd(), ".astro"), { recursive: true });
+	const temporary = `${candidatePath}.tmp`;
+	await writeFile(
+		temporary,
+		`${JSON.stringify(snapshot, null, 2)}\n`,
+		"utf8",
+	);
+	await rename(temporary, candidatePath);
+}
+
+export async function promoteBuildDatasetSnapshot(): Promise<boolean> {
+	let candidate: BuildDatasetSnapshotEnvelope;
+	try {
+		candidate = validateBuildDatasetSnapshot(
+			JSON.parse(await readFile(candidatePath, "utf8")),
+		);
+	} catch {
+		return false;
+	}
+	try {
+		const current = validateBuildDatasetSnapshot(
+			JSON.parse(await readFile(snapshotPath, "utf8")),
+		);
+		if (current.dataVersion === candidate.dataVersion) return false;
+	} catch {
+		// 首次生成时没有可比较的本地快照。
+	}
+	const temporary = `${snapshotPath}.tmp`;
+	await writeFile(
+		temporary,
+		`${JSON.stringify(candidate, null, 2)}\n`,
+		"utf8",
+	);
+	await rename(temporary, snapshotPath);
+	return true;
+}
+
+export async function clearBuildDatasetCandidate(): Promise<void> {
+	const { rm } = await import("node:fs/promises");
+	await Promise.all([
+		rm(candidatePath, { force: true }),
+		rm(`${candidatePath}.tmp`, { force: true }),
+	]);
+}
+
+class UnavailableDatasetSourceError extends Error {}
 
 function requiredEnv(name: string, value: string | undefined): string {
 	const normalized = value?.trim();
@@ -52,10 +245,19 @@ function requiredEnv(name: string, value: string | undefined): string {
 async function readJsonResponse(
 	response: Response,
 ): Promise<DatasetApiResponse> {
-	if (!response.ok)
+	if (!response.ok) {
+		if (
+			response.status === 408 ||
+			response.status === 429 ||
+			response.status >= 500
+		)
+			throw new UnavailableDatasetSourceError(
+				`JSON dataset request failed with HTTP ${response.status}.`,
+			);
 		throw new Error(
 			`JSON dataset request failed with HTTP ${response.status}.`,
 		);
+	}
 	const text = await response.text();
 	if (new TextEncoder().encode(text).byteLength > maximumResponseBytes)
 		throw new Error("JSON dataset response exceeded the build size limit.");
@@ -103,57 +305,115 @@ export async function loadBuildDatasetSnapshots(
 	const headers = new Headers({ Accept: "application/json" });
 	if (token) headers.set("Authorization", `Bearer ${token}`);
 	const articles: Record<string, Record<string, BuildDatasetItem[]>> = {};
-	for (
-		let offset = 0;
-		offset < articleKeys.length;
-		offset += maximumBatchSize
-	) {
-		const chunk = articleKeys.slice(offset, offset + maximumBatchSize);
-		const response = await fetch(datasetUrl(baseUrl, "articles:batch"), {
-			method: "POST",
-			headers: new Headers({
-				...Object.fromEntries(headers.entries()),
-				"Content-Type": "application/json",
-			}),
-			body: JSON.stringify({ articleKeys: chunk }),
-			signal: AbortSignal.timeout(20_000),
-		});
-		const payload = await readJsonResponse(response);
-		for (const [articleKey, slots] of Object.entries(payload.items ?? {})) {
-			if (!slots || typeof slots !== "object" || Array.isArray(slots))
+	const site: Record<string, BuildDatasetItem> = {};
+	try {
+		for (const articleKey of articleKeys) articles[articleKey] = {};
+		for (
+			let offset = 0;
+			offset < articleKeys.length;
+			offset += maximumBatchSize
+		) {
+			const chunk = articleKeys.slice(offset, offset + maximumBatchSize);
+			let response: Response;
+			try {
+				response = await fetch(datasetUrl(baseUrl, "articles:batch"), {
+					method: "POST",
+					headers: new Headers({
+						...Object.fromEntries(headers.entries()),
+						"Content-Type": "application/json",
+					}),
+					body: JSON.stringify({ articleKeys: chunk }),
+					signal: AbortSignal.timeout(20_000),
+				});
+			} catch (error) {
+				throw new UnavailableDatasetSourceError(
+					"JSON dataset source is unavailable.",
+					{ cause: error },
+				);
+			}
+			const payload = await readJsonResponse(response);
+			if (
+				!payload.items ||
+				typeof payload.items !== "object" ||
+				Array.isArray(payload.items)
+			)
 				throw new Error(
 					"JSON dataset article response has an invalid shape.",
 				);
-			const parsedSlots: Record<string, BuildDatasetItem[]> = {};
-			for (const [slotKey, values] of Object.entries(slots)) {
-				if (!Array.isArray(values) || !values.every(isBuildDatasetItem))
+			for (const [articleKey, slots] of Object.entries(payload.items)) {
+				if (
+					!chunk.includes(articleKey) ||
+					!slots ||
+					typeof slots !== "object" ||
+					Array.isArray(slots)
+				)
 					throw new Error(
 						"JSON dataset article response has an invalid shape.",
 					);
-				parsedSlots[slotKey] = values;
+				const parsedSlots: Record<string, BuildDatasetItem[]> = {};
+				for (const [slotKey, values] of Object.entries(slots)) {
+					if (
+						!slotKey.trim() ||
+						!Array.isArray(values) ||
+						!values.every(isBuildDatasetItem)
+					)
+						throw new Error(
+							"JSON dataset article response has an invalid shape.",
+						);
+					parsedSlots[slotKey] = values;
+				}
+				articles[articleKey] = parsedSlots;
 			}
-			articles[articleKey] = parsedSlots;
 		}
-	}
-	const site: Record<string, BuildDatasetItem> = {};
-	if (bundleKey) {
-		const response = await fetch(
-			datasetUrl(
-				baseUrl,
-				`site-bundles/${encodeURIComponent(bundleKey)}`,
-			),
-			{
-				headers,
-				signal: AbortSignal.timeout(20_000),
-			},
-		);
-		const payload = await readJsonResponse(response);
-		for (const [memberKey, item] of Object.entries(payload.items ?? {})) {
-			if (!isBuildDatasetItem(item))
+		if (bundleKey) {
+			let response: Response;
+			try {
+				response = await fetch(
+					datasetUrl(
+						baseUrl,
+						`site-bundles/${encodeURIComponent(bundleKey)}`,
+					),
+					{ headers, signal: AbortSignal.timeout(20_000) },
+				);
+			} catch (error) {
+				throw new UnavailableDatasetSourceError(
+					"JSON dataset source is unavailable.",
+					{ cause: error },
+				);
+			}
+			const payload = await readJsonResponse(response);
+			if (
+				!payload.items ||
+				typeof payload.items !== "object" ||
+				Array.isArray(payload.items)
+			)
 				throw new Error(
 					"JSON dataset site bundle response has an invalid shape.",
 				);
-			site[memberKey] = item;
+			for (const [memberKey, item] of Object.entries(payload.items)) {
+				if (!memberKey.trim() || !isBuildDatasetItem(item))
+					throw new Error(
+						"JSON dataset site bundle response has an invalid shape.",
+					);
+				site[memberKey] = item;
+			}
+		}
+	} catch (error) {
+		if (!(error instanceof UnavailableDatasetSourceError)) throw error;
+		const lastKnownGood = await readLastKnownGood();
+		return applyPublicationAllowlist(
+			{ enabled: true, ...lastKnownGood },
+			allowlist,
+		);
+	}
+	if (articleKeys.length === 0) {
+		try {
+			const currentCandidate = validateBuildDatasetSnapshot(
+				JSON.parse(await readFile(candidatePath, "utf8")),
+			);
+			Object.assign(articles, currentCandidate.articles);
+		} catch {
+			// 站点 bundle 先于文章批量读取时，候选快照暂时只有站点数据。
 		}
 	}
 	const uniqueItems = new Map<string, BuildDatasetItem>();
@@ -162,23 +422,41 @@ export async function loadBuildDatasetSnapshots(
 			for (const item of values) uniqueItems.set(item.datasetId, item);
 	for (const item of Object.values(site))
 		uniqueItems.set(item.datasetId, item);
-	for (const item of uniqueItems.values())
+	const snapshots = applyPublicationAllowlist(
+		{
+			enabled: true,
+			articles,
+			site,
+			provenance: [...uniqueItems.values()]
+				.map(({ datasetId, revision, digest }) => ({
+					datasetId,
+					revision,
+					digest,
+				}))
+				.sort((a, b) => a.datasetId.localeCompare(b.datasetId)),
+		},
+		allowlist,
+	);
+	await stageSnapshot(createBuildDatasetSnapshot(snapshots));
+	return snapshots;
+}
+
+function applyPublicationAllowlist(
+	snapshot: BuildDatasetSnapshots,
+	allowlist: ReadonlySet<string>,
+): BuildDatasetSnapshots {
+	const items = new Map<string, BuildDatasetItem>();
+	for (const slots of Object.values(snapshot.articles))
+		for (const values of Object.values(slots))
+			for (const item of values) items.set(item.datasetId, item);
+	for (const item of Object.values(snapshot.site))
+		items.set(item.datasetId, item);
+	for (const item of items.values())
 		if (item.accessPolicy === "private" && !allowlist.has(item.datasetId))
 			throw new Error(
 				`Private JSON dataset ${item.datasetId} is not approved for static publication.`,
 			);
-	return {
-		enabled: true,
-		articles,
-		site,
-		provenance: [...uniqueItems.values()]
-			.map(({ datasetId, revision, digest }) => ({
-				datasetId,
-				revision,
-				digest,
-			}))
-			.sort((a, b) => a.datasetId.localeCompare(b.datasetId)),
-	};
+	return snapshot;
 }
 
 export function readUmamiStats(
@@ -207,3 +485,6 @@ export function readUmamiStats(
 	}
 	return null;
 }
+import { createHash } from "node:crypto";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";

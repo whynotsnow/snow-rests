@@ -1,5 +1,6 @@
 import type { PostIndexEntry, PostRoute, PostRouteIndex } from "../core/types";
 import type { BuildDatasetSnapshots } from "../build-datasets";
+import { normalizeCanonicalPostPath } from "../core/post-routes";
 
 export type CanonicalPostPath = {
 	entry: PostIndexEntry;
@@ -8,7 +9,11 @@ export type CanonicalPostPath = {
 
 export type PostDetailStaticPathItem = {
 	params: { slug: string };
-	props: { postId: string; buildDatasets?: BuildDatasetSnapshots };
+	props: {
+		postId: string;
+		articleKey: string;
+		buildDatasets?: BuildDatasetSnapshots;
+	};
 };
 
 export function buildCanonicalPostPaths(
@@ -27,6 +32,9 @@ export function buildPostDetailStaticPathItems(
 ): PostDetailStaticPathItem[] {
 	return posts.map((post) => ({
 		params: { slug: post.route.canonicalSlug },
-		props: { postId: post.id },
+		props: {
+			postId: post.id,
+			articleKey: normalizeCanonicalPostPath(post.route.canonicalUrl),
+		},
 	}));
 }

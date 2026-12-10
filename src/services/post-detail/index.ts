@@ -30,12 +30,14 @@ dayjs.extend(utc);
 
 export type PostDetailStaticPathProps = {
 	postId: string;
+	articleKey: string;
 	buildDatasets?: BuildDatasetSnapshots;
 };
 
 export async function getPostDetailPageData(
 	postId: string,
 	buildDatasets?: BuildDatasetSnapshots,
+	articleKey?: string,
 ): Promise<PostDetailPageProps> {
 	const [store, raw] = await Promise.all([
 		getContentStore(),
@@ -43,6 +45,7 @@ export async function getPostDetailPageData(
 	]);
 	const index = store.postsById.get(postId);
 	if (!index) throw new Error(`Missing post index for ${postId}`);
+	const datasetKey = articleKey ?? index.route.canonicalUrl;
 
 	// 文章正文渲染和分享图资源解析并行，但都保持在详情页服务边界内。
 	const [{ Content, headings }, { posterCoverUrl, posterAvatarUrl }] =
@@ -130,7 +133,9 @@ export async function getPostDetailPageData(
 			canonicalPath: new URL(index.route.canonicalUrl, siteConfig.siteURL)
 				.pathname,
 			buildDatasetMode: buildDatasets?.enabled ?? false,
-			pageStats: readUmamiStats(buildDatasets?.articles[postId] ?? {}),
+			pageStats: readUmamiStats(
+				buildDatasets?.articles[datasetKey] ?? {},
+			),
 		},
 		cover: raw.data.image
 			? {
@@ -174,12 +179,12 @@ export async function getPostDetailPageData(
 		...(buildDatasets
 			? {
 					buildDatasets: {
-						article: buildDatasets.articles[postId] ?? {},
+						article: buildDatasets.articles[datasetKey] ?? {},
 						site: buildDatasets.site,
 						provenance: buildDatasets.provenance.filter((item) =>
 							[
 								...Object.values(
-									buildDatasets.articles[postId] ?? {},
+									buildDatasets.articles[datasetKey] ?? {},
 								)
 									.flat()
 									.map((entry) => entry.datasetId),
@@ -198,7 +203,7 @@ export const buildPostDetailStaticPaths: GetStaticPaths = async () => {
 	const { posts } = await getContentStore();
 	const paths = buildPostDetailStaticPathItems(posts);
 	const buildDatasets = await loadBuildDatasetSnapshots(
-		posts.map((post) => post.id),
+		paths.map((path) => path.props.articleKey),
 	);
 	return paths.map((path) => ({
 		...path,
@@ -206,8 +211,8 @@ export const buildPostDetailStaticPaths: GetStaticPaths = async () => {
 			...path.props,
 			buildDatasets: {
 				articles: {
-					[path.props.postId]:
-						buildDatasets.articles[path.props.postId] ?? {},
+					[path.props.articleKey]:
+						buildDatasets.articles[path.props.articleKey] ?? {},
 				},
 				site: buildDatasets.site,
 				provenance: buildDatasets.provenance,
