@@ -169,4 +169,26 @@ describe("build dataset snapshots", () => {
 			}),
 		).rejects.toThrow(/invalid shape/u);
 	});
+
+	it("rejects a malformed music dataset before it can become the snapshot", async () => {
+		vi.stubGlobal("fetch", async () =>
+			Response.json({
+				items: {
+					"music-playlist": {
+						...publicStats,
+						value: [
+							{ title: "Missing stable ID", url: "/song.mp3" },
+						],
+					},
+				},
+			}),
+		);
+		await expect(
+			loadBuildDatasetSnapshots([], {
+				SNOW_BASE_JSON_DATASETS_BASE_URL:
+					"https://api.example/api/v1/json-datasets",
+				SNOW_RESTS_SITE_DATASET_BUNDLE: "site",
+			}),
+		).rejects.toThrow(/Meting playlist snapshot has an invalid shape/u);
+	});
 });

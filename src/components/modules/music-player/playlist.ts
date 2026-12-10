@@ -69,6 +69,13 @@ export function normalizeMetingPlaylist(
 	});
 }
 
+export function findPlaylistTrackIndex(
+	playlist: readonly Song[],
+	trackId: number | string,
+): number {
+	return playlist.findIndex((song) => String(song.id) === String(trackId));
+}
+
 export function getAssetPath(path: string): string {
 	if (path.startsWith("http://") || path.startsWith("https://")) return path;
 	if (path.startsWith("/")) return path;

@@ -26,6 +26,7 @@
 	} from "./playback";
 	import {
 		buildMetingApiUrl,
+		findPlaylistTrackIndex,
 		getAssetPath,
 		localPlaylist,
 		normalizeMetingPlaylist,
@@ -43,6 +44,8 @@
 		Song,
 	} from "./types";
 	import "./styles.css";
+
+	export let initialPlaylist: MetingSong[] = [];
 
 	const mode = musicPlayerConfig.mode ?? "meting";
 	const metingApi =
@@ -94,13 +97,14 @@
 	let volume = 0.7;
 	let isMuted = false;
 	let isLoading = false;
-	let isPlaylistLoading = mode === "meting";
+	let isPlaylistLoading = mode === "meting" && initialPlaylist.length === 0;
 	let isShuffled = false;
 	let isRepeating: RepeatMode = 0;
 	let errorMessage = "";
 	let showError = false;
-	let currentSong = { ...emptySong };
-	let playlist: Song[] = [];
+	let playlist: Song[] = normalizeMetingPlaylist(initialPlaylist, labels);
+	let currentSong = { ...(playlist[0] ?? emptySong) };
+	duration = currentSong.duration;
 	let currentIndex = 0;
 	let audio: HTMLAudioElement;
 	let progressBar: HTMLElement;
@@ -117,7 +121,7 @@
 	let prefersReducedMotion = false;
 	let motionMediaQuery: MediaQueryList | null = null;
 	let syncMotionPreference: (() => void) | null = null;
-	let playlistInitialized = false;
+	let playlistInitialized = playlist.length > 0;
 	let panelTransitionStartedAt = 0;
 
 	const interactionEvents = ["click", "keydown", "touchstart"];
@@ -219,15 +223,19 @@
 		if (playlistInitialized) return;
 		playlistInitialized = true;
 
-		// 播放列表只初始化一次；Meting 走远程接口，本地模式直接使用配置快照。
+		// 有构建快照时直接使用；缺少快照再请求 Meting，音频资源仍等用户播放才加载。
 		if (mode === "meting") {
+			if (playlist.length > 0) {
+				isPlaylistLoading = false;
+				return;
+			}
 			fetchMetingPlaylist();
 			return;
 		}
 
-		playlist = [...localPlaylist];
+		replacePlaylist([...localPlaylist]);
 		if (playlist.length > 0) {
-			loadSong(playlist[0]);
+			selectSong(playlist[currentIndex]);
 		} else {
 			showErrorMessage("本地播放列表为空");
 		}
@@ -260,9 +268,9 @@
 			if (!response.ok) throw new Error("meting api error");
 
 			const list = (await response.json()) as MetingSong[];
-			playlist = normalizeMetingPlaylist(list, labels);
+			replacePlaylist(normalizeMetingPlaylist(list, labels));
 			if (playlist.length > 0) {
-				loadSong(playlist[0]);
+				selectSong(playlist[currentIndex]);
 			}
 			isPlaylistLoading = false;
 			isLoading = false;
@@ -280,7 +288,7 @@
 		if (isPlaying) {
 			audio.pause();
 		} else {
-			audio.play().catch(() => {});
+			startSong(currentSong);
 		}
 	}
 
@@ -450,18 +458,70 @@
 	function playSong(index: number, autoPlay = true) {
 		if (index < 0 || index >= playlist.length) return;
 
-		willAutoPlay = autoPlay;
 		currentIndex = index;
-		loadSong(playlist[currentIndex]);
+		selectSong(playlist[currentIndex]);
+		if (autoPlay) startSong(playlist[currentIndex]);
 	}
 
-	function loadSong(song: Song) {
+	function selectSong(song: Song) {
 		if (!song) return;
-		if (song.url !== currentSong.url) {
-			currentSong = { ...song };
-			isLoading = Boolean(song.url);
-			publishUiState();
+		const source = getAssetPath(song.url);
+		if (
+			audio?.getAttribute("src") &&
+			audio.getAttribute("src") !== source
+		) {
+			audio.pause();
+			audio.removeAttribute("src");
+			audio.load();
 		}
+		currentSong = { ...song };
+		currentTime = 0;
+		duration = song.duration;
+		isLoading = false;
+		willAutoPlay = false;
+		publishUiState();
+	}
+
+	function replacePlaylist(nextPlaylist: Song[]) {
+		const previousSong = playlist[currentIndex] ?? currentSong;
+		const previousTime = audio?.currentTime ?? currentTime;
+		const wasPlaying = isPlaying;
+		const matchingIndex = findPlaylistTrackIndex(
+			nextPlaylist,
+			previousSong.id,
+		);
+		playlist = nextPlaylist;
+		currentIndex = matchingIndex >= 0 ? matchingIndex : 0;
+		const selected = playlist[currentIndex];
+		if (!selected) return;
+		const keepsCurrentMedia =
+			matchingIndex >= 0 && selected.url === previousSong.url;
+		if (keepsCurrentMedia) {
+			currentSong = { ...selected };
+			duration = selected.duration || duration;
+			currentTime = previousTime;
+			if (audio && audio.getAttribute("src"))
+				audio.currentTime = previousTime;
+			isPlaying = wasPlaying;
+			return;
+		}
+		selectSong(selected);
+	}
+
+	function startSong(song: Song) {
+		if (!audio || !song.url) return;
+		const source = getAssetPath(song.url);
+		willAutoPlay = true;
+		if (audio.getAttribute("src") !== source) {
+			audio.src = source;
+			audio.load();
+		}
+		isLoading = true;
+		audio.play().catch(() => {
+			willAutoPlay = false;
+			isLoading = false;
+			publishUiState();
+		});
 	}
 
 	function handleLoadSuccess() {
@@ -473,7 +533,7 @@
 			currentSong.duration = duration;
 		}
 
-		if (willAutoPlay || isPlaying) {
+		if ((willAutoPlay || isPlaying) && !isPlaying) {
 			const playPromise = audio.play();
 			if (playPromise !== undefined) {
 				playPromise.catch((error) => {
@@ -484,6 +544,7 @@
 				});
 			}
 		}
+		willAutoPlay = false;
 		publishUiState();
 	}
 
@@ -521,6 +582,7 @@
 	}
 
 	function handleAudioPlay() {
+		willAutoPlay = false;
 		isPlaying = true;
 		publishUiState();
 	}
@@ -687,7 +749,6 @@
 
 <audio
 	bind:this={audio}
-	src={getAssetPath(currentSong.url)}
 	bind:volume
 	bind:muted={isMuted}
 	on:play={handleAudioPlay}
@@ -697,7 +758,7 @@
 	on:error={handleLoadError}
 	on:loadeddata={handleLoadSuccess}
 	on:loadstart={handleLoadStart}
-	preload="auto"
+	preload="none"
 ></audio>
 
 <svelte:window

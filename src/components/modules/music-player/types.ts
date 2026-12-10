@@ -1,7 +1,7 @@
 export type RepeatMode = 0 | 1 | 2;
 
 export type Song = {
-	id: number;
+	id: number | string;
 	title: string;
 	artist: string;
 	cover: string;
@@ -10,7 +10,7 @@ export type Song = {
 };
 
 export type MetingSong = {
-	id?: number;
+	id?: number | string;
 	name?: string;
 	title?: string;
 	artist?: string;

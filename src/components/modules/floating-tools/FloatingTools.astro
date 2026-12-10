@@ -5,10 +5,26 @@ import { i18n } from "@i18n/translation";
 import LightDarkSwitch from "@/components/modules/shell-controls/LightDarkSwitch.svelte";
 import MusicPlayer from "@/components/modules/music-player/MusicPlayer.svelte";
 import { musicPlayerConfig } from "@/config";
+import {
+	loadBuildDatasetSnapshots,
+	readBuildDatasetSnapshotForRender,
+} from "@/services/build-datasets";
+import { parseMetingPlaylistSnapshot } from "@/services/music-playlist-snapshot";
 import BackToTop from "./BackToTop.astro";
 import FloatingTOC from "./FloatingTOC.astro";
 import "./floating-tools.css";
 import SettingsPanel from "./settings/SettingsPanel.svelte";
+
+let musicPlaylistSnapshot: ReturnType<typeof parseMetingPlaylistSnapshot> = null;
+if (musicPlayerConfig.enable && musicPlayerConfig.mode === "meting") {
+	const datasets = await loadBuildDatasetSnapshots([]);
+	const site = datasets.enabled
+		? datasets.site
+		: (await readBuildDatasetSnapshotForRender()).site;
+	musicPlaylistSnapshot = parseMetingPlaylistSnapshot(
+		site["music-playlist"]?.value,
+	);
+}
 ---
 
 <div class="floating-tools-layer">
@@ -96,7 +112,7 @@ import SettingsPanel from "./settings/SettingsPanel.svelte";
 		/>
 	</div>
 
-	<MusicPlayer client:idle />
+	<MusicPlayer initialPlaylist={musicPlaylistSnapshot ?? []} client:idle />
 </div>
 
 <script>

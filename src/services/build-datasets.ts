@@ -134,6 +134,14 @@ export function validateBuildDatasetSnapshot(
 			throw new Error(
 				"Local JSON dataset snapshot has an invalid site entry.",
 			);
+	for (const [memberKey, item] of Object.entries(snapshot.site))
+		if (
+			memberKey === "music-playlist" &&
+			!parseMetingPlaylistSnapshot(item.value)
+		)
+			throw new Error(
+				"Local Meting playlist snapshot has an invalid shape.",
+			);
 	if (
 		!snapshot.provenance.every(
 			(entry) =>
@@ -183,9 +191,40 @@ async function readLastKnownGood(): Promise<BuildDatasetSnapshotEnvelope> {
 	}
 }
 
+async function readOptionalSnapshot(
+	path: string,
+): Promise<BuildDatasetSnapshotEnvelope | null> {
+	try {
+		return validateBuildDatasetSnapshot(
+			JSON.parse(await readFile(path, "utf8")),
+		);
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+		throw error;
+	}
+}
+
+export async function readBuildDatasetSnapshotForRender(
+	env: { SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST?: string } = import.meta
+		.env,
+): Promise<BuildDatasetSnapshotEnvelope> {
+	const snapshot =
+		(await readOptionalSnapshot(candidatePath)) ??
+		(await readLastKnownGood());
+	const allowlist = new Set(
+		(env.SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST ?? "")
+			.split(",")
+			.map((id) => id.trim())
+			.filter(Boolean),
+	);
+	applyPublicationAllowlist({ enabled: true, ...snapshot }, allowlist);
+	return snapshot;
+}
+
 async function stageSnapshot(
 	snapshot: BuildDatasetSnapshotEnvelope,
 ): Promise<void> {
+	validateBuildDatasetSnapshot(snapshot);
 	await mkdir(resolve(process.cwd(), ".astro"), { recursive: true });
 	const temporary = `${candidatePath}.tmp`;
 	await writeFile(
@@ -233,6 +272,8 @@ export async function clearBuildDatasetCandidate(): Promise<void> {
 
 class UnavailableDatasetSourceError extends Error {}
 
+const emptyKeyLoadCache = new WeakMap<object, Promise<BuildDatasetSnapshots>>();
+
 function requiredEnv(name: string, value: string | undefined): string {
 	const normalized = value?.trim();
 	if (!normalized)
@@ -279,7 +320,7 @@ function datasetUrl(baseUrl: string, path: string): URL {
 	return new URL(`${basePath}/${path}`, base.origin);
 }
 
-export async function loadBuildDatasetSnapshots(
+export function loadBuildDatasetSnapshots(
 	articleKeys: readonly string[],
 	env: {
 		SNOW_BASE_JSON_DATASETS_BASE_URL?: string;
@@ -288,22 +329,62 @@ export async function loadBuildDatasetSnapshots(
 		SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST?: string;
 	} = import.meta.env,
 ): Promise<BuildDatasetSnapshots> {
+	if (articleKeys.length > 0)
+		return loadBuildDatasetSnapshotsUncached(articleKeys, env);
+	const cached = emptyKeyLoadCache.get(env);
+	if (cached) return cached;
+	const request = loadBuildDatasetSnapshotsUncached(articleKeys, env);
+	emptyKeyLoadCache.set(env, request);
+	void request.catch(() => {
+		if (emptyKeyLoadCache.get(env) === request)
+			emptyKeyLoadCache.delete(env);
+	});
+	return request;
+}
+
+async function loadBuildDatasetSnapshotsUncached(
+	articleKeys: readonly string[],
+	env: {
+		SNOW_BASE_JSON_DATASETS_BASE_URL?: string;
+		SNOW_BASE_JSON_DATASETS_TOKEN?: string;
+		SNOW_RESTS_SITE_DATASET_BUNDLE?: string;
+		SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST?: string;
+	},
+): Promise<BuildDatasetSnapshots> {
 	const bundleKey = env.SNOW_RESTS_SITE_DATASET_BUNDLE?.trim();
 	if (!bundleKey && !env.SNOW_BASE_JSON_DATASETS_BASE_URL?.trim())
 		return { enabled: false, articles: {}, site: {}, provenance: [] };
-	const baseUrl = requiredEnv(
-		"SNOW_BASE_JSON_DATASETS_BASE_URL",
-		env.SNOW_BASE_JSON_DATASETS_BASE_URL,
-	);
-	const token = env.SNOW_BASE_JSON_DATASETS_TOKEN?.trim();
 	const allowlist = new Set(
 		(env.SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST ?? "")
 			.split(",")
 			.map((id) => id.trim())
 			.filter(Boolean),
 	);
+	if (articleKeys.length === 0 && !bundleKey) {
+		const lastKnownGood =
+			(await readOptionalSnapshot(candidatePath)) ??
+			(await readLastKnownGood());
+		return applyPublicationAllowlist(
+			{ enabled: true, ...lastKnownGood },
+			allowlist,
+		);
+	}
+	const baseUrl = requiredEnv(
+		"SNOW_BASE_JSON_DATASETS_BASE_URL",
+		env.SNOW_BASE_JSON_DATASETS_BASE_URL,
+	);
+	const token = env.SNOW_BASE_JSON_DATASETS_TOKEN?.trim();
 	const headers = new Headers({ Accept: "application/json" });
 	if (token) headers.set("Authorization", `Bearer ${token}`);
+	const staged = await readOptionalSnapshot(candidatePath);
+	if (
+		staged &&
+		articleKeys.every((articleKey) => articleKey in staged.articles)
+	)
+		return applyPublicationAllowlist(
+			{ enabled: true, ...staged },
+			allowlist,
+		);
 	const articles: Record<string, Record<string, BuildDatasetItem[]>> = {};
 	const site: Record<string, BuildDatasetItem> = {};
 	try {
@@ -401,6 +482,7 @@ export async function loadBuildDatasetSnapshots(
 	} catch (error) {
 		if (!(error instanceof UnavailableDatasetSourceError)) throw error;
 		const lastKnownGood = await readLastKnownGood();
+		await stageSnapshot(lastKnownGood);
 		return applyPublicationAllowlist(
 			{ enabled: true, ...lastKnownGood },
 			allowlist,
@@ -415,6 +497,12 @@ export async function loadBuildDatasetSnapshots(
 		} catch {
 			// 站点 bundle 先于文章批量读取时，候选快照暂时只有站点数据。
 		}
+	}
+	if (!bundleKey) {
+		const previous =
+			(await readOptionalSnapshot(candidatePath)) ??
+			(await readLastKnownGood());
+		Object.assign(site, previous.site);
 	}
 	const uniqueItems = new Map<string, BuildDatasetItem>();
 	for (const slots of Object.values(articles))
@@ -488,3 +576,4 @@ export function readUmamiStats(
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { parseMetingPlaylistSnapshot } from "./music-playlist-snapshot";
