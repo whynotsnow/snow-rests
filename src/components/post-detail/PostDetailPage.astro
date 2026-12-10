@@ -41,7 +41,10 @@ const {
 	jsonLd,
 	posterCoverUrl,
 	posterAvatarUrl,
+	buildDatasets,
 } = Astro.props as PostDetailPageProps;
+
+const buildDatasetSnapshotJson = JSON.stringify(buildDatasets ?? { article: {}, site: {}, provenance: [] }).replace(/</gu, "\\u003c");
 
 const staticTocItems = encryption.enabled
 	? []
@@ -69,6 +72,12 @@ const shouldLoadTwikooAssets =
 		slot="head"
 		type="application/ld+json"
 		set:html={JSON.stringify(jsonLd)}
+	/>
+	<script
+		id="snow-base-build-dataset-snapshot"
+		is:inline
+		type="application/json"
+		set:html={buildDatasetSnapshotJson}
 	/>
 	{shouldLoadTwikooAssets && <TwikooHead slot="head" />}
 	<PostSupport

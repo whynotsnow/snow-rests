@@ -5,7 +5,8 @@ async function updatePostStats() {
 	const display = container?.querySelector<HTMLElement>(
 		".page-views-display",
 	);
-	if (!container || !display) return;
+	if (!container || !display || container.dataset.buildDatasetMode === "true")
+		return;
 	if (!window.umamiStats) {
 		display.textContent = container.dataset.unavailableLabel ?? "";
 		return;

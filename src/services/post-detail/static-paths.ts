@@ -1,4 +1,5 @@
 import type { PostIndexEntry, PostRoute, PostRouteIndex } from "../core/types";
+import type { BuildDatasetSnapshots } from "../build-datasets";
 
 export type CanonicalPostPath = {
 	entry: PostIndexEntry;
@@ -7,7 +8,7 @@ export type CanonicalPostPath = {
 
 export type PostDetailStaticPathItem = {
 	params: { slug: string };
-	props: { postId: string };
+	props: { postId: string; buildDatasets?: BuildDatasetSnapshots };
 };
 
 export function buildCanonicalPostPaths(

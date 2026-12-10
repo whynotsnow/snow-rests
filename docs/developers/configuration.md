@@ -148,6 +148,10 @@
 | `GTM_ID` | Google Tag Manager 容器 ID。 |
 | `CLARITY_PROJECT_ID` | Microsoft Clarity 项目 ID。 |
 | `UMAMI_SHARE_URL` | Umami 网站只读分享链接。该链接授权访客读取分享范围内的统计数据，因此其公开范围应与页面展示的指标一致；未设置时使用项目默认分享链接。Umami Cloud 链接中的区域路径（例如 `/analytics/us`）会自动用于 Share API 请求；配置值需对应有效且已启用的分享链接。 |
+| `SNOW_BASE_JSON_DATASETS_BASE_URL` | 构建期 Snow Base JSON 数据集 API 根地址，例如 `https://api.whynotsnow.com/api/v1/json-datasets`。配置后文章数据会按最多 25 个稳定内容条目 ID 一批读取。请求失败会中止新构建。 |
+| `SNOW_BASE_JSON_DATASETS_TOKEN` | 可选的 Snow OAuth Service Client access token，仅由构建进程读取。不要使用 `PUBLIC_` 前缀。 |
+| `SNOW_RESTS_SITE_DATASET_BUNDLE` | 可选的站点级数据集组合 key。设置后每次构建只请求该明确配置的组合。 |
+| `SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST` | 允许写入公开静态 HTML 的私有数据集 ID，逗号分隔。私有数据必须显式加入；服务 token 本身不会被写入产物。 |
 | `MONGODB_URI` | Twikoo MongoDB 连接字符串。 |
 | `BILI_SESSDATA` | 可选 Bilibili 凭证。 |
 

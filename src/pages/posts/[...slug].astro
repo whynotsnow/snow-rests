@@ -7,8 +7,8 @@ import {
 } from "@/services/post-detail";
 
 export const getStaticPaths = buildPostDetailStaticPaths;
-const { postId } = Astro.props as PostDetailStaticPathProps;
-const page = await getPostDetailPageData(postId);
+const { postId, buildDatasets } = Astro.props as PostDetailStaticPathProps;
+const page = await getPostDetailPageData(postId, buildDatasets);
 ---
 
 <PostDetailPage {...page} />

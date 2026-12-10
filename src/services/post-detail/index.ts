@@ -20,15 +20,22 @@ import {
 	toSupportPostLink,
 } from "../support";
 import { buildTwikooCommentPath } from "./comment-path";
+import {
+	loadBuildDatasetSnapshots,
+	readUmamiStats,
+	type BuildDatasetSnapshots,
+} from "../build-datasets";
 
 dayjs.extend(utc);
 
 export type PostDetailStaticPathProps = {
 	postId: string;
+	buildDatasets?: BuildDatasetSnapshots;
 };
 
 export async function getPostDetailPageData(
 	postId: string,
+	buildDatasets?: BuildDatasetSnapshots,
 ): Promise<PostDetailPageProps> {
 	const [store, raw] = await Promise.all([
 		getContentStore(),
@@ -122,6 +129,8 @@ export async function getPostDetailPageData(
 			hasCover: Boolean(raw.data.image),
 			canonicalPath: new URL(index.route.canonicalUrl, siteConfig.siteURL)
 				.pathname,
+			buildDatasetMode: buildDatasets?.enabled ?? false,
+			pageStats: readUmamiStats(buildDatasets?.articles[postId] ?? {}),
 		},
 		cover: raw.data.image
 			? {
@@ -162,11 +171,47 @@ export async function getPostDetailPageData(
 		jsonLd,
 		posterCoverUrl,
 		posterAvatarUrl,
+		...(buildDatasets
+			? {
+					buildDatasets: {
+						article: buildDatasets.articles[postId] ?? {},
+						site: buildDatasets.site,
+						provenance: buildDatasets.provenance.filter((item) =>
+							[
+								...Object.values(
+									buildDatasets.articles[postId] ?? {},
+								)
+									.flat()
+									.map((entry) => entry.datasetId),
+								...Object.values(buildDatasets.site).map(
+									(entry) => entry.datasetId,
+								),
+							].includes(item.datasetId),
+						),
+					},
+				}
+			: {}),
 	};
 }
 
 export const buildPostDetailStaticPaths: GetStaticPaths = async () => {
 	const { posts } = await getContentStore();
-
-	return buildPostDetailStaticPathItems(posts);
+	const paths = buildPostDetailStaticPathItems(posts);
+	const buildDatasets = await loadBuildDatasetSnapshots(
+		posts.map((post) => post.id),
+	);
+	return paths.map((path) => ({
+		...path,
+		props: {
+			...path.props,
+			buildDatasets: {
+				articles: {
+					[path.props.postId]:
+						buildDatasets.articles[path.props.postId] ?? {},
+				},
+				site: buildDatasets.site,
+				provenance: buildDatasets.provenance,
+			},
+		},
+	}));
 };

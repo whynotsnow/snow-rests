@@ -2,6 +2,7 @@ import type { ImageMetadata, MarkdownHeading } from "astro";
 import { AstroComponentFactory } from "astro/runtime/server/index.js";
 import type { PostNavigationLink, UIMeta } from "../core/types";
 import type { GlobalDiscoveryCardViewModel, SupportPostLink } from "../support";
+import type { BuildDatasetItem } from "../build-datasets";
 
 export type Person = {
 	"@type": "Person";
@@ -59,6 +60,12 @@ export type PostDetailHeaderViewModel = {
 	minutes: number;
 	hasCover: boolean;
 	canonicalPath: string;
+	buildDatasetMode: boolean;
+	pageStats: Readonly<{
+		pageviews: number;
+		visitors: number;
+		visits: number;
+	}> | null;
 };
 
 export type PostDetailPageProps = {
@@ -104,4 +111,13 @@ export type PostDetailPageProps = {
 	jsonLd: BlogPostingJsonLd;
 	posterCoverUrl?: string;
 	posterAvatarUrl?: string;
+	buildDatasets?: Readonly<{
+		article: Readonly<Record<string, readonly BuildDatasetItem[]>>;
+		site: Readonly<Record<string, BuildDatasetItem>>;
+		provenance: readonly Readonly<{
+			datasetId: string;
+			revision: number;
+			digest: string;
+		}>[];
+	}>;
 };

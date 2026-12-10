@@ -5,9 +5,9 @@ import { i18n } from "@i18n/translation";
 import { formatDateToYYYYMMDD } from "@utils/date-utils";
 import type { PostDetailHeaderViewModel } from "@/services/post-detail/types";
 
-type Props = Pick<PostDetailHeaderViewModel, "id" | "published" | "updated" | "category" | "tags" | "words" | "minutes" | "canonicalPath">;
+type Props = Pick<PostDetailHeaderViewModel, "id" | "published" | "updated" | "category" | "tags" | "words" | "minutes" | "canonicalPath" | "buildDatasetMode" | "pageStats">;
 
-const { id, published, updated, category, tags, words, minutes, canonicalPath } = Astro.props;
+const { id, published, updated, category, tags, words, minutes, canonicalPath, buildDatasetMode, pageStats } = Astro.props;
 const publishedLabel = i18n(I18nKey.publishedAt);
 const updatedLabel = i18n(I18nKey.updatedAt);
 const publishedDate = formatDateToYYYYMMDD(published);
@@ -45,15 +45,21 @@ const updatedDate = updated ? formatDateToYYYYMMDD(updated) : undefined;
 		{id && (
 			<li
 				class="post-meta__item umami-page-views"
-				data-id={id}
 				data-path={canonicalPath}
+				data-build-dataset-mode={buildDatasetMode ? "true" : "false"}
 				data-page-views-label={i18n(I18nKey.profileStatsPageViews)}
 				data-visitors-label={i18n(I18nKey.profileStatsVisitors)}
 				data-visits-label={i18n(I18nKey.profileStatsVisits)}
 				data-unavailable-label={i18n(I18nKey.pageViewsUnavailable)}
 			>
 				<Icon name="material-symbols:visibility-outline-rounded" class="post-meta__icon" aria-hidden="true" />
-				<span class="page-views-display" aria-live="polite">{i18n(I18nKey.pageViewsLoading)}</span>
+				<span class="page-views-display" aria-live="polite">
+					{pageStats
+						? `${i18n(I18nKey.profileStatsPageViews)} ${pageStats.pageviews.toLocaleString()} · ${i18n(I18nKey.profileStatsVisitors)} ${pageStats.visitors.toLocaleString()} · ${i18n(I18nKey.profileStatsVisits)} ${pageStats.visits.toLocaleString()}`
+						: buildDatasetMode
+							? i18n(I18nKey.pageViewsUnavailable)
+							: i18n(I18nKey.pageViewsLoading)}
+				</span>
 			</li>
 		)}
 	</ul>
