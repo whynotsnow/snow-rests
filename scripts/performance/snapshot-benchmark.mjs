@@ -19,7 +19,7 @@ const viewports = {
 };
 
 function parseArguments(args) {
-	const options = { runs: 10, output: "" };
+	const options = { runs: 5, output: "" };
 	for (let index = 0; index < args.length; index += 1) {
 		const argument = args[index];
 		if (argument === "--help" || argument === "-h") {
