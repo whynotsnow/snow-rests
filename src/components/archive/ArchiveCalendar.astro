@@ -115,6 +115,7 @@ const initialPeriodKey = `${initialView.year}-${String(initialView.month).padSta
 							<button id="calendar-today-btn" class="archive-calendar__latest" type="button" aria-label="返回今天"><Icon name="material-symbols:today-rounded" aria-hidden="true" /><span>今天</span></button>
 						</div>
 					</div>
+					<p id="calendar-fallback-status" class="archive-calendar__fallback-status" role="status" hidden>日历详细数据暂不可用；当前月份有文章的日期仍可打开归档列表。</p>
 				</div>
 				<div class="archive-calendar__body">
 					<div class="archive-calendar__days-surface">
@@ -284,6 +285,7 @@ const initialPeriodKey = `${initialView.year}-${String(initialView.month).padSta
 	.archive-calendar__summary strong { color: var(--text-primary); font-size: var(--text-section-title-size); font-variant-numeric: tabular-nums; line-height: 1; }
 	.archive-calendar__summary span { color: var(--archive-calendar-muted); font-size: var(--archive-calendar-caption-size); }
 	.archive-calendar__toolbar { flex-wrap: wrap; justify-content: space-between; gap: var(--size-3); }
+	.archive-calendar__fallback-status { flex-basis: 100%; margin: 0; color: var(--text-secondary); font-size: var(--text-caption-size); }
 	.archive-calendar__arrow:focus-visible, .archive-calendar__latest:focus-visible, .archive-calendar__select:focus-visible, .archive-calendar__day:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 	.archive-calendar__month-navigation { gap: var(--size-1); }
 	.archive-calendar__controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--size-2); }

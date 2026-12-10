@@ -270,6 +270,37 @@ test("archive filters compose with calendar year, month, and day selection", asy
 	expect(tooltipBounds!.y + tooltipBounds!.height).toBeLessThanOrEqual(844);
 });
 
+test("SSR calendar dates remain usable when the static JSON request fails", async ({
+	page,
+}) => {
+	await page.route("**/api/archive-calendar.json**", (route) =>
+		route.fulfill({
+			status: 503,
+			contentType: "application/json",
+			body: "{}",
+		}),
+	);
+	await gotoPage(page, "/archives/");
+	await expect(page.locator("#calendar-widget")).toHaveAttribute(
+		"data-calendar-ready",
+		"true",
+	);
+	await expect(page.locator("#calendar-widget")).toHaveAttribute(
+		"data-calendar-fallback",
+		"static",
+	);
+	await expect(page.locator("#calendar-fallback-status")).toBeVisible();
+
+	const dateButton = page
+		.locator(".archive-calendar__day:not([disabled])")
+		.first();
+	const dateKey = await dateButton.getAttribute("data-date");
+	expect(dateKey).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+	await dateButton.click();
+	await expect(page).toHaveURL(new RegExp(`date=${dateKey}`));
+	await expect(page.locator(".archive-timeline")).toBeVisible();
+});
+
 test("archive hover states keep their hit areas stationary", async ({
 	page,
 }) => {

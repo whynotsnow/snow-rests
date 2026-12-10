@@ -49,6 +49,55 @@ function formatDateKey(dateKey: string, yearSuffix: string): string {
 	return `${year}${yearSuffix}${month}月${day}日`;
 }
 
+function initStaticCalendarFallback(
+	widget: HTMLElement,
+	config: ArchiveCalendarConfig,
+	signal: AbortSignal,
+): void {
+	const grid = widget.querySelector<HTMLElement>("#calendar-grid");
+	const status = widget.querySelector<HTMLElement>(
+		"#calendar-fallback-status",
+	);
+	if (!grid) return;
+	if (status) status.hidden = false;
+	widget.dataset.calendarFallback = "static";
+	widget
+		.querySelectorAll<HTMLButtonElement>("#prev-month-btn, #next-month-btn")
+		.forEach((button) => (button.disabled = true));
+	widget
+		.querySelectorAll<HTMLSelectElement>(
+			"#calendar-year-select, #calendar-month-select",
+		)
+		.forEach((select) => (select.disabled = true));
+
+	grid.addEventListener(
+		"click",
+		(event) => {
+			const target = event.target;
+			if (!(target instanceof Element)) return;
+			const button = target.closest<HTMLButtonElement>(
+				".archive-calendar__day:not(:disabled)",
+			);
+			const dateKey = button?.dataset.date;
+			if (!dateKey) return;
+			const current = new URLSearchParams(window.location.search);
+			const params = new URLSearchParams();
+			for (const key of ["category", "tag", "uncategorized", "q"]) {
+				const value = current.get(key);
+				if (value !== null) params.set(key, value);
+			}
+			params.set("date", dateKey);
+			navigateToPage(`${config.archivesUrl}?${params.toString()}`);
+		},
+		{ signal },
+	);
+	widget
+		.querySelector<HTMLButtonElement>("#calendar-today-btn")
+		?.addEventListener("click", () => navigateToPage(config.archivesUrl), {
+			signal,
+		});
+}
+
 export async function initArchiveCalendar(): Promise<void> {
 	const widget = document.getElementById("calendar-widget");
 	if (!widget) {
@@ -67,6 +116,20 @@ export async function initArchiveCalendar(): Promise<void> {
 		return;
 	activeController?.abort();
 	widget.dataset.calendarReady = "false";
+	delete widget.dataset.calendarDataError;
+	delete widget.dataset.calendarFallback;
+	const fallbackStatus = widget.querySelector<HTMLElement>(
+		"#calendar-fallback-status",
+	);
+	if (fallbackStatus) fallbackStatus.hidden = true;
+	widget
+		.querySelectorAll<HTMLButtonElement>("#prev-month-btn, #next-month-btn")
+		.forEach((button) => (button.disabled = false));
+	widget
+		.querySelectorAll<HTMLSelectElement>(
+			"#calendar-year-select, #calendar-month-select",
+		)
+		.forEach((select) => (select.disabled = false));
 
 	const controller = new AbortController();
 	activeController = controller;
@@ -90,9 +153,9 @@ export async function initArchiveCalendar(): Promise<void> {
 	} catch (error) {
 		if (signal.aborted) return;
 		widget.dataset.calendarDataError = "true";
-		activeController = undefined;
-		activeWidget = undefined;
 		console.error("Failed to load archive calendar data:", error);
+		initStaticCalendarFallback(widget, shellConfig, signal);
+		widget.dataset.calendarReady = "true";
 		return;
 	}
 	if (signal.aborted || activeController !== controller) return;
