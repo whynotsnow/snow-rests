@@ -121,3 +121,7 @@ function renderIfActive(
 
 onPageLifecycle("first-load", () => void updatePostStats());
 onPageLifecycle("page-view", () => void updatePostStats());
+
+window.addEventListener("pageshow", (event) => {
+	if (event.persisted) void updatePostStats();
+});
