@@ -77,6 +77,34 @@ const artifactPromotion = fs.readFileSync(
 );
 
 describe("Candidate execution environment workflow contract", () => {
+	it("exchanges a short-lived read-only dataset token before Production candidate build", () => {
+		const candidateBuild = jobSection(
+			"build-vercel-artifact",
+			"report-site-candidate-start",
+		);
+		const tokenStep = candidateBuild.indexOf(
+			"Request OAuth token for JSON dataset build",
+		);
+		const buildStep = candidateBuild.indexOf("Build Vercel output");
+		expect(tokenStep).toBeGreaterThan(-1);
+		expect(tokenStep).toBeLessThan(buildStep);
+		expect(candidateBuild).toContain(
+			"inputs.mode == 'candidate' && inputs.execution_environment != 'preview'",
+		);
+		expect(candidateBuild).toContain(
+			"vars.SNOW_BASE_JSON_DATASETS_CLIENT_ID",
+		);
+		expect(candidateBuild).toContain(
+			"secrets.SNOW_BASE_JSON_DATASETS_CLIENT_SECRET",
+		);
+		expect(candidateBuild).toContain(
+			"DEPLOYMENT_OAUTH_SCOPES: json-datasets:read",
+		);
+		expect(candidateBuild).toContain(
+			"OAUTH_TOKEN_ENV_NAME: SNOW_BASE_JSON_DATASETS_TOKEN",
+		);
+	});
+
 	it("defaults existing Admin calls to production and allows explicit Preview only for Candidate", () => {
 		expect(workflow).toContain("execution_environment:");
 		expect(workflow).toContain("default: production");

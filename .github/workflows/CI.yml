@@ -470,6 +470,16 @@ jobs:
             - name: Install Playwright Chromium
               run: pnpm exec playwright install --with-deps chromium
 
+            - name: Request OAuth token for JSON dataset build
+              if: inputs.mode == 'candidate' && inputs.execution_environment != 'preview'
+              env:
+                  SNOW_BASE_API_BASE_URL: https://api.whynotsnow.com
+                  DEPLOYMENT_OAUTH_CLIENT_ID: ${{ vars.SNOW_BASE_JSON_DATASETS_CLIENT_ID }}
+                  DEPLOYMENT_OAUTH_CLIENT_SECRET: ${{ secrets.SNOW_BASE_JSON_DATASETS_CLIENT_SECRET }}
+                  DEPLOYMENT_OAUTH_SCOPES: json-datasets:read
+                  OAUTH_TOKEN_ENV_NAME: SNOW_BASE_JSON_DATASETS_TOKEN
+              run: node scripts/oauth-client-token.mjs
+
             - name: Build Vercel output
               env:
                   VERCEL_ORG_ID: ${{ inputs.execution_environment == 'preview' && vars.PREVIEW_VERCEL_ORG_ID || (inputs.execution_environment != 'preview' && vars.VERCEL_ORG_ID) }}

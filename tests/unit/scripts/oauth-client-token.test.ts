@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { requestOAuthClientToken } from "../../../scripts/oauth-client-token.mjs";
+import {
+	requestOAuthClientToken,
+	tokenOutputVariableName,
+} from "../../../scripts/oauth-client-token.mjs";
 
 const apiBaseUrl = "https://api.example.test";
 const clientId = "cli_blog_approval";
@@ -17,6 +20,19 @@ function environment() {
 }
 
 describe("deployment OAuth Client Credentials helper", () => {
+	it("allows a validated build-specific token environment variable name", () => {
+		expect(
+			tokenOutputVariableName({
+				OAUTH_TOKEN_ENV_NAME: "SNOW_BASE_JSON_DATASETS_TOKEN",
+			}),
+		).toBe("SNOW_BASE_JSON_DATASETS_TOKEN");
+		expect(() =>
+			tokenOutputVariableName({
+				OAUTH_TOKEN_ENV_NAME: "GITHUB_ENV\nINJECTED=x",
+			}),
+		).toThrow("OAuth token output variable name is invalid.");
+	});
+
 	it("requests only the sorted scopes and validates the token lifetime", async () => {
 		const fetchImpl: typeof fetch = async (input, init) => {
 			expect(String(input)).toBe(`${apiBaseUrl}/api/v1/oauth/token`);

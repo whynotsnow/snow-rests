@@ -32,7 +32,7 @@ Snow Rests 使用以下环境变量：
 | 变量                                       | 用途                                                                                                              |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | `SNOW_BASE_JSON_DATASETS_BASE_URL`         | API 根地址，包含 `/api/v1/json-datasets`，例如 `https://api.whynotsnow.com/api/v1/json-datasets`。                |
-| `SNOW_BASE_JSON_DATASETS_TOKEN`            | 可选 Service OAuth access token。读取私有数据必需；只放在构建环境 secret 中，不得进入客户端变量、静态产物或日志。 |
+| `SNOW_BASE_JSON_DATASETS_TOKEN`            | Snow Rests Production candidate workflow 在执行 Astro/Vercel 构建前，从 Snow Base OAuth Client Credentials 临时换取的约 15 分钟 access token；不持久存入 Vercel，也不得进入客户端变量、静态产物或日志。 |
 | `SNOW_RESTS_JSON_DATASETS_REQUIRED`        | 设为 `true` 时严格启用集成，并要求 API 地址、read-scope token 和站点 bundle key 均已配置；设为 `false` 或留空时保留兼容模式。 |
 | `SNOW_RESTS_SITE_DATASET_BUNDLE`           | 可选接口聚合 key。设置后构建会额外读取这个管理员配置的聚合。                                                      |
 | `SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST` | 逗号分隔的数据集 ID 白名单。私有数据若要写入公开静态 HTML/JSON，必须同时列入此处。                                |
@@ -131,7 +131,7 @@ Snow Rests 在 Astro 构建阶段读取数据，校验通过后将数据和 data
 
 候选快照先写入 `.astro` 临时文件，只有 Astro 构建成功后才替换 last-known-good 快照。网络不可用时，可复用结构有效的本地 last-known-good 数据；鉴权失败、私有数据未列入发布白名单、JSON 或响应校验失败等情况应停止构建。不得发布半份快照，也不得让浏览器承担首屏加载数据的等待。
 
-首次接入 PRE 时应先配置 `SNOW_RESTS_JSON_DATASETS_REQUIRED=true`、API 地址、带 `json-datasets:read` scope 的 Service Client token 和 Admin 管理的站点 bundle key。严格模式缺少任何一项时，构建会在读取数据前失败，避免静默生成空快照。逐数据集的私有发布白名单仍须单独配置。未启用严格模式时，不配置数据集的本地开发和旧部署保持原有兼容行为。
+首次启用 Production 快照时，先在 Snow Base Admin 建立只含 `json-datasets:read` scope 的 Production OAuth Client，再把 Client ID 配入 Snow Rests GitHub `production` Environment variable `SNOW_BASE_JSON_DATASETS_CLIENT_ID`，把一次性签发的 Client Secret 配入同一 Environment secret `SNOW_BASE_JSON_DATASETS_CLIENT_SECRET`。Production candidate workflow 会在每次 Vercel build 前向 Snow Base `/api/v1/oauth/token` 申请约 15 分钟的 access token，并只将其注入当前 runner 的 `SNOW_BASE_JSON_DATASETS_TOKEN` 环境变量。不要将这个短期 access token 写入 Vercel 持久环境变量；到期后后续构建会鉴权失败。Vercel Production 仍需配置 `SNOW_RESTS_JSON_DATASETS_REQUIRED=true`、API 数据集根地址、接口聚合 key 和逐数据集私有发布 allowlist。严格模式缺少任何必需项时，构建会在读取数据前失败，避免静默生成空快照。未启用严格模式时，不配置数据集的本地开发和旧部署保持原有兼容行为。
 
 修改映射、数据集内容、接口聚合或访问策略后，应执行一次新的 Snow Rests 构建与部署。Snow Base 不负责触发这一步，也不向 Snow Rests 发送版本通知。
 

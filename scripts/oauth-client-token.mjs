@@ -165,6 +165,14 @@ export async function requestOAuthClientToken({
 	};
 }
 
+export function tokenOutputVariableName(env = process.env) {
+	const name = env.OAUTH_TOKEN_ENV_NAME ?? "DEPLOYMENT_SERVICE_TOKEN";
+	if (!/^[A-Z_][A-Z0-9_]*$/u.test(name)) {
+		throw new Error("OAuth token output variable name is invalid.");
+	}
+	return name;
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
 	try {
 		const result = await requestOAuthClientToken();
@@ -175,7 +183,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 		}
 		appendFileSync(
 			process.env.GITHUB_ENV,
-			`DEPLOYMENT_SERVICE_TOKEN=${result.accessToken}\n`,
+			`${tokenOutputVariableName()}=${result.accessToken}\n`,
 		);
 		if (process.env.GITHUB_ACTIONS === "true") {
 			console.log(`::add-mask::${result.accessToken}`);
