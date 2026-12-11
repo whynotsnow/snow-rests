@@ -21,6 +21,7 @@
 | [内容编写指南](./developers/content-guide.md) | 文章 schema、frontmatter、分类标签、草稿和资源规则。 |
 | [分类管理](./developers/category-management.md) | 分类新增、展示资产、Tag 治理、路由验证和数据库迁移边界。 |
 | [配置说明](./developers/configuration.md) | 站点配置、环境变量、特色页面和 URL 工具。 |
+| [Snow Base JSON 数据集对接](./developers/snow-base-json-dataset-integration.md) | 构建期文章与站点数据集读取、环境配置、发布白名单和失败回退。 |
 | [维护指南](./developers/maintenance.md) | 定期检查、依赖更新、生成文件和高风险区域。 |
 | [项目维护与许可证说明](./developers/project-lineage.md) | 项目维护范围、开源许可证归属和外部代码审查原则。 |
 | [Twikoo 评论组件维护方案](./developers/twikoo-maintenance.md) | Twikoo vendored CSS、主题变量桥接、升级和验证流程。 |

@@ -42,6 +42,7 @@ describe("build dataset snapshots", () => {
 			async (input: URL | RequestInfo, init?: RequestInit) => {
 				requests.push(new Request(input, init));
 				return Response.json({
+					schemaVersion: 1,
 					complete: true,
 					nextCursor: null,
 					queryDigest:
@@ -79,9 +80,30 @@ describe("build dataset snapshots", () => {
 		]);
 	});
 
+	it("rejects a resource snapshot with an unsupported schema version", async () => {
+		vi.stubGlobal("fetch", async () =>
+			Response.json({
+				schemaVersion: 2,
+				complete: true,
+				nextCursor: null,
+				queryDigest:
+					"sha256:fd9a45354891017a40e8e1d6a5dca6dcf510e553c195e74d72e9bacb653f5f03",
+				snapshotDigest: `sha256:${"d".repeat(64)}`,
+				resources: { article: { "/posts/a/": {} } },
+			}),
+		);
+		await expect(
+			loadBuildDatasetSnapshots(["/posts/a/"], {
+				SNOW_BASE_JSON_DATASETS_BASE_URL:
+					"https://api.example/api/v1/json-datasets",
+			}),
+		).rejects.toThrow(/incomplete or has an invalid shape/u);
+	});
+
 	it("requires explicit approval before statically publishing private dataset values", async () => {
 		vi.stubGlobal("fetch", async () =>
 			Response.json({
+				schemaVersion: 1,
 				complete: true,
 				nextCursor: null,
 				queryDigest:
@@ -122,6 +144,7 @@ describe("build dataset snapshots", () => {
 			async (input: URL | RequestInfo, init?: RequestInit) => {
 				request = new Request(input, init);
 				return Response.json({
+					schemaVersion: 1,
 					complete: true,
 					nextCursor: null,
 					queryDigest:
@@ -182,6 +205,19 @@ describe("build dataset snapshots", () => {
 		expect(JSON.stringify(result)).not.toContain("build-secret");
 	});
 
+	it("requires the configured bundle response to identify the requested bundle", async () => {
+		vi.stubGlobal("fetch", async () =>
+			Response.json({ bundleKey: "other", items: {} }),
+		);
+		await expect(
+			loadBuildDatasetSnapshots([], {
+				SNOW_BASE_JSON_DATASETS_BASE_URL:
+					"https://api.example/api/v1/json-datasets",
+				SNOW_RESTS_SITE_DATASET_BUNDLE: "site",
+			}),
+		).rejects.toThrow(/site bundle response has an invalid shape/u);
+	});
+
 	it("validates the Umami article data shape and does not default missing counts", () => {
 		expect(readUmamiStats({ "umami-stats": [publicStats] })).toEqual({
 			pageviews: 12,
@@ -199,6 +235,24 @@ describe("build dataset snapshots", () => {
 		const result = await loadBuildDatasetSnapshots(["posts/a.md"], {});
 		expect(result.enabled).toBe(false);
 		expect(result.articles).toEqual({});
+	});
+
+	it("fails closed when required dataset integration is missing credentials or bundle config", async () => {
+		await expect(
+			loadBuildDatasetSnapshots([], {
+				SNOW_RESTS_JSON_DATASETS_REQUIRED: "true",
+				SNOW_BASE_JSON_DATASETS_BASE_URL:
+					"https://api.example/api/v1/json-datasets",
+			}),
+		).rejects.toThrow(/SNOW_BASE_JSON_DATASETS_TOKEN is required/u);
+		await expect(
+			loadBuildDatasetSnapshots([], {
+				SNOW_RESTS_JSON_DATASETS_REQUIRED: "true",
+				SNOW_BASE_JSON_DATASETS_BASE_URL:
+					"https://api.example/api/v1/json-datasets",
+				SNOW_BASE_JSON_DATASETS_TOKEN: "build-secret",
+			}),
+		).rejects.toThrow(/SNOW_RESTS_SITE_DATASET_BUNDLE is required/u);
 	});
 
 	it("uses the validated local snapshot when the remote source is unavailable", async () => {
@@ -226,6 +280,7 @@ describe("build dataset snapshots", () => {
 	it("rejects a malformed music dataset before it can become the snapshot", async () => {
 		vi.stubGlobal("fetch", async () =>
 			Response.json({
+				bundleKey: "site",
 				items: {
 					"music-playlist": {
 						...publicStats,

@@ -1,0 +1,143 @@
+# Snow Rests JSON 数据集对接
+
+本文说明 Snow Rests 如何在 Astro 构建时读取 Snow Base 管理的 JSON 数据集。Snow Base 负责保存、版本化、授权和分发 JSON；它不读取文章正文、不负责数据刷新时机，也不触发 Snow Rests 构建。
+
+## 使用边界
+
+- 文章标题、正文、分类、标签、归档与 canonical URL 仍由 Snow Rests 内容管线生成。
+- 文章数据集只存文章页面附加的 JSON，例如构建时使用的统计快照；不复制文章本身。
+- `datasetType` 表示数据进入 Snow Base 的方式（内部管理或外部来源拉取），不是读取权限。Snow Rests 可以读取两种类型。
+- `accessPolicy` 决定读取权限。公开数据可匿名读取；私有数据需要带 `json-datasets:read` scope 的 Snow OAuth Service Client。
+- Snow Rests 只调用 Snow Base Public API，不直接访问 Snow Base 的 Platform D1，也不直接请求外部来源地址。
+- Snow Base 数据变更不会自动更新已部署页面。管理员提交数据后，需要重新运行 Snow Rests 构建和部署。
+
+## 数据映射
+
+Snow Base 资源映射使用三个字段：
+
+| 字段           | Snow Rests 用法                                                            |
+| -------------- | -------------------------------------------------------------------------- |
+| `resourceKind` | 逐文章固定为 `article`。                                                   |
+| `resourceKey`  | 文章稳定 canonical path，例如 `/posts/example/`；不含域名、query 或 hash。 |
+| `slotKey`      | 由消费方约定的附加数据名称，例如 `umami-stats`。                           |
+
+Snow Rests 与 Twikoo 使用同一类路径身份。域名变更不改变关联；文章路径确需变更时，管理员需要显式迁移 Snow Base 映射。Snow Rests 从当前已发布的 ContentStore 生成 key 清单，不能从草稿生成映射请求。
+
+Snow Base 不解释 slot 内部的 JSON 结构。Snow Rests 应在自己的构建服务中按 slot 校验数据格式，并将内容附加到相应页面。站点级数据（例如音乐播放列表）应映射到站点资源或放进管理员明确配置的接口聚合，不要伪装成文章数据。
+
+## 构建时配置
+
+Snow Rests 使用以下环境变量：
+
+| 变量                                       | 用途                                                                                                              |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `SNOW_BASE_JSON_DATASETS_BASE_URL`         | API 根地址，包含 `/api/v1/json-datasets`，例如 `https://api.whynotsnow.com/api/v1/json-datasets`。                |
+| `SNOW_BASE_JSON_DATASETS_TOKEN`            | 可选 Service OAuth access token。读取私有数据必需；只放在构建环境 secret 中，不得进入客户端变量、静态产物或日志。 |
+| `SNOW_RESTS_JSON_DATASETS_REQUIRED`        | 设为 `true` 时严格启用集成，并要求 API 地址、read-scope token 和站点 bundle key 均已配置；设为 `false` 或留空时保留兼容模式。 |
+| `SNOW_RESTS_SITE_DATASET_BUNDLE`           | 可选接口聚合 key。设置后构建会额外读取这个管理员配置的聚合。                                                      |
+| `SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST` | 逗号分隔的数据集 ID 白名单。私有数据若要写入公开静态 HTML/JSON，必须同时列入此处。                                |
+
+公开数据集可不带 token 读取。拿到私有数据的读取凭证不等于允许向访客发布；静态构建会检查每个私有数据集 ID 是否在发布白名单中，不满足时构建失败。
+
+## 逐文章批量读取
+
+Snow Rests 对文章键按最多 500 个一批调用通用资源快照接口。响应必须为 `schemaVersion: 1`；不支持的版本会使构建失败：
+
+```http
+POST {SNOW_BASE_JSON_DATASETS_BASE_URL}/resources:snapshot
+Authorization: Bearer <service-access-token>
+Content-Type: application/json
+Accept: application/json
+```
+
+请求体：
+
+```json
+{
+  "resources": [
+    {
+      "kind": "article",
+      "keys": ["/posts/example/", "/posts/another/"]
+    }
+  ]
+}
+```
+
+成功响应的关键结构：
+
+```json
+{
+  "schemaVersion": 1,
+  "complete": true,
+  "nextCursor": null,
+  "queryDigest": "sha256:<64 lowercase hex characters>",
+  "snapshotDigest": "sha256:<64 lowercase hex characters>",
+  "resources": {
+    "article": {
+      "/posts/example/": {
+        "umami-stats": [
+          {
+            "entryKey": "umami-stats",
+            "articleKey": "/posts/example/",
+            "resourceKind": "article",
+            "datasetId": "<stable Snow Base dataset ID>",
+            "revision": 2,
+            "digest": "sha256:<64 lowercase hex characters>",
+            "accessPolicy": "private",
+            "value": { "pageviews": 120, "visitors": 48, "visits": 63 }
+          }
+        ]
+      },
+      "/posts/another/": {}
+    }
+  }
+}
+```
+
+每个已请求 key 都必须出现在响应中；没有映射的文章对应空对象。一个 slot 可有多个数据集，因此其值是数组。消费端应校验 `complete === true`、`nextCursor === null`、`queryDigest` 与本批请求匹配、响应 key 集合完整，以及每个成员的 ID、正整数 revision、摘要和 JSON 值。一次最多 500 个 key、20 种资源类型、2,000 条结果和 8 MiB 响应体；超过限制会整批返回错误，不会返回部分结果。更大的文章集合应按稳定顺序分批请求，并在全部批次成功后再使用结果。
+
+私有成员对匿名读取表现为 404，避免泄露资源存在性。请求失败、响应不完整或摘要不匹配时，不能把部分结果当作成功构建。
+
+## 接口聚合读取
+
+站点级接口聚合只包含 Admin 明确选中的数据集，不会自动收集所有数据集。配置 `SNOW_RESTS_SITE_DATASET_BUNDLE` 后读取：
+
+```http
+GET {SNOW_BASE_JSON_DATASETS_BASE_URL}/site-bundles/{bundleKey}
+Authorization: Bearer <service-access-token>
+Accept: application/json
+```
+
+响应中的 `bundleKey` 必须与请求的 key 一致；`items` 按管理员配置的 member key 索引，每项包含 `datasetId`、`revision`、`digest`、`accessPolicy` 和原始 `value`。单个聚合最多 50 个成员。若组合包含私有成员，必须使用具备读取 scope 的 Service Client；匿名调用不能通过聚合间接读取私有值。
+
+Snow Rests 当前构建校验要求聚合成员具有正整数 revision。因此，给 Snow Rests 使用的聚合应配置必需成员；暂不将带合成 revision `0` 的 optional fallback 作为 Snow Rests 构建输入。
+
+逐文章资源快照与接口聚合用途不同：文章快照按 Snow Rests 提供的 key 集合返回所有已映射附加数据；接口聚合只返回预先选定的站点级成员。不要依赖接口聚合代替遍历所有文章数据。
+
+## 单数据集读取与缓存校验
+
+需要单独读取时可使用：
+
+```http
+GET {SNOW_BASE_JSON_DATASETS_BASE_URL}/{datasetId}
+GET {SNOW_BASE_JSON_DATASETS_BASE_URL}/{datasetId}/versions/{revision}
+```
+
+第一个路径返回当前 revision，第二个返回指定不可变历史版本；响应正文就是原始 JSON。响应包含 `ETag`、`X-JSON-Dataset-Id`、`X-JSON-Dataset-Revision` 和 `X-JSON-Dataset-Digest`。可以发送 `If-None-Match` 获取 `304 Not Modified`。历史版本只读，Snow Base 不提供回滚写入操作。
+
+## 构建快照与失败处理
+
+Snow Rests 在 Astro 构建阶段读取数据，校验通过后将数据和 dataset ID/revision/digest provenance 写入本地构建快照，并把文章附加值序列化进对应静态页面。站点组合数据可导出到静态 `/api/json-datasets.json`；文章登记清单 `/api/article-datasets.json` 只提供标题和 canonical path，供 Admin 搜索映射使用。
+
+候选快照先写入 `.astro` 临时文件，只有 Astro 构建成功后才替换 last-known-good 快照。网络不可用时，可复用结构有效的本地 last-known-good 数据；鉴权失败、私有数据未列入发布白名单、JSON 或响应校验失败等情况应停止构建。不得发布半份快照，也不得让浏览器承担首屏加载数据的等待。
+
+首次接入 PRE 时应先配置 `SNOW_RESTS_JSON_DATASETS_REQUIRED=true`、API 地址、带 `json-datasets:read` scope 的 Service Client token 和 Admin 管理的站点 bundle key。严格模式缺少任何一项时，构建会在读取数据前失败，避免静默生成空快照。逐数据集的私有发布白名单仍须单独配置。未启用严格模式时，不配置数据集的本地开发和旧部署保持原有兼容行为。
+
+修改映射、数据集内容、接口聚合或访问策略后，应执行一次新的 Snow Rests 构建与部署。Snow Base 不负责触发这一步，也不向 Snow Rests 发送版本通知。
+
+## 当前 API 与兼容路径
+
+- 推荐的新文章批量接口：`POST /api/v1/json-datasets/resources:snapshot`。
+- 旧文章专用接口 `POST /api/v1/json-datasets/articles:batch` 继续保留兼容；新消费代码使用通用资源快照接口。
+- 当前接口聚合读取仍使用兼容路径 `GET /api/v1/json-datasets/site-bundles/:key`；Admin 页面名称为“接口聚合”。
+- Snow Base 的 JSON 数据集外部读取接口属于 Public API；Go Pages 内部共享数据读取则使用受保护 Admin/API 与 Service Binding，不应复制成 Snow Rests 的跨服务直连模式。

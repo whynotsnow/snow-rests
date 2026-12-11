@@ -5,6 +5,7 @@ interface ImportMetaEnv {
 	readonly UMAMI_SHARE_URL?: string;
 	readonly SNOW_BASE_JSON_DATASETS_BASE_URL?: string;
 	readonly SNOW_BASE_JSON_DATASETS_TOKEN?: string;
+	readonly SNOW_RESTS_JSON_DATASETS_REQUIRED?: string;
 	readonly SNOW_RESTS_SITE_DATASET_BUNDLE?: string;
 	readonly SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST?: string;
 	readonly GTM_ID?: string;
