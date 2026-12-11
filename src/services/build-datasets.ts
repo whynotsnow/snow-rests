@@ -170,7 +170,7 @@ export function validateBuildDatasetSnapshot(
 
 export function createBuildDatasetSnapshot(
 	data: BuildDatasetSnapshots,
-	generatedAt = new Date().toISOString(),
+	generatedAt: string = new Date().toISOString(),
 ): BuildDatasetSnapshotEnvelope {
 	const payload = snapshotPayload(data);
 	return {

@@ -47,10 +47,16 @@ describe("post detail canonical static paths", () => {
 		const posts = [post("plain"), post("legacy-name", "canonical-name")];
 
 		expect(buildPostDetailStaticPathItems(posts)).toEqual([
-			{ params: { slug: "plain" }, props: { postId: "plain" } },
+			{
+				params: { slug: "plain" },
+				props: { postId: "plain", articleKey: "/posts/plain/" },
+			},
 			{
 				params: { slug: "canonical-name" },
-				props: { postId: "legacy-name" },
+				props: {
+					postId: "legacy-name",
+					articleKey: "/posts/canonical-name/",
+				},
 			},
 		]);
 	});
