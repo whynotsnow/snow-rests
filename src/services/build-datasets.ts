@@ -338,7 +338,7 @@ export function loadBuildDatasetSnapshots(
 	env: {
 		SNOW_BASE_JSON_DATASETS_BASE_URL?: string;
 		SNOW_BASE_JSON_DATASETS_TOKEN?: string;
-		SNOW_RESTS_JSON_DATASETS_REQUIRED?: string;
+		SNOW_RESTS_JSON_DATASETS_REQUIRED?: string | boolean;
 		SNOW_RESTS_SITE_DATASET_BUNDLE?: string;
 		SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST?: string;
 	} = import.meta.env,
@@ -361,13 +361,17 @@ async function loadBuildDatasetSnapshotsUncached(
 	env: {
 		SNOW_BASE_JSON_DATASETS_BASE_URL?: string;
 		SNOW_BASE_JSON_DATASETS_TOKEN?: string;
-		SNOW_RESTS_JSON_DATASETS_REQUIRED?: string;
+		SNOW_RESTS_JSON_DATASETS_REQUIRED?: string | boolean;
 		SNOW_RESTS_SITE_DATASET_BUNDLE?: string;
 		SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST?: string;
 	},
 ): Promise<BuildDatasetSnapshots> {
 	const bundleKey = env.SNOW_RESTS_SITE_DATASET_BUNDLE?.trim();
-	const required = env.SNOW_RESTS_JSON_DATASETS_REQUIRED?.trim();
+	const requiredValue = env.SNOW_RESTS_JSON_DATASETS_REQUIRED;
+	const required =
+		typeof requiredValue === "boolean"
+			? String(requiredValue)
+			: requiredValue?.trim();
 	if (required && required !== "true" && required !== "false")
 		throw new Error(
 			"SNOW_RESTS_JSON_DATASETS_REQUIRED must be true or false.",

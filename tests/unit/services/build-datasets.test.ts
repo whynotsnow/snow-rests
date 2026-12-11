@@ -255,6 +255,22 @@ describe("build dataset snapshots", () => {
 		).rejects.toThrow(/SNOW_RESTS_SITE_DATASET_BUNDLE is required/u);
 	});
 
+	it("accepts boolean values for the required dataset integration switch", async () => {
+		await expect(
+			loadBuildDatasetSnapshots([], {
+				SNOW_RESTS_JSON_DATASETS_REQUIRED: true,
+				SNOW_BASE_JSON_DATASETS_BASE_URL:
+					"https://api.example/api/v1/json-datasets",
+			}),
+		).rejects.toThrow(/SNOW_BASE_JSON_DATASETS_TOKEN is required/u);
+
+		await expect(
+			loadBuildDatasetSnapshots([], {
+				SNOW_RESTS_JSON_DATASETS_REQUIRED: false,
+			}),
+		).resolves.toMatchObject({ enabled: false, articles: {}, site: {} });
+	});
+
 	it("uses the validated local snapshot when the remote source is unavailable", async () => {
 		vi.stubGlobal("fetch", async () => {
 			throw new TypeError("network unavailable");
