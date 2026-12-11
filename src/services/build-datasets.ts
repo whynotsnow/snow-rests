@@ -30,6 +30,11 @@ export type BuildDatasetSnapshotEnvelope = Readonly<{
 }>;
 
 type DatasetApiResponse = {
+	complete?: boolean;
+	nextCursor?: string | null;
+	queryDigest?: string;
+	snapshotDigest?: string;
+	resources?: Record<string, unknown>;
 	items?: Record<string, unknown>;
 	bundleKey?: string;
 };
@@ -50,7 +55,7 @@ function isBuildDatasetItem(value: unknown): value is BuildDatasetItem {
 	);
 }
 
-const maximumBatchSize = 100;
+const maximumBatchSize = 500;
 const maximumResponseBytes = 8 * 1024 * 1024;
 const snapshotPath = resolve(
 	process.cwd(),
@@ -320,6 +325,13 @@ function datasetUrl(baseUrl: string, path: string): URL {
 	return new URL(`${basePath}/${path}`, base.origin);
 }
 
+function articleQueryDigest(keys: readonly string[]): string {
+	const payload = JSON.stringify([
+		{ kind: "article", keys: [...keys].sort() },
+	]);
+	return `sha256:${createHash("sha256").update(payload).digest("hex")}`;
+}
+
 export function loadBuildDatasetSnapshots(
 	articleKeys: readonly string[],
 	env: {
@@ -397,15 +409,20 @@ async function loadBuildDatasetSnapshotsUncached(
 			const chunk = articleKeys.slice(offset, offset + maximumBatchSize);
 			let response: Response;
 			try {
-				response = await fetch(datasetUrl(baseUrl, "articles:batch"), {
-					method: "POST",
-					headers: new Headers({
-						...Object.fromEntries(headers.entries()),
-						"Content-Type": "application/json",
-					}),
-					body: JSON.stringify({ articleKeys: chunk }),
-					signal: AbortSignal.timeout(20_000),
-				});
+				response = await fetch(
+					datasetUrl(baseUrl, "resources:snapshot"),
+					{
+						method: "POST",
+						headers: new Headers({
+							...Object.fromEntries(headers.entries()),
+							"Content-Type": "application/json",
+						}),
+						body: JSON.stringify({
+							resources: [{ kind: "article", keys: chunk }],
+						}),
+						signal: AbortSignal.timeout(20_000),
+					},
+				);
 			} catch (error) {
 				throw new UnavailableDatasetSourceError(
 					"JSON dataset source is unavailable.",
@@ -414,14 +431,35 @@ async function loadBuildDatasetSnapshotsUncached(
 			}
 			const payload = await readJsonResponse(response);
 			if (
-				!payload.items ||
-				typeof payload.items !== "object" ||
-				Array.isArray(payload.items)
+				payload.complete !== true ||
+				payload.nextCursor !== null ||
+				typeof payload.queryDigest !== "string" ||
+				!/^sha256:[a-f0-9]{64}$/u.test(payload.queryDigest) ||
+				payload.queryDigest !== articleQueryDigest(chunk) ||
+				typeof payload.snapshotDigest !== "string" ||
+				!/^sha256:[a-f0-9]{64}$/u.test(payload.snapshotDigest) ||
+				!payload.resources ||
+				typeof payload.resources !== "object" ||
+				Array.isArray(payload.resources)
 			)
 				throw new Error(
-					"JSON dataset article response has an invalid shape.",
+					"JSON dataset resource snapshot is incomplete or has an invalid shape.",
 				);
-			for (const [articleKey, slots] of Object.entries(payload.items)) {
+			const articleItems = payload.resources.article;
+			if (
+				!articleItems ||
+				typeof articleItems !== "object" ||
+				Array.isArray(articleItems)
+			)
+				throw new Error(
+					"JSON dataset article snapshot has an invalid shape.",
+				);
+			if (
+				Object.keys(articleItems).length !== chunk.length ||
+				chunk.some((articleKey) => !(articleKey in articleItems))
+			)
+				throw new Error("JSON dataset article snapshot is incomplete.");
+			for (const [articleKey, slots] of Object.entries(articleItems)) {
 				if (
 					!chunk.includes(articleKey) ||
 					!slots ||

@@ -10,6 +10,7 @@ export async function GET(): Promise<Response> {
 	return Response.json(manifest, {
 		headers: {
 			"Cache-Control": "public, max-age=0, must-revalidate",
+			"Access-Control-Allow-Origin": "*",
 			"Content-Type": "application/json; charset=utf-8",
 		},
 	});
