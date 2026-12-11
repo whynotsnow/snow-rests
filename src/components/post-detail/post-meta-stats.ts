@@ -120,6 +120,7 @@ function renderIfActive(
 }
 
 onPageLifecycle("first-load", () => void updatePostStats());
+onPageLifecycle("content-replace", () => void updatePostStats());
 onPageLifecycle("page-view", () => void updatePostStats());
 
 window.addEventListener("pageshow", (event) => {
