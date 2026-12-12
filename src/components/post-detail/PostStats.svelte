@@ -11,23 +11,33 @@
 		pageViews: string;
 		visitors: string;
 		visits: string;
-		loading: string;
 		unavailable: string;
 	};
 
 	let stats = initialStats;
 	let requestFailed = false;
 	let active = true;
+	let updateVersion = 0;
 	$: display = stats
 		? `${labels.pageViews} ${stats.pageviews.toLocaleString()} · ${labels.visitors} ${stats.visitors.toLocaleString()} · ${labels.visits} ${stats.visits.toLocaleString()}`
 		: buildDatasetMode || requestFailed
 			? labels.unavailable
-			: labels.loading;
+			: "";
+
+	function statsChanged(current: PageStats | null, next: PageStats): boolean {
+		return (
+			!current ||
+			current.pageviews !== next.pageviews ||
+			current.visitors !== next.visitors ||
+			current.visits !== next.visits
+		);
+	}
 
 	async function revalidate() {
 		const freshStats = await refreshPostStats(path);
 		if (!active) return;
 		if (freshStats) {
+			if (statsChanged(stats, freshStats)) updateVersion += 1;
 			stats = freshStats;
 			requestFailed = false;
 		} else if (!stats) {
@@ -55,5 +65,37 @@
 </script>
 
 <span>
-	<span class="page-views-display" aria-live="polite">{display}</span>
+	<span class="page-views-display" aria-live="polite">
+		{#key updateVersion}
+			<span
+				class={updateVersion > 0
+					? "post-stats__updated"
+					: "post-stats__value"}>{display}</span
+			>
+		{/key}
+	</span>
 </span>
+
+<style>
+	.post-stats__updated {
+		display: inline-block;
+		animation: post-stats-update 180ms ease-out;
+	}
+
+	@keyframes post-stats-update {
+		from {
+			opacity: 0.45;
+			transform: translateY(1px);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.post-stats__updated {
+			animation: none;
+		}
+	}
+</style>

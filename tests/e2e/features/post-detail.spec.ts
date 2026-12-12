@@ -279,6 +279,8 @@ test("article stats ignore a delayed response from the previous Swup route", asy
 			),
 		)
 		.toBe(1);
+	const stats = page.locator(".umami-page-views .page-views-display");
+	await expect(stats).not.toContainText("统计加载中...");
 	await page
 		.locator(`.post-content a[href="${E2E_POSTS.writing.path}"]`)
 		.click();
@@ -292,7 +294,22 @@ test("article stats ignore a delayed response from the previous Swup route", asy
 			),
 		)
 		.toBe(2);
+	await expect(stats).not.toContainText("统计加载中...");
 
+	const fadeStarted = stats.evaluate(
+		(element) =>
+			new Promise<boolean>((resolve) => {
+				const timeout = window.setTimeout(() => resolve(false), 1500);
+				element.addEventListener(
+					"animationstart",
+					() => {
+						window.clearTimeout(timeout);
+						resolve(true);
+					},
+					{ once: true },
+				);
+			}),
+	);
 	await page.evaluate(() => {
 		const resolvers = (
 			window as unknown as Window & {
@@ -317,9 +334,9 @@ test("article stats ignore a delayed response from the previous Swup route", asy
 			visits: 234,
 		});
 	});
-	const stats = page.locator(".umami-page-views .page-views-display");
 	await expect(stats).toContainText("654");
 	await expect(stats).not.toContainText("999");
+	expect(await fadeStarted).toBe(true);
 });
 
 test("post detail exposes one canonical route", async ({ page, request }) => {
