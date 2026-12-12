@@ -210,6 +210,27 @@ async function readOptionalSnapshot(
 	}
 }
 
+function hasPersistedSnapshotData(
+	snapshot: BuildDatasetSnapshotEnvelope,
+): boolean {
+	return (
+		snapshot.generatedAt !== null ||
+		snapshot.sourceRevision !== null ||
+		snapshot.provenance.length > 0 ||
+		Object.keys(snapshot.articles).length > 0 ||
+		Object.keys(snapshot.site).length > 0
+	);
+}
+
+export function resolveLocalBuildDatasetSnapshots(
+	snapshot: BuildDatasetSnapshotEnvelope | null,
+	allowlist: ReadonlySet<string>,
+): BuildDatasetSnapshots {
+	if (!snapshot || !hasPersistedSnapshotData(snapshot))
+		return { enabled: false, articles: {}, site: {}, provenance: [] };
+	return applyPublicationAllowlist({ enabled: true, ...snapshot }, allowlist);
+}
+
 export async function readBuildDatasetSnapshotForRender(
 	env: { SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST?: string } = import.meta
 		.env,
@@ -387,14 +408,17 @@ async function loadBuildDatasetSnapshotsUncached(
 		);
 		requiredEnv("SNOW_RESTS_SITE_DATASET_BUNDLE", bundleKey);
 	}
-	if (!bundleKey && !env.SNOW_BASE_JSON_DATASETS_BASE_URL?.trim())
-		return { enabled: false, articles: {}, site: {}, provenance: [] };
 	const allowlist = new Set(
 		(env.SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST ?? "")
 			.split(",")
 			.map((id) => id.trim())
 			.filter(Boolean),
 	);
+	if (!bundleKey && !env.SNOW_BASE_JSON_DATASETS_BASE_URL?.trim())
+		return resolveLocalBuildDatasetSnapshots(
+			await readOptionalSnapshot(snapshotPath),
+			allowlist,
+		);
 	if (articleKeys.length === 0 && !bundleKey) {
 		const lastKnownGood =
 			(await readOptionalSnapshot(candidatePath)) ??

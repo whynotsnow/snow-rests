@@ -4,6 +4,7 @@ import {
 	createBuildDatasetSnapshot,
 	loadBuildDatasetSnapshots,
 	readUmamiStats,
+	resolveLocalBuildDatasetSnapshots,
 	validateBuildDatasetSnapshot,
 } from "@/services/build-datasets";
 
@@ -235,6 +236,31 @@ describe("build dataset snapshots", () => {
 		const result = await loadBuildDatasetSnapshots(["posts/a.md"], {});
 		expect(result.enabled).toBe(false);
 		expect(result.articles).toEqual({});
+	});
+
+	it("uses a populated last-known-good snapshot when the remote source is not configured", () => {
+		const localSnapshot = createBuildDatasetSnapshot(
+			{
+				enabled: true,
+				articles: { "/posts/a/": { "umami-stats": [publicStats] } },
+				site: {},
+				provenance: [
+					{
+						datasetId: publicStats.datasetId,
+						revision: publicStats.revision,
+						digest: publicStats.digest,
+					},
+				],
+			},
+			"2026-12-12T00:00:00.000Z",
+		);
+
+		expect(
+			resolveLocalBuildDatasetSnapshots(localSnapshot, new Set()),
+		).toMatchObject({
+			enabled: true,
+			articles: { "/posts/a/": { "umami-stats": [publicStats] } },
+		});
 	});
 
 	it("fails closed when required dataset integration is missing credentials or bundle config", async () => {
