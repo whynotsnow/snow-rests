@@ -132,7 +132,6 @@ export async function getPostDetailPageData(
 			hasCover: Boolean(raw.data.image),
 			canonicalPath: new URL(index.route.canonicalUrl, siteConfig.siteURL)
 				.pathname,
-			buildDatasetMode: buildDatasets?.enabled ?? false,
 			pageStats: readUmamiStats(
 				buildDatasets?.articles[datasetKey] ?? {},
 			),

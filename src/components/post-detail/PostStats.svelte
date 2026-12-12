@@ -10,11 +10,11 @@
 
 	export let path: string;
 	export let initialStats: PageStats | null;
-	export let buildDatasetMode: boolean;
 	export let labels: {
 		pageViews: string;
 		visitors: string;
 		visits: string;
+		loading: string;
 		unavailable: string;
 	};
 
@@ -152,8 +152,10 @@
 					{/if}
 				{/key}
 			</span>
-		{:else if buildDatasetMode || requestFailed}
+		{:else if requestFailed}
 			{labels.unavailable}
+		{:else}
+			{labels.loading}
 		{/if}
 	</span>
 </span>

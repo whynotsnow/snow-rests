@@ -60,7 +60,6 @@ export type PostDetailHeaderViewModel = {
 	minutes: number;
 	hasCover: boolean;
 	canonicalPath: string;
-	buildDatasetMode: boolean;
 	pageStats: Readonly<{
 		pageviews: number;
 		visitors: number;

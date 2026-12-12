@@ -6,9 +6,9 @@ import { formatDateToYYYYMMDD } from "@utils/date-utils";
 import type { PostDetailHeaderViewModel } from "@/services/post-detail/types";
 import PostStats from "@components/post-detail/PostStats.svelte";
 
-type Props = Pick<PostDetailHeaderViewModel, "id" | "published" | "updated" | "category" | "tags" | "words" | "minutes" | "canonicalPath" | "buildDatasetMode" | "pageStats">;
+type Props = Pick<PostDetailHeaderViewModel, "id" | "published" | "updated" | "category" | "tags" | "words" | "minutes" | "canonicalPath" | "pageStats">;
 
-const { id, published, updated, category, tags, words, minutes, canonicalPath, buildDatasetMode, pageStats } = Astro.props;
+const { id, published, updated, category, tags, words, minutes, canonicalPath, pageStats } = Astro.props;
 const publishedLabel = i18n(I18nKey.publishedAt);
 const updatedLabel = i18n(I18nKey.updatedAt);
 const publishedDate = formatDateToYYYYMMDD(published);
@@ -49,11 +49,11 @@ const updatedDate = updated ? formatDateToYYYYMMDD(updated) : undefined;
 				<PostStats
 					path={canonicalPath}
 					initialStats={pageStats ?? null}
-					buildDatasetMode={buildDatasetMode}
 					labels={{
 						pageViews: i18n(I18nKey.profileStatsPageViews),
 						visitors: i18n(I18nKey.profileStatsVisitors),
 						visits: i18n(I18nKey.profileStatsVisits),
+						loading: i18n(I18nKey.pageViewsLoading),
 						unavailable: i18n(I18nKey.pageViewsUnavailable),
 					}}
 					client:load

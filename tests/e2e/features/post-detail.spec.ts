@@ -266,8 +266,22 @@ test("article stats survive reloads and roll only changed numbers", async ({
 		};
 	});
 
-	await gotoPage(page, E2E_POSTS.writing.path);
+	const initialResponse = await page.request.get(E2E_POSTS.writing.path);
+	expect(initialResponse.ok()).toBe(true);
+	expect(await initialResponse.text()).toContain("统计加载中...");
+	await page.addInitScript(() => {
+		if (!sessionStorage.getItem("__postStatsCacheCleared")) {
+			localStorage.removeItem(
+				"snow-rests:post-stats:v1:/posts/fixture-markdown-writing/",
+			);
+			sessionStorage.setItem("__postStatsCacheCleared", "true");
+		}
+	});
+	await page.goto(E2E_POSTS.writing.path, {
+		waitUntil: "domcontentloaded",
+	});
 	const display = page.locator(".umami-page-views .page-views-display");
+	await expect(display).toContainText("统计加载中...");
 	await expect
 		.poll(() =>
 			page.evaluate(
@@ -277,7 +291,7 @@ test("article stats survive reloads and roll only changed numbers", async ({
 			),
 		)
 		.toBe(1);
-	await expect(display).not.toContainText("统计加载中...");
+	await expect(display).toContainText("统计加载中...");
 	await page.evaluate(() => {
 		const trackedWindow = window as unknown as Window & {
 			__resolveStats: ((stats: {
@@ -379,6 +393,60 @@ test("article stats survive reloads and roll only changed numbers", async ({
 	).toHaveCount(0);
 });
 
+test("article stats show loading fallback before the first request fails", async ({
+	page,
+}) => {
+	await page.route("**/js/umami-share.js", (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: "text/javascript",
+			body: "",
+		}),
+	);
+	await page.addInitScript(() => {
+		const trackedWindow = window as unknown as Window & {
+			__rejectStats?: (error: Error) => void;
+		};
+		window.umamiStats = {
+			getSiteStats: async () => ({
+				pageviews: 0,
+				visitors: 0,
+				visits: 0,
+			}),
+			getPageStats: () =>
+				new Promise((_resolve, reject) => {
+					trackedWindow.__rejectStats = reject;
+				}),
+			clearCache: () => {},
+		};
+	});
+
+	const initialResponse = await page.request.get(E2E_POSTS.writing.path);
+	expect(initialResponse.ok()).toBe(true);
+	expect(await initialResponse.text()).toContain("统计加载中...");
+	await page.goto(E2E_POSTS.writing.path, {
+		waitUntil: "domcontentloaded",
+	});
+	const display = page.locator(".umami-page-views .page-views-display");
+	await expect(display).toContainText("统计加载中...");
+	await page.waitForFunction(
+		() =>
+			typeof (
+				window as unknown as Window & {
+					__rejectStats?: (error: Error) => void;
+				}
+			).__rejectStats === "function",
+	);
+	await page.evaluate(() => {
+		(
+			window as unknown as Window & {
+				__rejectStats?: (error: Error) => void;
+			}
+		).__rejectStats?.(new Error("Umami unavailable"));
+	});
+	await expect(display).toHaveText("统计不可用");
+});
+
 test("article stats ignore a delayed response from the previous Swup route", async ({
 	page,
 }) => {
@@ -430,7 +498,7 @@ test("article stats ignore a delayed response from the previous Swup route", asy
 		)
 		.toBe(1);
 	const stats = page.locator(".umami-page-views .page-views-display");
-	await expect(stats).not.toContainText("统计加载中...");
+	await expect(stats).toContainText("统计加载中...");
 	await page
 		.locator(`.post-content a[href="${E2E_POSTS.writing.path}"]`)
 		.click();
@@ -444,7 +512,7 @@ test("article stats ignore a delayed response from the previous Swup route", asy
 			),
 		)
 		.toBe(2);
-	await expect(stats).not.toContainText("统计加载中...");
+	await expect(stats).toContainText("统计加载中...");
 
 	await page.evaluate(() => {
 		const resolvers = (
