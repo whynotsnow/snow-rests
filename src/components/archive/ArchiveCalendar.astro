@@ -9,6 +9,7 @@ import type {
 	ArchiveCalendarData,
 	ArchiveCalendarInitialView,
 } from "@/services/archive-calendar";
+import { buildArchiveCalendarInitialSnapshot } from "@/services/archive-calendar";
 import { url } from "@/utils/url";
 
 export interface Props {
@@ -58,6 +59,12 @@ const seasonForMonth = (month: number) =>
 				: "winter";
 const formatMonthLabel = (year: number, month: number) =>
 	isChinese ? `${year}年${month + 1}月` : `${monthNames[month]} ${year}`;
+const initialPeriodLabel = formatMonthLabel(initialView.year, initialView.month);
+const initialPeriodKey = `${initialView.year}-${String(initialView.month).padStart(2, "0")}`;
+const initialSnapshot = buildArchiveCalendarInitialSnapshot(
+	calendarData,
+	initialView,
+);
 const calendarClientData = JSON.stringify({
 	yearSuffix: isChinese ? "年" : " ",
 	postCountLabel: i18n(I18nKey.postsCount),
@@ -65,9 +72,9 @@ const calendarClientData = JSON.stringify({
 	archivesUrl,
 	dataUrl: `${url("/api/archive-calendar.json")}?v=${calendarData.dataVersion}`,
 	dataVersion: calendarData.dataVersion,
+	todayLabel: isChinese ? "今" : "Today",
+	initialSnapshot,
 }).replace(/</g, "\\u003c");
-const initialPeriodLabel = formatMonthLabel(initialView.year, initialView.month);
-const initialPeriodKey = `${initialView.year}-${String(initialView.month).padStart(2, "0")}`;
 ---
 
 <PanelCard id="calendar-widget" class={className} style={style}>
@@ -378,6 +385,7 @@ const initialPeriodKey = `${initialView.year}-${String(initialView.month).padSta
 	:global(.archive-calendar__day.is-adjacent) { border-style: dashed; border-color: color-mix(in srgb, var(--border-default) 76%, var(--accent) 10%); background: color-mix(in srgb, var(--surface-card) 62%, transparent); }
 	:global(.archive-calendar__day.is-adjacent .archive-calendar__day-number), :global(.archive-calendar__day.is-adjacent .archive-calendar__day-meta) { color: var(--archive-calendar-disabled); }
 	:global(.archive-calendar__day.is-today) { border-color: color-mix(in srgb, var(--accent) 68%, var(--archive-calendar-line)); background: color-mix(in srgb, var(--accent) 8%, var(--surface-card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent); }
+	:global(.archive-calendar__day.is-today-updated) { animation: archive-calendar-today-update 680ms var(--motion-ease-standard) both; }
 	:global(.archive-calendar__day.is-today .archive-calendar__day-number) { color: var(--accent); font-weight: var(--text-weight-bold); }
 	:global(.archive-calendar__day.is-selected), :global(.archive-calendar__day.is-selected:hover) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface-card)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 9%, transparent); }
 	:global(.archive-calendar__day-main) { display: grid; grid-column: 1; grid-row: 1; grid-template-rows: repeat(2, minmax(0, 1fr)); min-width: 0; height: 100%; }
@@ -424,6 +432,8 @@ const initialPeriodKey = `${initialView.year}-${String(initialView.month).padSta
 	.archive-calendar__day-link:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, var(--surface-card)); }
 	.archive-calendar__tooltip-close:focus-visible, .archive-calendar__day-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 	@keyframes archive-calendar-tooltip-in { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0; } }
+	@keyframes archive-calendar-today-update { 0% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 10%, transparent); } 45% { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 48%, transparent), 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent); } 100% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent); } }
+	@media (prefers-reduced-motion: reduce) { :global(.archive-calendar__day.is-today-updated) { animation: none; } }
 	.archive-calendar__period-summary { gap: var(--size-3); padding: var(--size-4); background: var(--archive-calendar-soft-fill); }
 	.archive-calendar__year-summary { gap: var(--size-1); }
 	:global(.archive-calendar__year-link) { appearance: none; cursor: pointer; font: inherit; }

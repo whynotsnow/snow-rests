@@ -1,6 +1,7 @@
 import type {
 	ArchiveCalendarDay,
 	ArchiveCalendarData,
+	ArchiveCalendarInitialSnapshot,
 } from "@/services/archive-calendar";
 import { navigateToPage } from "@/utils/navigation-utils";
 import { onPageLifecycle } from "@/utils/page-lifecycle";
@@ -12,11 +13,49 @@ interface ArchiveCalendarConfig {
 	archivesUrl: string;
 	dataUrl: string;
 	dataVersion: string;
+	todayLabel: string;
+	initialSnapshot: ArchiveCalendarInitialSnapshot;
 }
 
 const DATA_ID = "calendar-widget-data";
+const CALENDAR_SCHEMA_VERSION = 1;
 let activeController: AbortController | undefined;
+let activeFallbackController: AbortController | undefined;
 let activeWidget: HTMLElement | undefined;
+let activeArchivePath: string | undefined;
+let pendingCalendarFocus: (() => void) | undefined;
+const calendarResumeStates = new Map<
+	string,
+	{ period: string; focusDate?: string; focusId?: string }
+>();
+
+function rememberCalendarState(): void {
+	const widget = activeWidget;
+	const grid = widget?.querySelector<HTMLElement>("#calendar-grid");
+	const period = grid?.dataset.renderedPeriod;
+	if (!widget || !period || !activeArchivePath) return;
+	const active = document.activeElement;
+	const activeInsideCalendar =
+		active instanceof HTMLElement && widget.contains(active);
+	const day =
+		activeInsideCalendar && active instanceof HTMLElement
+			? active.closest<HTMLElement>(".archive-calendar__day[data-date]")
+			: null;
+	const previous = calendarResumeStates.get(activeArchivePath);
+	const focusDate = activeInsideCalendar
+		? day?.dataset.date
+		: previous?.focusDate;
+	const focusId = activeInsideCalendar
+		? active instanceof HTMLElement && active.id
+			? active.id
+			: undefined
+		: previous?.focusId;
+	calendarResumeStates.set(activeArchivePath, {
+		period,
+		...(focusDate ? { focusDate } : {}),
+		...(focusId ? { focusId } : {}),
+	});
+}
 
 function readCalendarConfig(): ArchiveCalendarConfig | null {
 	const dataElement = document.getElementById(DATA_ID);
@@ -49,18 +88,76 @@ function formatDateKey(dateKey: string, yearSuffix: string): string {
 	return `${year}${yearSuffix}${month}月${day}日`;
 }
 
+function getLocalDateKey(date: Date): string {
+	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function updateStaticTodayMarker(
+	widget: HTMLElement,
+	previousTodayKey: string,
+	date: Date,
+	todayLabel: string,
+	monthNames: string[],
+	yearSuffix: string,
+): void {
+	const grid = widget.querySelector<HTMLElement>("#calendar-grid");
+	if (!grid) return;
+	const todayKey = getLocalDateKey(date);
+	if (previousTodayKey === todayKey) return;
+
+	const cells = Array.from(
+		grid.querySelectorAll<HTMLButtonElement>(".archive-calendar__day"),
+	);
+	cells.forEach((cell) => {
+		if (cell.dataset.date === previousTodayKey) {
+			cell.classList.remove("is-today", "is-today-updated");
+			cell.removeAttribute("aria-current");
+			cell.querySelector(".archive-calendar__today-label")?.remove();
+		}
+	});
+	const todayCell = cells.find((cell) => cell.dataset.date === todayKey);
+	if (todayCell) {
+		todayCell.classList.add("is-today", "is-today-updated");
+		todayCell.setAttribute("aria-current", "date");
+		const side = todayCell.querySelector<HTMLElement>(
+			".archive-calendar__day-side",
+		);
+		if (side && !side.querySelector(".archive-calendar__today-label")) {
+			const label = document.createElement("span");
+			label.className = "archive-calendar__today-label";
+			label.textContent = todayLabel;
+			side.prepend(label);
+		}
+		window.setTimeout(
+			() => todayCell.classList.remove("is-today-updated"),
+			700,
+		);
+	}
+	grid.dataset.renderedToday = todayKey;
+
+	const locale = document.documentElement.lang || "zh-CN";
+	const todayDate = widget.querySelector<HTMLElement>("#calendar-today-date");
+	const todayWeekday = widget.querySelector<HTMLElement>(
+		"#calendar-today-weekday",
+	);
+	if (todayDate)
+		todayDate.textContent =
+			yearSuffix === "年"
+				? `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`
+				: `${monthNames[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+	if (todayWeekday)
+		todayWeekday.textContent = new Intl.DateTimeFormat(locale, {
+			weekday: "long",
+		}).format(date);
+}
+
 function initStaticCalendarFallback(
 	widget: HTMLElement,
 	config: ArchiveCalendarConfig,
 	signal: AbortSignal,
 ): void {
 	const grid = widget.querySelector<HTMLElement>("#calendar-grid");
-	const status = widget.querySelector<HTMLElement>(
-		"#calendar-fallback-status",
-	);
 	if (!grid) return;
-	if (status) status.hidden = false;
-	widget.dataset.calendarFallback = "static";
 	widget
 		.querySelectorAll<HTMLButtonElement>("#prev-month-btn, #next-month-btn")
 		.forEach((button) => (button.disabled = true));
@@ -102,8 +199,12 @@ export async function initArchiveCalendar(): Promise<void> {
 	const widget = document.getElementById("calendar-widget");
 	if (!widget) {
 		activeController?.abort();
+		activeFallbackController?.abort();
 		activeController = undefined;
+		activeFallbackController = undefined;
 		activeWidget = undefined;
+		activeArchivePath = undefined;
+		pendingCalendarFocus = undefined;
 		return;
 	}
 	const shellConfig = readCalendarConfig();
@@ -115,7 +216,9 @@ export async function initArchiveCalendar(): Promise<void> {
 	)
 		return;
 	activeController?.abort();
+	activeFallbackController?.abort();
 	widget.dataset.calendarReady = "false";
+	widget.dataset.calendarInitialReady = "false";
 	delete widget.dataset.calendarDataError;
 	delete widget.dataset.calendarFallback;
 	const fallbackStatus = widget.querySelector<HTMLElement>(
@@ -134,7 +237,62 @@ export async function initArchiveCalendar(): Promise<void> {
 	const controller = new AbortController();
 	activeController = controller;
 	activeWidget = widget;
+	activeArchivePath = new URL(shellConfig.archivesUrl, window.location.origin)
+		.pathname;
 	const { signal } = controller;
+	const initialSnapshot = shellConfig.initialSnapshot;
+	if (
+		initialSnapshot?.schemaVersion !== CALENDAR_SCHEMA_VERSION ||
+		initialSnapshot.dataVersion !== shellConfig.dataVersion ||
+		!initialSnapshot.initialView?.todayKey
+	) {
+		widget.dataset.calendarDataError = "true";
+		if (fallbackStatus) fallbackStatus.hidden = false;
+		widget.dataset.calendarFallback = "static";
+		initStaticCalendarFallback(widget, shellConfig, signal);
+		widget.dataset.calendarInitialReady = "true";
+		widget.dataset.calendarReady = "true";
+		return;
+	}
+	const fallbackController = new AbortController();
+	activeFallbackController = fallbackController;
+	initStaticCalendarFallback(widget, shellConfig, fallbackController.signal);
+	updateStaticTodayMarker(
+		widget,
+		initialSnapshot.initialView.todayKey,
+		new Date(),
+		shellConfig.todayLabel,
+		shellConfig.monthNames,
+		shellConfig.yearSuffix,
+	);
+	let renderedStaticTodayKey = getLocalDateKey(new Date());
+	const todayRefreshState: { refreshLoaded?: () => void } = {};
+	const refreshToday = () => {
+		if (signal.aborted || !widget.isConnected) return;
+		if (todayRefreshState.refreshLoaded) {
+			todayRefreshState.refreshLoaded();
+			return;
+		}
+		const date = new Date();
+		updateStaticTodayMarker(
+			widget,
+			renderedStaticTodayKey,
+			date,
+			shellConfig.todayLabel,
+			shellConfig.monthNames,
+			shellConfig.yearSuffix,
+		);
+		renderedStaticTodayKey = getLocalDateKey(date);
+	};
+	window.addEventListener("pageshow", refreshToday, { signal });
+	document.addEventListener(
+		"visibilitychange",
+		() => {
+			if (document.visibilityState === "visible") refreshToday();
+		},
+		{ signal },
+	);
+	widget.dataset.calendarInitialReady = "true";
 	let calendarData: ArchiveCalendarData;
 	try {
 		const response = await fetch(shellConfig.dataUrl, {
@@ -145,26 +303,45 @@ export async function initArchiveCalendar(): Promise<void> {
 			throw new Error(`Calendar data request failed: ${response.status}`);
 		calendarData = (await response.json()) as ArchiveCalendarData;
 		if (
+			calendarData.schemaVersion !== CALENDAR_SCHEMA_VERSION ||
 			!calendarData.dataVersion ||
 			!calendarData.stats ||
 			!calendarData.postDateMap
 		)
 			throw new Error("Calendar data payload is incomplete.");
+		if (calendarData.dataVersion !== shellConfig.dataVersion)
+			throw new Error(
+				"Calendar data version does not match the page snapshot.",
+			);
 	} catch (error) {
 		if (signal.aborted) return;
 		widget.dataset.calendarDataError = "true";
+		widget.dataset.calendarFallback = "static";
+		if (fallbackStatus) fallbackStatus.hidden = false;
 		console.error("Failed to load archive calendar data:", error);
-		initStaticCalendarFallback(widget, shellConfig, signal);
 		widget.dataset.calendarReady = "true";
 		return;
 	}
 	if (signal.aborted || activeController !== controller) return;
-	const dataVersionMatches =
-		calendarData.dataVersion === shellConfig.dataVersion;
-	const { yearSuffix, postCountLabel, monthNames, archivesUrl } = shellConfig;
+	activeFallbackController?.abort();
+	activeFallbackController = undefined;
+	delete widget.dataset.calendarFallback;
+	if (fallbackStatus) fallbackStatus.hidden = true;
+	widget
+		.querySelectorAll<HTMLButtonElement>("#prev-month-btn, #next-month-btn")
+		.forEach((button) => (button.disabled = false));
+	widget
+		.querySelectorAll<HTMLSelectElement>(
+			"#calendar-year-select, #calendar-month-select",
+		)
+		.forEach((select) => (select.disabled = false));
+	const { yearSuffix, postCountLabel, monthNames, archivesUrl, todayLabel } =
+		shellConfig;
 	const { stats, postDateMap, monthPostCount, yearSummaries, calendarDays } =
 		calendarData;
-	const today = new Date();
+	let today = new Date();
+	let todayKey = getLocalDateKey(today);
+	let todayMarkerNeedsAnimation = false;
 
 	function isMonthInRange(year: number, month: number): boolean {
 		const todayYear = today.getFullYear();
@@ -250,15 +427,8 @@ export async function initArchiveCalendar(): Promise<void> {
 	}
 
 	const initialParams = new URLSearchParams(window.location.search);
-	let currentYear =
-		today.getFullYear() >= stats.minYear &&
-		today.getFullYear() <= stats.maxYear
-			? today.getFullYear()
-			: stats.maxYear;
-	let currentMonth =
-		currentYear === today.getFullYear()
-			? today.getMonth()
-			: stats.latestMonth;
+	let currentYear = today.getFullYear();
+	let currentMonth = today.getMonth();
 	const dateFilter = initialParams.get("date");
 	const monthFilter = initialParams.get("month");
 	const yearFilter = Number(initialParams.get("year"));
@@ -285,6 +455,29 @@ export async function initArchiveCalendar(): Promise<void> {
 				? today.getMonth()
 				: latestMonthInYear(yearFilter);
 	}
+	const archivesPath = new URL(
+		shellConfig.archivesUrl,
+		window.location.origin,
+	).pathname;
+	const resumeState = calendarResumeStates.get(archivesPath);
+	if (
+		resumeState &&
+		!initialParams.has("date") &&
+		!initialParams.has("month") &&
+		!initialParams.has("year")
+	) {
+		const [resumeYear, resumeMonth] = resumeState.period
+			.split("-")
+			.map(Number);
+		if (
+			Number.isInteger(resumeYear) &&
+			Number.isInteger(resumeMonth) &&
+			isMonthInRange(resumeYear, resumeMonth)
+		) {
+			currentYear = resumeYear;
+			currentMonth = resumeMonth;
+		}
+	}
 	let selectedDateKey =
 		dateFilter &&
 		/^\d{4}-\d{2}-\d{2}$/.test(dateFilter) &&
@@ -292,7 +485,6 @@ export async function initArchiveCalendar(): Promise<void> {
 		getPostsForDate(dateFilter).length > 0
 			? dateFilter
 			: null;
-	const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 	let activeTrigger: HTMLButtonElement | null = null;
 
 	const dom = {
@@ -391,41 +583,44 @@ export async function initArchiveCalendar(): Promise<void> {
 	);
 
 	const locale = document.documentElement.lang || "zh-CN";
-	const todayInfo = calendarDays[todayKey];
-	dom.todayDate!.textContent =
-		yearSuffix === "年"
-			? `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日`
-			: `${monthNames[today.getMonth()]} ${today.getDate()}, ${today.getFullYear()}`;
-	dom.todayWeekday!.textContent = new Intl.DateTimeFormat(locale, {
-		weekday: "long",
-	}).format(today);
-	dom.todayLunar!.textContent =
-		todayInfo?.lunarMonth && todayInfo.lunarDay
-			? `${todayInfo.lunarMonth}${todayInfo.lunarDay}`
-			: "农历信息暂不可用";
-	dom.todayTerm!.textContent = todayInfo?.solarTerm ?? "";
-	dom.todayTerm!.hidden = !todayInfo?.solarTerm;
-	const todaySeason = seasonForMonth(today.getMonth());
-	dom.todayFlower!.classList.remove(
-		"is-spring",
-		"is-summer",
-		"is-autumn",
-		"is-winter",
-	);
-	dom.todayFlower!.classList.add(`is-${todaySeason}`);
-	dom.todaySeason!.classList.remove(
-		"is-spring",
-		"is-summer",
-		"is-autumn",
-		"is-winter",
-	);
-	dom.todaySeason!.classList.add(`is-${todaySeason}`);
-	dom.todaySeason!.textContent = {
-		spring: "春",
-		summer: "夏",
-		autumn: "秋",
-		winter: "冬",
-	}[todaySeason];
+	function updateTodayDetails(): void {
+		const todayInfo = calendarDays[todayKey];
+		dom.todayDate!.textContent =
+			yearSuffix === "年"
+				? `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日`
+				: `${monthNames[today.getMonth()]} ${today.getDate()}, ${today.getFullYear()}`;
+		dom.todayWeekday!.textContent = new Intl.DateTimeFormat(locale, {
+			weekday: "long",
+		}).format(today);
+		dom.todayLunar!.textContent =
+			todayInfo?.lunarMonth && todayInfo.lunarDay
+				? `${todayInfo.lunarMonth}${todayInfo.lunarDay}`
+				: "农历信息暂不可用";
+		dom.todayTerm!.textContent = todayInfo?.solarTerm ?? "";
+		dom.todayTerm!.hidden = !todayInfo?.solarTerm;
+		const todaySeason = seasonForMonth(today.getMonth());
+		dom.todayFlower!.classList.remove(
+			"is-spring",
+			"is-summer",
+			"is-autumn",
+			"is-winter",
+		);
+		dom.todayFlower!.classList.add(`is-${todaySeason}`);
+		dom.todaySeason!.classList.remove(
+			"is-spring",
+			"is-summer",
+			"is-autumn",
+			"is-winter",
+		);
+		dom.todaySeason!.classList.add(`is-${todaySeason}`);
+		dom.todaySeason!.textContent = {
+			spring: "春",
+			summer: "夏",
+			autumn: "秋",
+			winter: "冬",
+		}[todaySeason];
+	}
+	updateTodayDetails();
 
 	function updateControls(): void {
 		const season = seasonForMonth(currentMonth);
@@ -764,7 +959,7 @@ export async function initArchiveCalendar(): Promise<void> {
 						<span class="archive-calendar__day-meta${dayInfo?.solarTerm ? " is-term" : ""}">${escapeHtml(dayInfo?.solarTerm ?? dayInfo?.lunarDay ?? "")}</span>
 					</span>
 					<span class="archive-calendar__day-side">
-						${dateKey === todayKey ? '<span class="archive-calendar__today-label">今</span>' : ""}
+						${dateKey === todayKey ? `<span class="archive-calendar__today-label">${escapeHtml(todayLabel)}</span>` : ""}
 						${hasPosts ? `<span class="archive-calendar__day-mark" aria-label="${dayPosts.length} 篇文章"><span class="archive-calendar__day-mark-icons" aria-hidden="true">${postIconMarkup}</span><span class="archive-calendar__day-mark-count">×${dayPosts.length}</span></span>` : ""}
 					</span>
 				</button>
@@ -773,7 +968,6 @@ export async function initArchiveCalendar(): Promise<void> {
 		const periodKey = `${currentYear}-${String(currentMonth).padStart(2, "0")}`;
 		if (
 			window.location.search ||
-			!dataVersionMatches ||
 			dom.grid!.dataset.renderedPeriod !== periodKey ||
 			dom.grid!.dataset.renderedToday !== todayKey
 		) {
@@ -785,7 +979,60 @@ export async function initArchiveCalendar(): Promise<void> {
 		if (selectedDateKey)
 			renderTooltip(selectedDateKey, calendarDays[selectedDateKey]);
 		else closeTooltip();
+		rememberCalendarState();
+		if (todayMarkerNeedsAnimation) {
+			const todayCell = dom.grid!.querySelector<HTMLElement>(
+				`[data-date="${todayKey}"]`,
+			);
+			todayCell?.classList.add("is-today-updated");
+			if (todayCell)
+				window.setTimeout(
+					() => todayCell.classList.remove("is-today-updated"),
+					700,
+				);
+			todayMarkerNeedsAnimation = false;
+		}
 	}
+
+	todayRefreshState.refreshLoaded = () => {
+		const nextDate = new Date();
+		const nextTodayKey = getLocalDateKey(nextDate);
+		if (nextTodayKey === todayKey) return;
+
+		const activeElement = document.activeElement;
+		let focusTarget: (() => HTMLElement | null) | undefined;
+		if (
+			activeElement instanceof HTMLElement &&
+			widget.contains(activeElement)
+		) {
+			const day = activeElement.closest<HTMLElement>(
+				".archive-calendar__day[data-date]",
+			);
+			const month = activeElement.closest<HTMLElement>(
+				".archive-calendar__month-link[data-month]",
+			);
+			if (day?.dataset.date)
+				focusTarget = () =>
+					dom.grid!.querySelector<HTMLElement>(
+						`[data-date="${day.dataset.date}"]`,
+					);
+			else if (month?.dataset.month)
+				focusTarget = () =>
+					dom.monthSummary!.querySelector<HTMLElement>(
+						`[data-month="${month.dataset.month}"]`,
+					);
+			else if (activeElement.id)
+				focusTarget = () => document.getElementById(activeElement.id);
+		}
+
+		today = nextDate;
+		todayKey = nextTodayKey;
+		todayMarkerNeedsAnimation = true;
+		updateTodayDetails();
+		renderCalendar();
+		focusTarget?.()?.focus({ preventScroll: true });
+		renderedStaticTodayKey = todayKey;
+	};
 
 	function fullDateLabel(dateKey: string): string {
 		return formatDateKey(dateKey, yearSuffix);
@@ -1019,8 +1266,26 @@ export async function initArchiveCalendar(): Promise<void> {
 	);
 
 	renderCalendar();
+	if (resumeState) {
+		const focusTarget = resumeState.focusDate
+			? dom.grid!.querySelector<HTMLElement>(
+					`[data-date="${resumeState.focusDate}"]`,
+				)
+			: resumeState.focusId
+				? document.getElementById(resumeState.focusId)
+				: null;
+		pendingCalendarFocus = () =>
+			focusTarget?.focus({ preventScroll: true });
+		window.requestAnimationFrame(() => pendingCalendarFocus?.());
+	}
+	calendarResumeStates.delete(archivesPath);
 	widget.dataset.calendarReady = "true";
 }
 
+onPageLifecycle("content-replace", rememberCalendarState);
+onPageLifecycle("visit-end", () => {
+	pendingCalendarFocus?.();
+	pendingCalendarFocus = undefined;
+});
 onPageLifecycle("first-load", initArchiveCalendar);
 onPageLifecycle("page-view", initArchiveCalendar);

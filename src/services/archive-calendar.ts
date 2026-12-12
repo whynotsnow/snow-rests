@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { CalendarPostData } from "@/services/calendar";
 
 export interface ArchiveCalendarData {
+	schemaVersion: number;
 	dataVersion: string;
 	postDateMap: Record<string, CalendarPostData[]>;
 	monthPostCount: Record<string, number>;
@@ -17,6 +18,15 @@ export interface ArchiveCalendarData {
 		earliestMonth: number;
 		latestMonth: number;
 	};
+}
+
+export interface ArchiveCalendarInitialSnapshot {
+	schemaVersion: number;
+	dataVersion: string;
+	initialView: Pick<
+		ArchiveCalendarInitialView,
+		"year" | "month" | "todayKey"
+	>;
 }
 
 export interface ArchiveCalendarDay {
@@ -263,6 +273,7 @@ export function buildArchiveCalendarData(
 		Math.max(stats.maxYear + 1, currentYear + 1),
 	);
 	const snapshot = {
+		schemaVersion: 1,
 		postDateMap,
 		monthPostCount,
 		yearSummaries,
@@ -277,6 +288,21 @@ export function buildArchiveCalendarData(
 	return {
 		dataVersion,
 		...snapshot,
+	};
+}
+
+export function buildArchiveCalendarInitialSnapshot(
+	data: ArchiveCalendarData,
+	initialView: ArchiveCalendarInitialView,
+): ArchiveCalendarInitialSnapshot {
+	return {
+		schemaVersion: data.schemaVersion,
+		dataVersion: data.dataVersion,
+		initialView: {
+			year: initialView.year,
+			month: initialView.month,
+			todayKey: initialView.todayKey,
+		},
 	};
 }
 

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { CalendarPostData } from "@/services/calendar";
-import { buildArchiveCalendarData } from "@/services/archive-calendar";
+import {
+	buildArchiveCalendarData,
+	buildArchiveCalendarInitialSnapshot,
+	buildArchiveCalendarInitialView,
+} from "@/services/archive-calendar";
 
 function post(date: string): CalendarPostData {
 	return {
@@ -16,6 +20,39 @@ function post(date: string): CalendarPostData {
 }
 
 describe("archive calendar bounds", () => {
+	it("builds a compact initial snapshot for the static month view", () => {
+		const calendar = buildArchiveCalendarData([post("2026-08-10")]);
+		const now = new Date(2026, 7, 15);
+		const initialView = buildArchiveCalendarInitialView(
+			calendar,
+			new URLSearchParams(),
+			now,
+		);
+		const snapshot = buildArchiveCalendarInitialSnapshot(
+			calendar,
+			initialView,
+		);
+
+		expect(calendar.schemaVersion).toBe(1);
+		expect(snapshot).toEqual({
+			schemaVersion: 1,
+			dataVersion: calendar.dataVersion,
+			initialView: {
+				year: initialView.year,
+				month: initialView.month,
+				todayKey: initialView.todayKey,
+			},
+		});
+		expect(initialView.cells).toHaveLength(42);
+		expect("postDateMap" in snapshot).toBe(false);
+		expect("calendarDays" in snapshot).toBe(false);
+		expect(snapshot.initialView).toEqual({
+			year: 2026,
+			month: 7,
+			todayKey: "2026-08-15",
+		});
+	});
+
 	it("includes adjacent-month date metadata for the grid", () => {
 		const calendar = buildArchiveCalendarData([post("2026-08-10")]);
 

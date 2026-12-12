@@ -301,6 +301,164 @@ test("SSR calendar dates remain usable when the static JSON request fails", asyn
 	await expect(page.locator(".archive-timeline")).toBeVisible();
 });
 
+test("the static calendar snapshot is ready before full history data resolves", async ({
+	page,
+}) => {
+	let releaseJson: (() => void) | undefined;
+	let markRequestStarted: (() => void) | undefined;
+	const jsonGate = new Promise<void>((resolve) => {
+		releaseJson = resolve;
+	});
+	const requestStarted = new Promise<void>((resolve) => {
+		markRequestStarted = resolve;
+	});
+	await page.route("**/api/archive-calendar.json**", async (route) => {
+		markRequestStarted?.();
+		await jsonGate;
+		await route.continue();
+	});
+
+	try {
+		await gotoPage(page, "/archives/?month=2026-08");
+		await requestStarted;
+		await expect(page.locator("#calendar-widget")).toHaveAttribute(
+			"data-calendar-initial-ready",
+			"true",
+		);
+		await expect(page.locator("#calendar-widget")).toHaveAttribute(
+			"data-calendar-ready",
+			"false",
+		);
+		await expect(
+			page.locator("#calendar-grid .archive-calendar__day").first(),
+		).toBeVisible();
+		const snapshotKeys = await page
+			.locator("#calendar-widget-data")
+			.evaluate((node) => {
+				const config = JSON.parse(node.textContent ?? "{}") as {
+					initialSnapshot: {
+						initialView: {
+							month: number;
+							year: number;
+						};
+					};
+				};
+				return {
+					snapshot: Object.keys(config.initialSnapshot).sort(),
+					initialView: Object.keys(
+						config.initialSnapshot.initialView,
+					).sort(),
+					period: `${config.initialSnapshot.initialView.year}年${config.initialSnapshot.initialView.month + 1}月`,
+				};
+			});
+		expect(snapshotKeys).toEqual({
+			snapshot: ["dataVersion", "initialView", "schemaVersion"],
+			initialView: ["month", "todayKey", "year"],
+			period: await page
+				.locator("#calendar-current-period")
+				.textContent(),
+		});
+	} finally {
+		releaseJson?.();
+	}
+	await waitForCalendar(page);
+	await expect(page.locator("#calendar-current-period")).toHaveText(
+		"2026年8月",
+	);
+});
+
+test("calendar browsing month and focus survive Swup restoration", async ({
+	page,
+}) => {
+	page.on("console", (message) => {
+		if (message.text().includes("calendar debug"))
+			console.log(message.text());
+	});
+	await gotoPage(page, "/archives/");
+	await waitForCalendar(page);
+	const initialPeriod = await page
+		.locator("#calendar-current-period")
+		.textContent();
+	await page.locator("#prev-month-btn").focus();
+	await page.locator("#prev-month-btn").click();
+	await expect(page.locator("#calendar-current-period")).not.toHaveText(
+		initialPeriod ?? "",
+	);
+	const browsedPeriod = await page
+		.locator("#calendar-current-period")
+		.textContent();
+
+	await page.evaluate(() => window.swup.navigate("/about/"));
+	await page.waitForURL("**/about/");
+	await page.evaluate(() => window.swup.navigate("/archives/"));
+	await page.waitForURL("**/archives/");
+	await waitForCalendar(page);
+
+	await expect(page.locator("#calendar-current-period")).toHaveText(
+		browsedPeriod ?? "",
+	);
+	await expect(page.locator("#prev-month-btn")).toBeFocused();
+});
+
+test("calendar today marker follows the visitor timezone after hydration", async ({
+	browser,
+}) => {
+	const context = await browser.newContext({
+		timezoneId: "Pacific/Kiritimati",
+	});
+	const page = await context.newPage();
+	await page.clock.setFixedTime(new Date("2026-12-31T10:30:00.000Z"));
+
+	try {
+		await gotoPage(page, "/archives/");
+		await waitForCalendar(page);
+		await expect(page.locator("#calendar-current-period")).toHaveText(
+			"2027年1月",
+		);
+		await expect(
+			page.locator(
+				'.archive-calendar__day.is-today[data-date="2027-01-01"]',
+			),
+		).toHaveCount(1);
+
+		await page.clock.setFixedTime(new Date("2027-01-01T10:30:00.000Z"));
+		await page.evaluate(() =>
+			document.dispatchEvent(new Event("visibilitychange")),
+		);
+		const todayCell = page.locator(
+			'.archive-calendar__day.is-today[data-date="2027-01-02"]',
+		);
+		await expect(todayCell).toHaveCount(1);
+		await expect(todayCell).toHaveClass(/is-today-updated/);
+		await expect
+			.poll(() =>
+				todayCell.evaluate(
+					(element) => getComputedStyle(element).animationName,
+				),
+			)
+			.toBe("archive-calendar-today-update");
+
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await page.clock.setFixedTime(new Date("2027-01-02T10:30:00.000Z"));
+		await page.evaluate(() =>
+			document.dispatchEvent(new Event("visibilitychange")),
+		);
+		const reducedMotionToday = page.locator(
+			'.archive-calendar__day.is-today[data-date="2027-01-03"]',
+		);
+		await expect(reducedMotionToday).toHaveClass(/is-today-updated/);
+		await expect
+			.poll(() =>
+				reducedMotionToday.evaluate(
+					(element) => getComputedStyle(element).animationName,
+				),
+			)
+			.toBe("none");
+	} finally {
+		await context.close();
+	}
+});
+
 test("archive hover states keep their hit areas stationary", async ({
 	page,
 }) => {
