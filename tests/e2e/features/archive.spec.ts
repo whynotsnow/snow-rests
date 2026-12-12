@@ -454,6 +454,24 @@ test("calendar today marker follows the visitor timezone after hydration", async
 				),
 			)
 			.toBe("none");
+
+		await page.locator("#prev-month-btn").click();
+		await expect(page.locator("#calendar-current-period")).toHaveText(
+			"2026年12月",
+		);
+		await page.clock.setFixedTime(new Date("2027-01-03T10:30:00.000Z"));
+		await page.evaluate(() =>
+			window.dispatchEvent(
+				new PageTransitionEvent("pageshow", { persisted: true }),
+			),
+		);
+		await expect(page.locator("#calendar-current-period")).toHaveText(
+			"2026年12月",
+		);
+		await expect(page.locator("#calendar-grid")).toHaveAttribute(
+			"data-rendered-today",
+			"2027-01-04",
+		);
 	} finally {
 		await context.close();
 	}
