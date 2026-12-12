@@ -138,8 +138,10 @@ test("article stats refresh once per freshness window and survive Swup restorati
 	await page.addInitScript(() => {
 		const trackedWindow = window as unknown as Window & {
 			__umamiCalls: string[];
+			__failStats: boolean;
 		};
 		trackedWindow.__umamiCalls = [];
+		trackedWindow.__failStats = false;
 		window.umamiStats = {
 			getSiteStats: async () => ({
 				pageviews: 0,
@@ -148,6 +150,8 @@ test("article stats refresh once per freshness window and survive Swup restorati
 			}),
 			getPageStats: async (path: string) => {
 				trackedWindow.__umamiCalls.push(path);
+				if (trackedWindow.__failStats)
+					throw new Error("Umami unavailable");
 				return { pageviews: 321, visitors: 123, visits: 234 };
 			},
 			clearCache: () => {},
@@ -198,6 +202,8 @@ test("article stats refresh once per freshness window and survive Swup restorati
 	await page.evaluate(() => {
 		const trackedWindow = window as unknown as Window & { __now: number };
 		trackedWindow.__now += 10 * 60 * 1000 + 1;
+		(window as unknown as Window & { __failStats: boolean }).__failStats =
+			true;
 	});
 	await page
 		.getByRole("navigation", { name: "面包屑" })
@@ -218,6 +224,102 @@ test("article stats refresh once per freshness window and survive Swup restorati
 			),
 		)
 		.toBe(2);
+	await expect(
+		page.locator(".umami-page-views .page-views-display"),
+	).toContainText("321");
+});
+
+test("article stats ignore a delayed response from the previous Swup route", async ({
+	page,
+}) => {
+	await page.route("**/js/umami-share.js", (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: "text/javascript",
+			body: "",
+		}),
+	);
+	await page.addInitScript(() => {
+		const trackedWindow = window as unknown as Window & {
+			__umamiCalls: string[];
+			__resolveStats: Record<
+				string,
+				((stats: {
+					pageviews: number;
+					visitors: number;
+					visits: number;
+				}) => void)[]
+			>;
+		};
+		trackedWindow.__umamiCalls = [];
+		trackedWindow.__resolveStats = {};
+		window.umamiStats = {
+			getSiteStats: async () => ({
+				pageviews: 0,
+				visitors: 0,
+				visits: 0,
+			}),
+			getPageStats: (path: string) => {
+				trackedWindow.__umamiCalls.push(path);
+				return new Promise((resolve) => {
+					(trackedWindow.__resolveStats[path] ??= []).push(resolve);
+				});
+			},
+			clearCache: () => {},
+		};
+	});
+
+	await gotoPage(page, "/posts/fixture-site-feature-guide/");
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() =>
+					(window as unknown as Window & { __umamiCalls: string[] })
+						.__umamiCalls.length,
+			),
+		)
+		.toBe(1);
+	await page
+		.locator(`.post-content a[href="${E2E_POSTS.writing.path}"]`)
+		.click();
+	await expect(page).toHaveURL(new RegExp(`${E2E_POSTS.writing.path}$`));
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() =>
+					(window as unknown as Window & { __umamiCalls: string[] })
+						.__umamiCalls.length,
+			),
+		)
+		.toBe(2);
+
+	await page.evaluate(() => {
+		const resolvers = (
+			window as unknown as Window & {
+				__resolveStats: Record<
+					string,
+					((stats: {
+						pageviews: number;
+						visitors: number;
+						visits: number;
+					}) => void)[]
+				>;
+			}
+		).__resolveStats;
+		resolvers["/posts/fixture-site-feature-guide/"][0]({
+			pageviews: 999,
+			visitors: 999,
+			visits: 999,
+		});
+		resolvers["/posts/fixture-markdown-writing/"][0]({
+			pageviews: 654,
+			visitors: 123,
+			visits: 234,
+		});
+	});
+	const stats = page.locator(".umami-page-views .page-views-display");
+	await expect(stats).toContainText("654");
+	await expect(stats).not.toContainText("999");
 });
 
 test("post detail exposes one canonical route", async ({ page, request }) => {

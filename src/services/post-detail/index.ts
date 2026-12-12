@@ -210,6 +210,7 @@ export const buildPostDetailStaticPaths: GetStaticPaths = async () => {
 		props: {
 			...path.props,
 			buildDatasets: {
+				enabled: buildDatasets.enabled,
 				articles: {
 					[path.props.articleKey]:
 						buildDatasets.articles[path.props.articleKey] ?? {},

@@ -129,6 +129,12 @@ GET {SNOW_BASE_JSON_DATASETS_BASE_URL}/{datasetId}/versions/{revision}
 
 Snow Rests 在 Astro 构建阶段读取数据，校验通过后将数据和 dataset ID/revision/digest provenance 写入本地构建快照，并把文章附加值序列化进对应静态页面。站点组合数据可导出到静态 `/api/json-datasets.json`；文章登记清单 `/api/article-datasets.json` 只提供标题和 canonical path，供 Admin 搜索映射使用。
 
+文章 UV/PV 统计使用 Astro Svelte `client:load` island。项目当前是 `output: "static"`：构建阶段根据本地 last-known-good 数据集生成文章页面，并把校验后的统计对象作为 island 初始 props。Svelte island 的服务端渲染会把数值直接写入构建产物 HTML，浏览器拿到文档时即可显示快照，不需要等待 hydration 才获得首屏值。这是构建时 SSG/prerender，不是请求到达时的动态 SSR。`client:load` 负责文档加载后立即 hydration；它本身不会获取 Snow Base 数据，也不会让数据在浏览器里自动出现。
+
+Hydration 后 island 按文章 canonical path 调用现有 Umami 客户端进行一次后台 revalidate。统计快照存在时，请求中、失败、超时、响应无效或旧路由请求迟到都保留当前显示；仅当前 island 收到有效成功结果后更新数值。当前保留 10 分钟成功 freshness TTL、60 秒失败冷却、同 path 请求去重和 8 秒客户端超时，不做轮询。首次加载、Swup 内容替换后新 island 挂载、`page-view` 和浏览器 bfcache `pageshow` 会触发或恢复刷新；刷新结果只更新统计 island，不替换完整页面。没有初始快照时，严格构建模式输出“统计不可用”并尝试运行时请求，兼容模式显示加载状态；运行时失败后会转为不可用。
+
+音乐列表继续使用自己的静态 props 和 `client:idle`；文章搜索、分类索引和日历数据仍由 Snow Rests 从 ContentStore 在构建时派生。本节的运行时重新验证规则只适用于文章 UV/PV，不应扩展成所有 island 的默认行为。
+
 候选快照先写入 `.astro` 临时文件，只有 Astro 构建成功后才替换 last-known-good 快照。网络不可用时，可复用结构有效的本地 last-known-good 数据；鉴权失败、私有数据未列入发布白名单、JSON 或响应校验失败等情况应停止构建。不得发布半份快照，也不得让浏览器承担首屏加载数据的等待。
 
 首次启用 Production 快照时，先在 Snow Base Admin 建立只含 `json-datasets:read` scope 的 Production OAuth Client，再把 Client ID 配入 Snow Rests GitHub `production` Environment variable `SNOW_BASE_JSON_DATASETS_CLIENT_ID`，把一次性签发的 Client Secret 配入同一 Environment secret `SNOW_BASE_JSON_DATASETS_CLIENT_SECRET`。Production candidate workflow 会在每次 Vercel build 前向 Snow Base `/api/v1/oauth/token` 申请约 15 分钟的 access token，并只将其注入当前 runner 的 `SNOW_BASE_JSON_DATASETS_TOKEN` 环境变量。不要将这个短期 access token 写入 Vercel 持久环境变量；到期后后续构建会鉴权失败。Vercel Production 仍需配置 `SNOW_RESTS_JSON_DATASETS_REQUIRED=true`、API 数据集根地址、接口聚合 key 和逐数据集私有发布 allowlist。严格模式缺少任何必需项时，构建会在读取数据前失败，避免静默生成空快照。未启用严格模式时，不配置数据集的本地开发和旧部署保持原有兼容行为。
