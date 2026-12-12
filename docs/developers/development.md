@@ -85,6 +85,8 @@ Noto Sans SC 源字体固定于 [Google Fonts 上游版本](https://github.com/g
 
 如果启用了外部服务，构建可能依赖对应环境变量或网络访问。
 
+Snow Base JSON 快照的本地同步也由 `build`、`build:astro` 和 `build:dev-content` 统一入口负责。需要读取 PRE 私有数据时，将 API、bundle、严格模式、已批准的 dataset ID allowlist，以及仅含 `json-datasets:read` 的 OAuth Client 凭证放在 `.env.local`。入口会为本次构建申请短期 access token，构建成功后由 Astro 集成更新 `src/data/build-dataset-snapshot.json`；凭证缺失或数据验证失败不会静默生成新的快照。该入口不自动提交代码，快照改动由开发者审阅后提交。详细配置见 [Snow Base JSON 数据集对接](./snow-base-json-dataset-integration.md)。
+
 ## 检查
 
 ```bash
