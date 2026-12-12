@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	clearBuildDatasetCandidate,
@@ -5,9 +7,49 @@ import {
 	loadBuildDatasetSnapshots,
 	parseUmamiStats,
 	readUmamiStats,
+	readBuildDatasetSnapshotForRender,
 	resolveLocalBuildDatasetSnapshots,
 	validateBuildDatasetSnapshot,
 } from "@/services/build-datasets";
+
+const savedSnapshot = JSON.parse(
+	fs.readFileSync(
+		path.resolve(
+			import.meta.dirname,
+			"../../../src/data/build-dataset-snapshot.json",
+		),
+		"utf8",
+	),
+) as {
+	articles?: Record<
+		string,
+		Record<string, Array<{ datasetId: string; accessPolicy: string }>>
+	>;
+	site?: Record<string, { datasetId: string; accessPolicy: string }>;
+};
+const localPrivateDatasetIds = new Set<string>();
+for (const slots of Object.values(savedSnapshot.articles ?? {}))
+	for (const items of Object.values(slots))
+		for (const item of items)
+			if (item.accessPolicy === "private")
+				localPrivateDatasetIds.add(item.datasetId);
+for (const item of Object.values(savedSnapshot.site ?? {}))
+	if (item.accessPolicy === "private")
+		localPrivateDatasetIds.add(item.datasetId);
+
+function withLocalSnapshotApproval(
+	env: Parameters<typeof loadBuildDatasetSnapshots>[1],
+) {
+	return {
+		...env,
+		SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST: [
+			...localPrivateDatasetIds,
+			env?.SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST,
+		]
+			.filter(Boolean)
+			.join(","),
+	};
+}
 
 afterEach(async () => {
 	vi.unstubAllGlobals();
@@ -37,6 +79,28 @@ describe("build dataset snapshots", () => {
 		).toThrow(/digest does not match/u);
 	});
 
+	it("isolates test content from persisted build dataset snapshots", async () => {
+		await expect(
+			loadBuildDatasetSnapshots([], {
+				BLOG_CONTENT_MODE: "test",
+				SNOW_RESTS_JSON_DATASETS_REQUIRED: "true",
+			}),
+		).resolves.toEqual({
+			enabled: false,
+			articles: {},
+			site: {},
+			provenance: [],
+		});
+		await expect(
+			readBuildDatasetSnapshotForRender({ BLOG_CONTENT_MODE: "test" }),
+		).resolves.toMatchObject({
+			generatedAt: null,
+			articles: {},
+			site: {},
+			provenance: [],
+		});
+	});
+
 	it("fetches article datasets in batches and keeps revision provenance", async () => {
 		const requests: Request[] = [];
 		vi.stubGlobal(
@@ -58,10 +122,13 @@ describe("build dataset snapshots", () => {
 				});
 			},
 		);
-		const result = await loadBuildDatasetSnapshots(["/posts/a/"], {
-			SNOW_BASE_JSON_DATASETS_BASE_URL:
-				"https://api.example/api/v1/json-datasets",
-		});
+		const result = await loadBuildDatasetSnapshots(
+			["/posts/a/"],
+			withLocalSnapshotApproval({
+				SNOW_BASE_JSON_DATASETS_BASE_URL:
+					"https://api.example/api/v1/json-datasets",
+			}),
+		);
 		expect(requests).toHaveLength(1);
 		expect(requests[0]?.url).toBe(
 			"https://api.example/api/v1/json-datasets/resources:snapshot",
@@ -73,13 +140,11 @@ describe("build dataset snapshots", () => {
 			publicStats,
 		);
 		expect(result.enabled).toBe(true);
-		expect(result.provenance).toEqual([
-			{
-				datasetId: "dataset_public",
-				revision: 4,
-				digest: publicStats.digest,
-			},
-		]);
+		expect(result.provenance).toContainEqual({
+			datasetId: "dataset_public",
+			revision: 4,
+			digest: publicStats.digest,
+		});
 	});
 
 	it("rejects a resource snapshot with an unsupported schema version", async () => {
@@ -160,10 +225,13 @@ describe("build dataset snapshots", () => {
 				});
 			},
 		);
-		const result = await loadBuildDatasetSnapshots(keys, {
-			SNOW_BASE_JSON_DATASETS_BASE_URL:
-				"https://api.example/api/v1/json-datasets",
-		});
+		const result = await loadBuildDatasetSnapshots(
+			keys,
+			withLocalSnapshotApproval({
+				SNOW_BASE_JSON_DATASETS_BASE_URL:
+					"https://api.example/api/v1/json-datasets",
+			}),
+		);
 		if (!request) throw new Error("Dataset request was not captured.");
 		const body = await request.clone().json();
 		expect(body.resources[0].keys).toHaveLength(150);
@@ -244,9 +312,12 @@ describe("build dataset snapshots", () => {
 	});
 
 	it("keeps the existing visitor-side Umami fallback when dataset builds are not configured", async () => {
-		const result = await loadBuildDatasetSnapshots(["posts/a.md"], {});
-		expect(result.enabled).toBe(false);
-		expect(result.articles).toEqual({});
+		const result = await loadBuildDatasetSnapshots(
+			["posts/a.md"],
+			withLocalSnapshotApproval({}),
+		);
+		expect(result.enabled).toBe(true);
+		expect(Object.keys(result.site)).toContain("music-playlist");
 	});
 
 	it("uses a populated last-known-good snapshot when the remote source is not configured", () => {
@@ -302,22 +373,28 @@ describe("build dataset snapshots", () => {
 		).rejects.toThrow(/SNOW_BASE_JSON_DATASETS_TOKEN is required/u);
 
 		await expect(
-			loadBuildDatasetSnapshots([], {
-				SNOW_RESTS_JSON_DATASETS_REQUIRED: false,
-			}),
-		).resolves.toMatchObject({ enabled: false, articles: {}, site: {} });
+			loadBuildDatasetSnapshots(
+				[],
+				withLocalSnapshotApproval({
+					SNOW_RESTS_JSON_DATASETS_REQUIRED: false,
+				}),
+			),
+		).resolves.toMatchObject({ enabled: true });
 	});
 
 	it("uses the validated local snapshot when the remote source is unavailable", async () => {
 		vi.stubGlobal("fetch", async () => {
 			throw new TypeError("network unavailable");
 		});
-		const result = await loadBuildDatasetSnapshots(["/posts/a/"], {
-			SNOW_BASE_JSON_DATASETS_BASE_URL:
-				"https://api.example/api/v1/json-datasets",
-		});
+		const result = await loadBuildDatasetSnapshots(
+			["/posts/a/"],
+			withLocalSnapshotApproval({
+				SNOW_BASE_JSON_DATASETS_BASE_URL:
+					"https://api.example/api/v1/json-datasets",
+			}),
+		);
 		expect(result.enabled).toBe(true);
-		expect(result.articles).toEqual({});
+		expect(Object.keys(result.site)).toContain("music-playlist");
 	});
 
 	it("rejects a malformed remote batch instead of silently using the local snapshot", async () => {
@@ -330,7 +407,7 @@ describe("build dataset snapshots", () => {
 		).rejects.toThrow(/invalid shape/u);
 	});
 
-	it("rejects a malformed music dataset before it can become the snapshot", async () => {
+	it("derives a stable ID for music datasets that omit the provider ID", async () => {
 		vi.stubGlobal("fetch", async () =>
 			Response.json({
 				bundleKey: "site",
@@ -344,12 +421,13 @@ describe("build dataset snapshots", () => {
 				},
 			}),
 		);
-		await expect(
-			loadBuildDatasetSnapshots([], {
-				SNOW_BASE_JSON_DATASETS_BASE_URL:
-					"https://api.example/api/v1/json-datasets",
-				SNOW_RESTS_SITE_DATASET_BUNDLE: "site",
-			}),
-		).rejects.toThrow(/Meting playlist snapshot has an invalid shape/u);
+		const result = await loadBuildDatasetSnapshots([], {
+			SNOW_BASE_JSON_DATASETS_BASE_URL:
+				"https://api.example/api/v1/json-datasets",
+			SNOW_RESTS_SITE_DATASET_BUNDLE: "site",
+		});
+		const playlist = result.site["music-playlist"]?.value;
+		expect(Array.isArray(playlist)).toBe(true);
+		expect(playlist?.[0]?.id).toMatch(/^meting-[a-f0-9]{16}$/u);
 	});
 });

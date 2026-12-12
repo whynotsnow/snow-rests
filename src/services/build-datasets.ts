@@ -1,3 +1,11 @@
+import { createHash } from "node:crypto";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import {
+	normalizeMetingPlaylistSnapshot,
+	parseMetingPlaylistSnapshot,
+} from "./music-playlist-snapshot";
+
 export type BuildDatasetItem = Readonly<{
 	datasetId: string;
 	revision: number;
@@ -90,6 +98,21 @@ function snapshotVersion(
 		.update(JSON.stringify(snapshotPayload(value)))
 		.digest("hex")
 		.slice(0, 16);
+}
+
+function emptyBuildDatasetSnapshots(): BuildDatasetSnapshots {
+	return { enabled: false, articles: {}, site: {}, provenance: [] };
+}
+
+function emptyBuildDatasetSnapshotEnvelope(): BuildDatasetSnapshotEnvelope {
+	const payload = { articles: {}, site: {}, provenance: [] };
+	return {
+		schemaVersion: 1,
+		dataVersion: snapshotVersion(payload),
+		generatedAt: null,
+		sourceRevision: null,
+		...payload,
+	};
 }
 
 export function validateBuildDatasetSnapshot(
@@ -232,9 +255,13 @@ export function resolveLocalBuildDatasetSnapshots(
 }
 
 export async function readBuildDatasetSnapshotForRender(
-	env: { SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST?: string } = import.meta
-		.env,
+	env: {
+		BLOG_CONTENT_MODE?: string;
+		SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST?: string;
+	} = import.meta.env,
 ): Promise<BuildDatasetSnapshotEnvelope> {
+	if (env.BLOG_CONTENT_MODE?.trim() === "test")
+		return emptyBuildDatasetSnapshotEnvelope();
 	const snapshot =
 		(await readOptionalSnapshot(candidatePath)) ??
 		(await readLastKnownGood());
@@ -357,6 +384,7 @@ function articleQueryDigest(keys: readonly string[]): string {
 export function loadBuildDatasetSnapshots(
 	articleKeys: readonly string[],
 	env: {
+		BLOG_CONTENT_MODE?: string;
 		SNOW_BASE_JSON_DATASETS_BASE_URL?: string;
 		SNOW_BASE_JSON_DATASETS_TOKEN?: string;
 		SNOW_RESTS_JSON_DATASETS_REQUIRED?: string | boolean;
@@ -364,6 +392,8 @@ export function loadBuildDatasetSnapshots(
 		SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST?: string;
 	} = import.meta.env,
 ): Promise<BuildDatasetSnapshots> {
+	if (env.BLOG_CONTENT_MODE?.trim() === "test")
+		return Promise.resolve(emptyBuildDatasetSnapshots());
 	if (articleKeys.length > 0)
 		return loadBuildDatasetSnapshotsUncached(articleKeys, env);
 	const cached = emptyKeyLoadCache.get(env);
@@ -563,7 +593,18 @@ async function loadBuildDatasetSnapshotsUncached(
 					throw new Error(
 						"JSON dataset site bundle response has an invalid shape.",
 					);
-				site[memberKey] = item;
+				if (memberKey === "music-playlist") {
+					const playlist = normalizeMetingPlaylistSnapshot(
+						item.value,
+					);
+					if (!playlist)
+						throw new Error(
+							"JSON dataset music playlist has an invalid shape.",
+						);
+					site[memberKey] = { ...item, value: playlist };
+				} else {
+					site[memberKey] = item;
+				}
 			}
 		}
 	} catch (error) {
@@ -668,7 +709,3 @@ export function readUmamiStats(
 	}
 	return null;
 }
-import { createHash } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { resolve } from "node:path";
-import { parseMetingPlaylistSnapshot } from "./music-playlist-snapshot";

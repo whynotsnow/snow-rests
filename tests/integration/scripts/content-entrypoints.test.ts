@@ -22,14 +22,24 @@ describe("build preparation entrypoints", () => {
 		expect(packageJson.scripts["font:prepare"]).toBe(
 			"node scripts/fonts/index.mjs",
 		);
-		for (const script of [
-			"build",
-			"build:astro",
-			"build:dev-content",
-			"dev",
-			"dev:prod-content",
-			"start",
-		]) {
+		for (const [script, internalScript] of [
+			["build", "build:internal"],
+			["build:astro", "build:astro:internal"],
+			["build:dev-content", "build:dev-content:internal"],
+		] as const) {
+			expect(packageJson.scripts[script]).toContain(
+				`node scripts/build-with-snow-datasets.mjs ${internalScript}`,
+			);
+			const command = packageJson.scripts[internalScript];
+			expect(command).not.toContain("|| true");
+			expect(command.indexOf("pnpm content:prepare")).toBeLessThan(
+				command.indexOf("pnpm font:prepare"),
+			);
+			expect(command.indexOf("pnpm font:prepare")).toBeLessThan(
+				command.indexOf("astro "),
+			);
+		}
+		for (const script of ["dev", "dev:prod-content", "start"]) {
 			const command = packageJson.scripts[script];
 			expect(command).not.toContain("|| true");
 			expect(command.indexOf("pnpm content:prepare")).toBeLessThan(
@@ -45,10 +55,10 @@ describe("build preparation entrypoints", () => {
 		expect(packageJson.scripts["dev"]).toContain(
 			"BLOG_CONTENT_MODE=development astro dev --host",
 		);
-		expect(packageJson.scripts["build:dev-content"]).toContain(
+		expect(packageJson.scripts["build:dev-content:internal"]).toContain(
 			"pnpm dev-content:prepare",
 		);
-		expect(packageJson.scripts["build:dev-content"]).toContain(
+		expect(packageJson.scripts["build:dev-content:internal"]).toContain(
 			"BLOG_CONTENT_MODE=development astro build",
 		);
 		expect(packageJson.scripts["dev:prod-content"]).toContain(

@@ -1,9 +1,232 @@
 {
 	"schemaVersion": 1,
-	"dataVersion": "edeb06997025c1d0",
-	"generatedAt": null,
+	"dataVersion": "ab6b34e9f988c0b7",
+	"generatedAt": "2026-12-12T09:49:15.098Z",
 	"sourceRevision": null,
-	"articles": {},
-	"site": {},
-	"provenance": []
+	"articles": {
+		"/posts/snow-rests-history/": {
+			"umami-stats": [
+				{
+					"entryKey": "umami-stats",
+					"articleKey": "/posts/snow-rests-history/",
+					"resourceKind": "article",
+					"datasetId": "preset_1260bbde30ae4ea692a77f588ef07ee9",
+					"revision": 1,
+					"digest": "sha256:7162298748bf954d608ab793e0177d55c8f3658c0b84a55027db64fd23ae1b15",
+					"accessPolicy": "private",
+					"value": {
+						"bounces": 0,
+						"comparison": {
+							"bounces": 0,
+							"pageviews": 0,
+							"totaltime": 0,
+							"visitors": 0,
+							"visits": 0
+						},
+						"pageviews": 116,
+						"totaltime": 9413,
+						"visitors": 3,
+						"visits": 13
+					}
+				}
+			]
+		},
+		"/posts/coding-agent-skills/": {
+			"umami-stats": [
+				{
+					"entryKey": "umami-stats",
+					"articleKey": "/posts/coding-agent-skills/",
+					"resourceKind": "article",
+					"datasetId": "preset_ccd64497749947619b3e1fbe187152ec",
+					"revision": 1,
+					"digest": "sha256:202c995a92ad0641b66be2f3f23e59da9f06becd166cdb66446a4f7f7f9faaa7",
+					"accessPolicy": "private",
+					"value": {
+						"bounces": 2,
+						"comparison": {
+							"bounces": 0,
+							"pageviews": 0,
+							"totaltime": 0,
+							"visitors": 0,
+							"visits": 0
+						},
+						"pageviews": 300,
+						"totaltime": 7533,
+						"visitors": 2,
+						"visits": 10
+					}
+				}
+			]
+		},
+		"/posts/markdown-writing/": {
+			"umami-stats": [
+				{
+					"entryKey": "umami-stats",
+					"articleKey": "/posts/markdown-writing/",
+					"resourceKind": "article",
+					"datasetId": "preset_e623c7e4107c44cdadb349bb679de9d6",
+					"revision": 1,
+					"digest": "sha256:c661d1628d4ed3b251dcc3ba3cd0b1f6c5d89a415c82867bc3a57b56bab051ea",
+					"accessPolicy": "private",
+					"value": {
+						"bounces": 3,
+						"comparison": {
+							"bounces": 0,
+							"pageviews": 0,
+							"totaltime": 0,
+							"visitors": 0,
+							"visits": 0
+						},
+						"pageviews": 108,
+						"totaltime": 10079,
+						"visitors": 5,
+						"visits": 19
+					}
+				}
+			]
+		}
+	},
+	"site": {
+		"music-playlist": {
+			"entryKey": "music-playlist",
+			"datasetId": "preset_e6e11f2bc8fa46b7bb0112c1467d4ebe",
+			"revision": 2,
+			"digest": "sha256:7c74483d49ee8e817bc6909cf68811bedcff4dc3765d43962e834ebe0a91ee5f",
+			"accessPolicy": "private",
+			"value": [
+				{
+					"id": "meting-f2451ae1efad607d",
+					"name": "Reflection in the mirror",
+					"artist": "スリーズブーケ",
+					"pic": "https://p1.music.126.net/-UQf__5nGhr04ty3IFOx8A==/109951169913752523.jpg",
+					"url": "https://meting.whynotsnow.com/api?server=netease&type=url&id=2052339049"
+				},
+				{
+					"id": "meting-a666c3c77c7297fb",
+					"name": "ルカルカ★ナイトフィーバー (Cover)",
+					"artist": "Pastel＊Palettes",
+					"pic": "https://p1.music.126.net/YPX1Xy5faNNkUnpXmHBk4w==/109951172157666835.jpg",
+					"url": "https://meting.whynotsnow.com/api?server=netease&type=url&id=1809138322"
+				},
+				{
+					"id": "meting-9b73dfcef4277542",
+					"name": "secret base ~君がくれたもの~",
+					"artist": "Pastel＊Palettes",
+					"pic": "https://p1.music.126.net/vRpg5LhWgkVEO6hbGPUh_w==/109951165809231238.jpg",
+					"url": "https://meting.whynotsnow.com/api?server=netease&type=url&id=551335798"
+				},
+				{
+					"id": "meting-baa2e6b9e8fbef65",
+					"name": "最強ハーモニー",
+					"artist": "今村彩夏 / 西明日香",
+					"pic": "https://p1.music.126.net/rHSub6prkzgu-etykpfw2g==/3439272375210036.jpg",
+					"url": "https://meting.whynotsnow.com/api?server=netease&type=url&id=417243938"
+				},
+				{
+					"id": "meting-c15431a3badb8f3f",
+					"name": "FUTURITY SMILE -25 colors-",
+					"artist": "シャイニーカラーズ",
+					"pic": "https://p1.music.126.net/IpJd0zjcU7D91uKAXACzyg==/109951170278150066.jpg",
+					"url": "https://meting.whynotsnow.com/api?server=netease&type=url&id=2016146946"
+				},
+				{
+					"id": "meting-b93486fb6417f5a7",
+					"name": "Returns",
+					"artist": "Poppin'Party",
+					"pic": "https://p1.music.126.net/G4XUrT0hRJ4pGuaTMDH39Q==/109951170522751439.jpg",
+					"url": "https://meting.whynotsnow.com/api?server=netease&type=url&id=1365428127"
+				},
+				{
+					"id": "meting-3892bdc7424e03e3",
+					"name": "白金ディスコ",
+					"artist": "井口裕香",
+					"pic": "https://p1.music.126.net/fcKsHFYb0ZlrFg-ilVddAw==/109951165559286030.jpg",
+					"url": "https://meting.whynotsnow.com/api?server=netease&type=url&id=460528"
+				},
+				{
+					"id": "meting-5715661832bc8874",
+					"name": "キズナミュージック♪",
+					"artist": "Poppin'Party",
+					"pic": "https://p1.music.126.net/bvndoD5Z23Bq6SS916cvIg==/109951170563070373.jpg",
+					"url": "https://meting.whynotsnow.com/api?server=netease&type=url&id=1332891849"
+				},
+				{
+					"id": "meting-9eca3157c57a1fa3",
+					"name": "あなたにありがとう",
+					"artist": "小春めう",
+					"pic": "https://p1.music.126.net/-MGZxgnAihUmHs5mCsWzrw==/109951163039962551.jpg",
+					"url": "https://meting.whynotsnow.com/api?server=netease&type=url&id=511922975"
+				},
+				{
+					"id": "meting-a2b8eb8738f55243",
+					"name": "君色に染まる",
+					"artist": "ゆいこんぬ",
+					"pic": "https://p1.music.126.net/x8w5vkRJd99DIVc6VWytLQ==/109951163011083174.jpg",
+					"url": "https://meting.whynotsnow.com/api?server=netease&type=url&id=501133567"
+				},
+				{
+					"id": "meting-1a62a85b0763cb9f",
+					"name": "春を連れて",
+					"artist": "Kotoha",
+					"pic": "https://p1.music.126.net/EzxY_TMOqJfBxh-8VXwnpQ==/109951168884002622.jpg",
+					"url": "https://meting.whynotsnow.com/api?server=netease&type=url&id=2075565122"
+				},
+				{
+					"id": "meting-a63e90dcb5b16bb8",
+					"name": "with",
+					"artist": "嶺内ともみ",
+					"pic": "https://p1.music.126.net/uUFj5363LsQsg8nOB0lzlg==/109951170197535189.jpg",
+					"url": "https://meting.whynotsnow.com/api?server=netease&type=url&id=1337185378"
+				}
+			]
+		},
+		"umami-stats": {
+			"entryKey": "umami-stats",
+			"datasetId": "preset_aa148c8a92134847b4fab999935e1a4a",
+			"revision": 2,
+			"digest": "sha256:417a19e75a4b61cdd57709f6156a9d00fa31b32ca70e1f56bb2d4f8dfb62c758",
+			"accessPolicy": "private",
+			"value": {
+				"bounces": 140,
+				"comparison": {
+					"bounces": 32,
+					"pageviews": 205,
+					"totaltime": 11565,
+					"visitors": 29,
+					"visits": 47
+				},
+				"pageviews": 77173,
+				"totaltime": 880786,
+				"visitors": 248,
+				"visits": 911
+			}
+		}
+	},
+	"provenance": [
+		{
+			"datasetId": "preset_1260bbde30ae4ea692a77f588ef07ee9",
+			"revision": 1,
+			"digest": "sha256:7162298748bf954d608ab793e0177d55c8f3658c0b84a55027db64fd23ae1b15"
+		},
+		{
+			"datasetId": "preset_aa148c8a92134847b4fab999935e1a4a",
+			"revision": 2,
+			"digest": "sha256:417a19e75a4b61cdd57709f6156a9d00fa31b32ca70e1f56bb2d4f8dfb62c758"
+		},
+		{
+			"datasetId": "preset_ccd64497749947619b3e1fbe187152ec",
+			"revision": 1,
+			"digest": "sha256:202c995a92ad0641b66be2f3f23e59da9f06becd166cdb66446a4f7f7f9faaa7"
+		},
+		{
+			"datasetId": "preset_e623c7e4107c44cdadb349bb679de9d6",
+			"revision": 1,
+			"digest": "sha256:c661d1628d4ed3b251dcc3ba3cd0b1f6c5d89a415c82867bc3a57b56bab051ea"
+		},
+		{
+			"datasetId": "preset_e6e11f2bc8fa46b7bb0112c1467d4ebe",
+			"revision": 2,
+			"digest": "sha256:7c74483d49ee8e817bc6909cf68811bedcff4dc3765d43962e834ebe0a91ee5f"
+		}
+	]
 }

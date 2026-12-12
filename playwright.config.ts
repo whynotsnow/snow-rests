@@ -33,6 +33,11 @@ export default defineConfig({
 	],
 	webServer: {
 		command: `BLOG_CONTENT_MODE=test pnpm content:prepare && BLOG_CONTENT_MODE=test pnpm font:prepare && BLOG_CONTENT_MODE=test astro dev --host 127.0.0.1 --port ${port}`,
+		env: {
+			SNOW_BASE_JSON_DATASETS_BASE_URL: "",
+			SNOW_RESTS_SITE_DATASET_BUNDLE: "",
+			SNOW_RESTS_JSON_DATASETS_REQUIRED: "false",
+		},
 		url: baseURL,
 		reuseExistingServer,
 		timeout: 60_000,

@@ -79,8 +79,15 @@ describe("Astro build asset verification", () => {
 			),
 		) as { scripts: Record<string, string> };
 
-		for (const script of ["build", "build:astro"]) {
-			const command = packageJson.scripts[script];
+		const entrypoints = [
+			["build", "build:internal"],
+			["build:astro", "build:astro:internal"],
+		] as const;
+		for (const [script, internalScript] of entrypoints) {
+			expect(packageJson.scripts[script]).toContain(
+				`node scripts/build-with-snow-datasets.mjs ${internalScript}`,
+			);
+			const command = packageJson.scripts[internalScript];
 			expect(command).toContain(
 				"node scripts/build-assets.mjs clear-astro-cache",
 			);

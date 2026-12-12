@@ -7,6 +7,51 @@ export type MetingPlaylistSnapshotSong = Readonly<{
 	duration?: number;
 }>;
 
+/** 为上游未提供 ID 的曲目按媒体地址生成稳定 ID。 */
+export function normalizeMetingPlaylistSnapshot(
+	value: unknown,
+): MetingPlaylistSnapshotSong[] | null {
+	if (!Array.isArray(value) || value.length === 0) return null;
+	const ids = new Set(
+		value.flatMap((item) => {
+			if (!item || typeof item !== "object" || Array.isArray(item))
+				return [];
+			const id = (item as Record<string, unknown>).id;
+			return typeof id === "string" || typeof id === "number"
+				? [String(id).trim()]
+				: [];
+		}),
+	);
+	const normalized = value.map((item) => {
+		if (!item || typeof item !== "object" || Array.isArray(item))
+			return item;
+		const song = item as Record<string, unknown>;
+		if (song.id !== undefined && song.id !== null && song.id !== "")
+			return song;
+		if (typeof song.url !== "string" || !song.url.trim()) return song;
+		const baseId = `meting-${stableUrlHash(song.url.trim())}`;
+		let id = baseId;
+		let duplicate = 1;
+		while (ids.has(id)) id = `${baseId}-${++duplicate}`;
+		ids.add(id);
+		return { ...song, id };
+	});
+	return parseMetingPlaylistSnapshot(normalized);
+}
+
+function stableUrlHash(value: string): string {
+	let first = 0x811c9dc5;
+	let second = 0x9e3779b9;
+	for (let index = 0; index < value.length; index++) {
+		const code = value.charCodeAt(index);
+		first = Math.imul(first ^ code, 0x01000193);
+		second = Math.imul(second ^ code, 0x85ebca6b);
+	}
+	return `${(first >>> 0).toString(16).padStart(8, "0")}${(second >>> 0)
+		.toString(16)
+		.padStart(8, "0")}`;
+}
+
 export function parseMetingPlaylistSnapshot(
 	value: unknown,
 ): MetingPlaylistSnapshotSong[] | null {
