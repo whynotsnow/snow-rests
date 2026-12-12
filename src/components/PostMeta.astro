@@ -5,6 +5,7 @@ import { i18n } from "@i18n/translation";
 import { formatDateToYYYYMMDD } from "@utils/date-utils";
 import type { PostDetailHeaderViewModel } from "@/services/post-detail/types";
 import PostStats from "@components/post-detail/PostStats.svelte";
+import { isBuildDatasetRuntimeRevalidationEnabled } from "@/services/build-dataset-snapshot-paths";
 
 type Props = Pick<PostDetailHeaderViewModel, "id" | "published" | "updated" | "category" | "tags" | "words" | "minutes" | "canonicalPath" | "pageStats">;
 
@@ -49,6 +50,7 @@ const updatedDate = updated ? formatDateToYYYYMMDD(updated) : undefined;
 				<PostStats
 					path={canonicalPath}
 					initialStats={pageStats ?? null}
+					allowRevalidation={isBuildDatasetRuntimeRevalidationEnabled()}
 					labels={{
 						pageViews: i18n(I18nKey.profileStatsPageViews),
 						visitors: i18n(I18nKey.profileStatsVisitors),

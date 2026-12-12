@@ -85,7 +85,9 @@ Noto Sans SC 源字体固定于 [Google Fonts 上游版本](https://github.com/g
 
 如果启用了外部服务，构建可能依赖对应环境变量或网络访问。
 
-Snow Base JSON 快照的本地同步也由 `build`、`build:astro` 和 `build:dev-content` 统一入口负责。需要读取 PRE 私有数据时，将 API、bundle、严格模式、已批准的 dataset ID allowlist，以及仅含 `json-datasets:read` 的 OAuth Client 凭证放在 `.env.local`。入口会为本次构建申请短期 access token，构建成功后由 Astro 集成更新 `src/data/build-dataset-snapshot.json`；凭证缺失或数据验证失败不会静默生成新的快照。该入口不自动提交代码，快照改动由开发者审阅后提交。详细配置见 [Snow Base JSON 数据集对接](./snow-base-json-dataset-integration.md)。
+Snow Base JSON 快照的本地同步也由 `build`、`build:astro` 和 `build:dev-content` 统一入口负责。本地命令默认使用 `local` 快照目标，数据写到 Git 忽略的 `src/data/build-dataset-snapshot.local.json`；缺少 local 文件时只读回退到被跟踪的发布基线 `src/data/build-dataset-snapshot.json`。需要读取 PRE 私有数据时，将 API、bundle、严格模式、已批准的 dataset ID allowlist，以及仅含 `json-datasets:read` 的 OAuth Client 凭证放在 `.env.local`。入口会为本次构建申请短期 access token，构建成功后只提升 local 快照，不自动提交代码。
+
+本地手工编辑快照后运行 `pnpm dataset:snapshot:seal-local` 重算 `dataVersion`；应用读取时仍会校验完整 schema 和发布 allowlist。本地模拟默认关闭浏览器缓存恢复与 Umami revalidate。需要检查运行时刷新时可设置 `SNOW_RESTS_DATASET_RUNTIME_REVALIDATION=true pnpm dev`。Preview/Production 的 CI 构建显式使用 `release` 目标，只读取/更新被跟踪发布快照并忽略 local 文件。详细规则见 [Snow Base JSON 数据集对接](./snow-base-json-dataset-integration.md)。
 
 ## 检查
 

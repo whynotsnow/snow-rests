@@ -1,10 +1,16 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import {
 	normalizeMetingPlaylistSnapshot,
 	parseMetingPlaylistSnapshot,
 } from "./music-playlist-snapshot";
+import {
+	resolveBuildDatasetSnapshotPaths,
+	resolveBuildDatasetSnapshotTarget,
+	type BuildDatasetSnapshotEnvironment,
+	type BuildDatasetSnapshotTarget,
+} from "./build-dataset-snapshot-paths";
 
 export type BuildDatasetItem = Readonly<{
 	datasetId: string;
@@ -66,14 +72,6 @@ function isBuildDatasetItem(value: unknown): value is BuildDatasetItem {
 
 const maximumBatchSize = 500;
 const maximumResponseBytes = 8 * 1024 * 1024;
-const snapshotPath = resolve(
-	process.cwd(),
-	"src/data/build-dataset-snapshot.json",
-);
-const candidatePath = resolve(
-	process.cwd(),
-	".astro/build-dataset-candidate.json",
-);
 
 function snapshotPayload(
 	value: Pick<
@@ -206,15 +204,38 @@ export function createBuildDatasetSnapshot(
 	};
 }
 
-async function readLastKnownGood(): Promise<BuildDatasetSnapshotEnvelope> {
+async function readLastKnownGood(
+	target: BuildDatasetSnapshotTarget,
+	root: string = process.cwd(),
+): Promise<BuildDatasetSnapshotEnvelope> {
+	const paths = resolveBuildDatasetSnapshotPaths(target, root);
 	try {
 		const parsed: unknown = JSON.parse(
-			await readFile(snapshotPath, "utf8"),
+			await readFile(paths.snapshotPath, "utf8"),
 		);
 		return validateBuildDatasetSnapshot(parsed);
 	} catch (error) {
+		if (
+			target === "local" &&
+			(error as NodeJS.ErrnoException).code === "ENOENT"
+		) {
+			try {
+				return validateBuildDatasetSnapshot(
+					JSON.parse(
+						await readFile(paths.fallbackSnapshotPath, "utf8"),
+					),
+				);
+			} catch (fallbackError) {
+				throw new Error(
+					"No valid local or release JSON dataset snapshot is available.",
+					{ cause: fallbackError },
+				);
+			}
+		}
 		throw new Error(
-			"No valid local last-known-good JSON dataset snapshot is available.",
+			target === "local"
+				? "The local JSON dataset snapshot is invalid."
+				: "No valid release last-known-good JSON dataset snapshot is available.",
 			{ cause: error },
 		);
 	}
@@ -258,13 +279,16 @@ export async function readBuildDatasetSnapshotForRender(
 	env: {
 		BLOG_CONTENT_MODE?: string;
 		SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST?: string;
-	} = import.meta.env,
+	} & BuildDatasetSnapshotEnvironment = import.meta.env,
+	root: string = process.cwd(),
 ): Promise<BuildDatasetSnapshotEnvelope> {
 	if (env.BLOG_CONTENT_MODE?.trim() === "test")
 		return emptyBuildDatasetSnapshotEnvelope();
+	const target = resolveBuildDatasetSnapshotTarget(env);
+	const paths = resolveBuildDatasetSnapshotPaths(target, root);
 	const snapshot =
-		(await readOptionalSnapshot(candidatePath)) ??
-		(await readLastKnownGood());
+		(await readOptionalSnapshot(paths.candidatePath)) ??
+		(await readLastKnownGood(target, root));
 	const allowlist = new Set(
 		(env.SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST ?? "")
 			.split(",")
@@ -277,9 +301,15 @@ export async function readBuildDatasetSnapshotForRender(
 
 async function stageSnapshot(
 	snapshot: BuildDatasetSnapshotEnvelope,
+	target: BuildDatasetSnapshotTarget,
+	root: string,
 ): Promise<void> {
 	validateBuildDatasetSnapshot(snapshot);
-	await mkdir(resolve(process.cwd(), ".astro"), { recursive: true });
+	const candidatePath = resolveBuildDatasetSnapshotPaths(
+		target,
+		root,
+	).candidatePath;
+	await mkdir(resolve(root, ".astro"), { recursive: true });
 	const temporary = `${candidatePath}.tmp`;
 	await writeFile(
 		temporary,
@@ -290,37 +320,69 @@ async function stageSnapshot(
 }
 
 export async function promoteBuildDatasetSnapshot(): Promise<boolean> {
+	return await promoteBuildDatasetSnapshotForTarget(
+		resolveBuildDatasetSnapshotTarget(),
+	);
+}
+
+export async function promoteBuildDatasetSnapshotForTarget(
+	target: BuildDatasetSnapshotTarget,
+	root: string = process.cwd(),
+): Promise<boolean> {
+	const paths = resolveBuildDatasetSnapshotPaths(target, root);
 	let candidate: BuildDatasetSnapshotEnvelope;
 	try {
 		candidate = validateBuildDatasetSnapshot(
-			JSON.parse(await readFile(candidatePath, "utf8")),
+			JSON.parse(await readFile(paths.candidatePath, "utf8")),
 		);
-	} catch {
-		return false;
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+		throw error;
 	}
 	try {
 		const current = validateBuildDatasetSnapshot(
-			JSON.parse(await readFile(snapshotPath, "utf8")),
+			JSON.parse(await readFile(paths.snapshotPath, "utf8")),
 		);
 		if (current.dataVersion === candidate.dataVersion) return false;
-	} catch {
-		// 首次生成时没有可比较的本地快照。
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+		if (target === "local") {
+			try {
+				const fallback = validateBuildDatasetSnapshot(
+					JSON.parse(
+						await readFile(paths.fallbackSnapshotPath, "utf8"),
+					),
+				);
+				if (fallback.dataVersion === candidate.dataVersion)
+					return false;
+			} catch (fallbackError) {
+				if ((fallbackError as NodeJS.ErrnoException).code !== "ENOENT")
+					throw fallbackError;
+				// 本地和发布快照都缺失时，直接写入 local target。
+			}
+		}
 	}
-	const temporary = `${snapshotPath}.tmp`;
+	await mkdir(resolve(root, "src/data"), { recursive: true });
+	const temporary = `${paths.snapshotPath}.tmp`;
 	await writeFile(
 		temporary,
 		`${JSON.stringify(candidate, null, 2)}\n`,
 		"utf8",
 	);
-	await rename(temporary, snapshotPath);
+	await rename(temporary, paths.snapshotPath);
 	return true;
 }
 
-export async function clearBuildDatasetCandidate(): Promise<void> {
-	const { rm } = await import("node:fs/promises");
+export async function clearBuildDatasetCandidate(
+	root: string = process.cwd(),
+): Promise<void> {
+	const localPaths = resolveBuildDatasetSnapshotPaths("local", root);
+	const releasePaths = resolveBuildDatasetSnapshotPaths("release", root);
 	await Promise.all([
-		rm(candidatePath, { force: true }),
-		rm(`${candidatePath}.tmp`, { force: true }),
+		rm(localPaths.candidatePath, { force: true }),
+		rm(`${localPaths.candidatePath}.tmp`, { force: true }),
+		rm(releasePaths.candidatePath, { force: true }),
+		rm(`${releasePaths.candidatePath}.tmp`, { force: true }),
 	]);
 }
 
@@ -385,20 +447,43 @@ export function loadBuildDatasetSnapshots(
 	articleKeys: readonly string[],
 	env: {
 		BLOG_CONTENT_MODE?: string;
+		DEV?: boolean;
 		SNOW_BASE_JSON_DATASETS_BASE_URL?: string;
 		SNOW_BASE_JSON_DATASETS_TOKEN?: string;
 		SNOW_RESTS_JSON_DATASETS_REQUIRED?: string | boolean;
 		SNOW_RESTS_SITE_DATASET_BUNDLE?: string;
 		SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST?: string;
-	} = import.meta.env,
+	} & BuildDatasetSnapshotEnvironment = import.meta.env,
+	root: string = process.cwd(),
 ): Promise<BuildDatasetSnapshots> {
 	if (env.BLOG_CONTENT_MODE?.trim() === "test")
 		return Promise.resolve(emptyBuildDatasetSnapshots());
+	const target = resolveBuildDatasetSnapshotTarget(env);
+	if (env.DEV && target === "local") {
+		const paths = resolveBuildDatasetSnapshotPaths(target, root);
+		const allowlist = new Set(
+			(env.SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST ?? "")
+				.split(",")
+				.map((id) => id.trim())
+				.filter(Boolean),
+		);
+		return Promise.resolve(
+			readOptionalSnapshot(paths.snapshotPath).then(async (snapshot) =>
+				resolveLocalBuildDatasetSnapshots(
+					snapshot ??
+						(await readOptionalSnapshot(
+							paths.fallbackSnapshotPath,
+						)),
+					allowlist,
+				),
+			),
+		);
+	}
 	if (articleKeys.length > 0)
-		return loadBuildDatasetSnapshotsUncached(articleKeys, env);
+		return loadBuildDatasetSnapshotsUncached(articleKeys, env, root);
 	const cached = emptyKeyLoadCache.get(env);
 	if (cached) return cached;
-	const request = loadBuildDatasetSnapshotsUncached(articleKeys, env);
+	const request = loadBuildDatasetSnapshotsUncached(articleKeys, env, root);
 	emptyKeyLoadCache.set(env, request);
 	void request.catch(() => {
 		if (emptyKeyLoadCache.get(env) === request)
@@ -410,13 +495,17 @@ export function loadBuildDatasetSnapshots(
 async function loadBuildDatasetSnapshotsUncached(
 	articleKeys: readonly string[],
 	env: {
+		DEV?: boolean;
 		SNOW_BASE_JSON_DATASETS_BASE_URL?: string;
 		SNOW_BASE_JSON_DATASETS_TOKEN?: string;
 		SNOW_RESTS_JSON_DATASETS_REQUIRED?: string | boolean;
 		SNOW_RESTS_SITE_DATASET_BUNDLE?: string;
 		SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST?: string;
-	},
+	} & BuildDatasetSnapshotEnvironment,
+	root: string,
 ): Promise<BuildDatasetSnapshots> {
+	const target = resolveBuildDatasetSnapshotTarget(env);
+	const paths = resolveBuildDatasetSnapshotPaths(target, root);
 	const bundleKey = env.SNOW_RESTS_SITE_DATASET_BUNDLE?.trim();
 	const requiredValue = env.SNOW_RESTS_JSON_DATASETS_REQUIRED;
 	const required =
@@ -446,13 +535,16 @@ async function loadBuildDatasetSnapshotsUncached(
 	);
 	if (!bundleKey && !env.SNOW_BASE_JSON_DATASETS_BASE_URL?.trim())
 		return resolveLocalBuildDatasetSnapshots(
-			await readOptionalSnapshot(snapshotPath),
+			(await readOptionalSnapshot(paths.snapshotPath)) ??
+				(target === "local"
+					? await readOptionalSnapshot(paths.fallbackSnapshotPath)
+					: null),
 			allowlist,
 		);
 	if (articleKeys.length === 0 && !bundleKey) {
 		const lastKnownGood =
-			(await readOptionalSnapshot(candidatePath)) ??
-			(await readLastKnownGood());
+			(await readOptionalSnapshot(paths.candidatePath)) ??
+			(await readLastKnownGood(target, root));
 		return applyPublicationAllowlist(
 			{ enabled: true, ...lastKnownGood },
 			allowlist,
@@ -465,7 +557,7 @@ async function loadBuildDatasetSnapshotsUncached(
 	const token = env.SNOW_BASE_JSON_DATASETS_TOKEN?.trim();
 	const headers = new Headers({ Accept: "application/json" });
 	if (token) headers.set("Authorization", `Bearer ${token}`);
-	const staged = await readOptionalSnapshot(candidatePath);
+	const staged = await readOptionalSnapshot(paths.candidatePath);
 	if (
 		staged &&
 		articleKeys.every((articleKey) => articleKey in staged.articles)
@@ -609,8 +701,8 @@ async function loadBuildDatasetSnapshotsUncached(
 		}
 	} catch (error) {
 		if (!(error instanceof UnavailableDatasetSourceError)) throw error;
-		const lastKnownGood = await readLastKnownGood();
-		await stageSnapshot(lastKnownGood);
+		const lastKnownGood = await readLastKnownGood(target, root);
+		await stageSnapshot(lastKnownGood, target, root);
 		return applyPublicationAllowlist(
 			{ enabled: true, ...lastKnownGood },
 			allowlist,
@@ -619,7 +711,7 @@ async function loadBuildDatasetSnapshotsUncached(
 	if (articleKeys.length === 0) {
 		try {
 			const currentCandidate = validateBuildDatasetSnapshot(
-				JSON.parse(await readFile(candidatePath, "utf8")),
+				JSON.parse(await readFile(paths.candidatePath, "utf8")),
 			);
 			Object.assign(articles, currentCandidate.articles);
 		} catch {
@@ -628,8 +720,8 @@ async function loadBuildDatasetSnapshotsUncached(
 	}
 	if (!bundleKey) {
 		const previous =
-			(await readOptionalSnapshot(candidatePath)) ??
-			(await readLastKnownGood());
+			(await readOptionalSnapshot(paths.candidatePath)) ??
+			(await readLastKnownGood(target, root));
 		Object.assign(site, previous.site);
 	}
 	const uniqueItems = new Map<string, BuildDatasetItem>();
@@ -653,7 +745,7 @@ async function loadBuildDatasetSnapshotsUncached(
 		},
 		allowlist,
 	);
-	await stageSnapshot(createBuildDatasetSnapshot(snapshots));
+	await stageSnapshot(createBuildDatasetSnapshot(snapshots), target, root);
 	return snapshots;
 }
 

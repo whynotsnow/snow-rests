@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -8,9 +9,16 @@ import {
 	parseUmamiStats,
 	readUmamiStats,
 	readBuildDatasetSnapshotForRender,
+	promoteBuildDatasetSnapshotForTarget,
 	resolveLocalBuildDatasetSnapshots,
 	validateBuildDatasetSnapshot,
 } from "@/services/build-datasets";
+import {
+	isBuildDatasetRuntimeRevalidationEnabled,
+	resolveBuildDatasetSnapshotPaths,
+	resolveBuildDatasetSnapshotTarget,
+} from "@/services/build-dataset-snapshot-paths";
+import { resealLocalSnapshot } from "../../../scripts/seal-local-dataset-snapshot.mjs";
 
 const savedSnapshot = JSON.parse(
 	fs.readFileSync(
@@ -65,6 +73,159 @@ const publicStats = {
 };
 
 describe("build dataset snapshots", () => {
+	it("defaults local builds to isolated snapshots and keeps runtime refresh opt-in", () => {
+		expect(resolveBuildDatasetSnapshotTarget({})).toBe("local");
+		expect(
+			resolveBuildDatasetSnapshotTarget({
+				SNOW_RESTS_DATASET_SNAPSHOT_TARGET: "release",
+			}),
+		).toBe("release");
+		expect(() =>
+			resolveBuildDatasetSnapshotTarget({
+				SNOW_RESTS_DATASET_SNAPSHOT_TARGET: "production",
+			}),
+		).toThrow(/must be local or release/u);
+		expect(isBuildDatasetRuntimeRevalidationEnabled({})).toBe(false);
+		expect(
+			isBuildDatasetRuntimeRevalidationEnabled({
+				SNOW_RESTS_DATASET_SNAPSHOT_TARGET: "release",
+			}),
+		).toBe(true);
+		expect(
+			isBuildDatasetRuntimeRevalidationEnabled({
+				SNOW_RESTS_DATASET_SNAPSHOT_TARGET: "release",
+				SNOW_RESTS_DATASET_RUNTIME_REVALIDATION: "false",
+			}),
+		).toBe(false);
+		expect(
+			isBuildDatasetRuntimeRevalidationEnabled({
+				SNOW_RESTS_DATASET_RUNTIME_REVALIDATION: "true",
+			}),
+		).toBe(true);
+	});
+
+	it("reads local overrides first and only promotes into the selected target", async () => {
+		const root = await fs.promises.mkdtemp(
+			path.join(os.tmpdir(), "snow-rests-dataset-target-"),
+		);
+		try {
+			const release = createBuildDatasetSnapshot(
+				{ enabled: true, articles: {}, site: {}, provenance: [] },
+				"2026-12-10T00:00:00.000Z",
+			);
+			const local = createBuildDatasetSnapshot(
+				{
+					enabled: true,
+					articles: {},
+					site: {
+						marker: { ...publicStats, value: { label: "local" } },
+					},
+					provenance: [],
+				},
+				"2026-12-11T00:00:00.000Z",
+			);
+			const resealed = resealLocalSnapshot({
+				...local,
+				dataVersion: "stale-version",
+			});
+			expect(validateBuildDatasetSnapshot(resealed)).toEqual({
+				...local,
+				dataVersion: resealed.dataVersion,
+			});
+			const paths = resolveBuildDatasetSnapshotPaths("local", root);
+			const releasePaths = resolveBuildDatasetSnapshotPaths(
+				"release",
+				root,
+			);
+			await fs.promises.mkdir(path.dirname(paths.snapshotPath), {
+				recursive: true,
+			});
+			await fs.promises.writeFile(
+				releasePaths.snapshotPath,
+				JSON.stringify(release),
+			);
+
+			expect(
+				await readBuildDatasetSnapshotForRender(
+					{ SNOW_RESTS_DATASET_SNAPSHOT_TARGET: "local" },
+					root,
+				),
+			).toEqual(release);
+			await fs.promises.writeFile(
+				paths.snapshotPath,
+				JSON.stringify(local),
+			);
+			expect(
+				await readBuildDatasetSnapshotForRender(
+					{ SNOW_RESTS_DATASET_SNAPSHOT_TARGET: "local" },
+					root,
+				),
+			).toEqual(local);
+			expect(
+				await readBuildDatasetSnapshotForRender(
+					{ SNOW_RESTS_DATASET_SNAPSHOT_TARGET: "release" },
+					root,
+				),
+			).toEqual(release);
+			const fetchMock = vi.fn();
+			vi.stubGlobal("fetch", fetchMock);
+			await expect(
+				loadBuildDatasetSnapshots(
+					["/posts/a/"],
+					{
+						DEV: true,
+						SNOW_RESTS_DATASET_SNAPSHOT_TARGET: "local",
+						SNOW_RESTS_JSON_DATASETS_REQUIRED: "true",
+						SNOW_BASE_JSON_DATASETS_BASE_URL:
+							"https://api.example/api/v1/json-datasets",
+					},
+					root,
+				),
+			).resolves.toMatchObject({ enabled: true });
+			expect(fetchMock).not.toHaveBeenCalled();
+
+			const newerLocal = createBuildDatasetSnapshot(
+				{
+					enabled: true,
+					articles: {},
+					site: {
+						marker: {
+							...publicStats,
+							value: { label: "new local" },
+						},
+					},
+					provenance: [],
+				},
+				"2026-12-12T00:00:00.000Z",
+			);
+			await fs.promises.mkdir(path.dirname(paths.candidatePath), {
+				recursive: true,
+			});
+			await fs.promises.writeFile(
+				paths.candidatePath,
+				JSON.stringify(newerLocal),
+			);
+			expect(
+				await promoteBuildDatasetSnapshotForTarget("local", root),
+			).toBe(true);
+			expect(
+				JSON.parse(
+					await fs.promises.readFile(paths.snapshotPath, "utf8"),
+				),
+			).toEqual(newerLocal);
+			expect(
+				JSON.parse(
+					await fs.promises.readFile(
+						releasePaths.snapshotPath,
+						"utf8",
+					),
+				),
+			).toEqual(release);
+		} finally {
+			await fs.promises.rm(root, { recursive: true, force: true });
+		}
+	});
+
 	it("versions and validates the local snapshot envelope", () => {
 		const snapshot = createBuildDatasetSnapshot(
 			{ enabled: true, articles: {}, site: {}, provenance: [] },
@@ -145,6 +306,16 @@ describe("build dataset snapshots", () => {
 			revision: 4,
 			digest: publicStats.digest,
 		});
+		expect(
+			fs.existsSync(
+				resolveBuildDatasetSnapshotPaths("local").candidatePath,
+			),
+		).toBe(true);
+		expect(
+			fs.existsSync(
+				resolveBuildDatasetSnapshotPaths("release").candidatePath,
+			),
+		).toBe(false);
 	});
 
 	it("rejects a resource snapshot with an unsupported schema version", async () => {

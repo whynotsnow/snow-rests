@@ -1,6 +1,7 @@
 ---
 import type { FooterViewModel } from "@/services/footer";
 import FooterTraffic from "./FooterTraffic.svelte";
+import { isBuildDatasetRuntimeRevalidationEnabled } from "@/services/build-dataset-snapshot-paths";
 
 interface Props {
 	model: FooterViewModel;
@@ -30,6 +31,7 @@ const { model } = Astro.props;
 	</div>
 	<FooterTraffic
 		initialStats={model.traffic.initialStats}
+		allowRevalidation={isBuildDatasetRuntimeRevalidationEnabled()}
 		labels={{
 			pageViews: model.traffic.pageViewsLabel,
 			visitors: model.traffic.visitorsLabel,

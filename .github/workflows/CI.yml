@@ -297,6 +297,8 @@ jobs:
         needs: plan
         if: contains(needs.plan.outputs.groups, '"full"') || contains(needs.plan.outputs.groups, '"astro-build"')
         runs-on: ubuntu-latest
+        env:
+            SNOW_RESTS_DATASET_SNAPSHOT_TARGET: release
         steps:
             - uses: actions/checkout@v6
             - uses: actions/setup-node@v6
@@ -482,6 +484,7 @@ jobs:
 
             - name: Build Vercel output
               env:
+                  SNOW_RESTS_DATASET_SNAPSHOT_TARGET: release
                   VERCEL_ORG_ID: ${{ inputs.execution_environment == 'preview' && vars.PREVIEW_VERCEL_ORG_ID || (inputs.execution_environment != 'preview' && vars.VERCEL_ORG_ID) }}
                   VERCEL_PROJECT_ID: ${{ inputs.execution_environment == 'preview' && vars.PREVIEW_VERCEL_PROJECT_ID || (inputs.execution_environment != 'preview' && vars.VERCEL_PROJECT_ID) }}
                   VERCEL_TOKEN: ${{ inputs.execution_environment == 'preview' && secrets.PREVIEW_VERCEL_TOKEN || (inputs.execution_environment != 'preview' && secrets.VERCEL_TOKEN) }}

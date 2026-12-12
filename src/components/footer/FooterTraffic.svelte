@@ -9,6 +9,7 @@
 	} from "./footer-traffic-stats";
 
 	export let initialStats: SiteTrafficStats | null;
+	export let allowRevalidation = true;
 	export let labels: {
 		pageViews: string;
 		visitors: string;
@@ -80,6 +81,7 @@
 	}
 
 	onMount(() => {
+		if (!allowRevalidation) return;
 		if (!stats) stats = getCachedSiteStats();
 		if (stats) rememberSiteStats(stats);
 		void revalidate();

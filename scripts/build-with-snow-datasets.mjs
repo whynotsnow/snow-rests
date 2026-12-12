@@ -11,6 +11,7 @@ const allowedLocalKeys = new Set([
 	"SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST",
 	"SNOW_BASE_JSON_DATASETS_CLIENT_ID",
 	"SNOW_BASE_JSON_DATASETS_CLIENT_SECRET",
+	"SNOW_RESTS_DATASET_RUNTIME_REVALIDATION",
 ]);
 
 /** @typedef {Record<string, string | undefined>} DatasetBuildEnv */
@@ -120,6 +121,7 @@ export async function runBuild(
 		localEnv: config,
 		fetchImpl,
 	});
+	childEnv.SNOW_RESTS_DATASET_SNAPSHOT_TARGET ??= "local";
 	return await new Promise((resolveRun, rejectRun) => {
 		const child = spawnImpl("pnpm", ["run", command], {
 			cwd: process.cwd(),

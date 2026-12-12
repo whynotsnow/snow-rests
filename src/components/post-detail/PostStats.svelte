@@ -10,6 +10,7 @@
 
 	export let path: string;
 	export let initialStats: PageStats | null;
+	export let allowRevalidation = true;
 	export let labels: {
 		pageViews: string;
 		visitors: string;
@@ -69,6 +70,7 @@
 	}
 
 	onMount(() => {
+		if (!allowRevalidation) return;
 		if (!stats) stats = getCachedPostStats(path);
 		if (stats) rememberPostStats(path, stats);
 		void revalidate();

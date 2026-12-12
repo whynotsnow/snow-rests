@@ -138,11 +138,19 @@ Hydration 后 island 按文章 canonical path 调用现有 Umami 客户端进行
 
 音乐列表继续使用自己的静态 props 和 `client:idle`；文章搜索、分类索引和日历数据仍由 Snow Rests 从 ContentStore 在构建时派生。运行时重新验证只用于确实需要显示构建后新数据的 Umami 统计：文章统计以文章 `umami-stats` 为初始 props，公共页脚全站统计以站点接口聚合中 member key 为 `umami-stats` 的数据作为初始 props。页脚 Svelte `client:load` island 在有构建快照时由 Astro SSR 将三个数值直接写入静态 HTML；没有快照时静态 HTML 显示本地化“统计加载中...”文案。hydration 后先恢复最近成功的 `localStorage` 值（若有），再通过 Umami `getSiteStats()` 静默请求最新值；等待或失败时保留当前显示，成功且数值变化时只滚动变化的数字。站点统计使用独立缓存键和 freshness 状态，不做轮询；Swup `page-view` 与 bfcache 恢复时按同一新鲜度策略重新评估。
 
-候选快照先写入 `.astro` 临时文件，只有 Astro 构建成功后才替换 last-known-good 快照。没有配置远程数据源时，构建会尝试读取本地 last-known-good 文件：只有快照通过结构校验且包含已生成的数据记录时才启用快照模式；空的仓库模板继续保持兼容模式。远程来源暂时不可用时也可复用结构有效的本地 last-known-good 数据；鉴权失败、私有数据未列入发布白名单、JSON 或响应校验失败等情况应停止构建。不得发布半份快照；缺少文章快照时，静态 HTML 用本地化 loading 文案作为首次渲染兜底，再由运行时请求更新状态。
+候选快照先写入 `.astro/build-dataset-candidate-{local|release}.json`，只有 Astro 构建成功后才提升到所选目标。`SNOW_RESTS_DATASET_SNAPSHOT_TARGET` 只接受 `local` 或 `release`，默认 `local`。本地 `pnpm dev`、`pnpm build`、`pnpm build:astro` 和 `pnpm build:dev-content` 使用 local 目标；CI 与 Vercel 构建显式选择 release。local 目标优先读 `src/data/build-dataset-snapshot.local.json`；文件不存在时只读回退到被跟踪的 `src/data/build-dataset-snapshot.json`，不会把 fallback 写回 release。local build 的候选只会更新 local 文件。release 目标忽略 local override，只从跟踪的 release 文件读取和回退；只有显式 release 构建可以更新该文件。
+
+没有配置远程数据源时，构建会读取所选目标的快照：只有数据通过结构校验且包含已生成记录时才启用快照模式；空的仓库模板继续保持兼容模式。远程来源暂时不可用时，local 目标先使用 local last-known-good，不存在时才只读回退到 release baseline；release 目标只使用 release last-known-good。鉴权失败、私有数据未列入发布白名单、JSON 或响应校验失败等情况应停止构建。不得发布半份快照；缺少文章快照时，静态 HTML 用本地化 loading 文案作为首次渲染兜底，再由运行时请求更新状态。
 
 本地执行 `pnpm build`、`pnpm build:astro` 或 `pnpm build:dev-content` 时，统一入口会读取 `.env.local` 中的 Snow Base 构建配置。若提供 Client ID/Secret 且未提供现成 access token，入口会从数据集 API URL 推导 API origin，使用现有 OAuth helper 请求仅含 `json-datasets:read` scope 的短期 token，再将 token 传给构建子进程；Client Secret 不进入子进程、不打印到日志，也不会写入快照。CI 已有的短期 token 会直接沿用。未配置本地 Client 凭证时保留旧的兼容行为；启用严格模式后，缺少 token 等必需项仍会明确失败。
 
-本地 PRE 示例应写入 `.env.local`，而不是提交到仓库：API 地址使用 PRE 的 `/api/v1/json-datasets` 根路径，bundle key 为 `snow-rests-site`，严格模式设为 `true`。管理员需从 PRE Admin 取得该聚合成员的确切 dataset ID，并确认这些私有值获准嵌入公开静态页面后，再将 ID 加入 publication allowlist。OAuth Client 只授予 `json-datasets:read`。完成本地构建后，开发者检查 `src/data/build-dataset-snapshot.json` 的 `site`、`provenance` 与 `dataVersion`，再自行决定是否提交该 JSON；构建入口不会自动提交代码。
+本地 PRE 示例应写入 `.env.local`，而不是提交到仓库：API 地址使用 PRE 的 `/api/v1/json-datasets` 根路径，bundle key 为 `snow-rests-site`，严格模式设为 `true`。管理员需从 PRE Admin 取得该聚合成员的确切 dataset ID，并确认这些值获准嵌入公开静态页面后，再将 ID 加入 publication allowlist。OAuth Client 只授予 `json-datasets:read`。即使 Admin PRE 保存的是来自 PRO 上游的数据，也应分别记录 Admin/transport 环境和 upstream；不要把 PRO 凭证放入当前 PRE 专用的 `.env.local`。
+
+本地远程只读拉取通过 `pnpm build:astro` 完成：构建会从 ContentStore 获取文章 key 和站点 bundle，校验整批数据，并在 Astro 成功后只更新被忽略的 `src/data/build-dataset-snapshot.local.json`。如要求每次拉取都命中远端，设置严格模式并配置有效的只读 token；远端暂时不可用时按 local LKG 规则回退。此命令会执行 Astro 构建，不会创建或提交 Git commit。
+
+手工模拟时可以复制已有 envelope 到 `src/data/build-dataset-snapshot.local.json` 后编辑 `articles`、`site` 或 `provenance`。修改 payload 后运行 `pnpm dataset:snapshot:seal-local` 重算 `dataVersion`；该命令只重算版本摘要，实际 schema、digest 和 publication allowlist 仍由应用读取时校验。文件及原子写入临时文件均被 Git 忽略。无需保留本地 override 时可删除该文件；本地开发会回退读取仓库 release baseline。
+
+本地模拟默认不读取浏览器 `localStorage`、不调用 Umami，也不轮询，因此手工定义的快照不会被线上数据覆盖。需要验证线上统计的后台刷新时，可使用 `SNOW_RESTS_DATASET_RUNTIME_REVALIDATION=true pnpm dev` 显式打开一次 revalidate；恢复模拟模式后移除该环境变量或设为 `false`。release 构建默认启用原有统计刷新行为。
 
 未来若要让 CI 自动写回快照，建议将快照同步设计成独立 workflow/job：普通 CI 保持只读；只有完成数据读取、schema 校验、allowlist 校验和内容变更比较的写入 job 获得 `contents: write`，优先使用仓库范围受限的 GitHub App。无数据变化时不产生提交；有变化时只提交快照 JSON，并让后续构建针对新 commit SHA 运行，避免部署由旧快照构建的产物。此 workflow 尚未实现，不应扩大现有 CI job 权限。
 

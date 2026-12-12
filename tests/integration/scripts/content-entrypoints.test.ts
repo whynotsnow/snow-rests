@@ -53,7 +53,7 @@ describe("build preparation entrypoints", () => {
 			"pnpm dev-content:prepare",
 		);
 		expect(packageJson.scripts["dev"]).toContain(
-			"BLOG_CONTENT_MODE=development astro dev --host",
+			"BLOG_CONTENT_MODE=development SNOW_RESTS_DATASET_SNAPSHOT_TARGET=local astro dev --host",
 		);
 		expect(packageJson.scripts["build:dev-content:internal"]).toContain(
 			"pnpm dev-content:prepare",
@@ -62,7 +62,7 @@ describe("build preparation entrypoints", () => {
 			"BLOG_CONTENT_MODE=development astro build",
 		);
 		expect(packageJson.scripts["dev:prod-content"]).toContain(
-			"BLOG_CONTENT_MODE=production astro dev --host",
+			"BLOG_CONTENT_MODE=production SNOW_RESTS_DATASET_SNAPSHOT_TARGET=local astro dev --host",
 		);
 
 		const playwrightConfig = fs.readFileSync(
@@ -71,7 +71,10 @@ describe("build preparation entrypoints", () => {
 		);
 		expect(playwrightConfig).toContain("BLOG_CONTENT_MODE=test");
 		expect(playwrightConfig).toContain(
-			"pnpm content:prepare && BLOG_CONTENT_MODE=test pnpm font:prepare && BLOG_CONTENT_MODE=test astro dev",
+			"SNOW_RESTS_DATASET_RUNTIME_REVALIDATION=true",
+		);
+		expect(playwrightConfig).toContain(
+			"pnpm content:prepare && BLOG_CONTENT_MODE=test pnpm font:prepare && BLOG_CONTENT_MODE=test SNOW_RESTS_DATASET_RUNTIME_REVALIDATION=true astro dev",
 		);
 		expect(playwrightConfig).not.toContain("sync-content.js || true");
 	});
