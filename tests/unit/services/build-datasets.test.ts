@@ -3,6 +3,7 @@ import {
 	clearBuildDatasetCandidate,
 	createBuildDatasetSnapshot,
 	loadBuildDatasetSnapshots,
+	parseUmamiStats,
 	readUmamiStats,
 	resolveLocalBuildDatasetSnapshots,
 	validateBuildDatasetSnapshot,
@@ -229,6 +230,16 @@ describe("build dataset snapshots", () => {
 			readUmamiStats({
 				"umami-stats": [{ ...publicStats, value: { pageviews: "12" } }],
 			}),
+		).toBeNull();
+		expect(
+			parseUmamiStats({ pageviews: 1, visitors: 2, visits: 3 }),
+		).toEqual({
+			pageviews: 1,
+			visitors: 2,
+			visits: 3,
+		});
+		expect(
+			parseUmamiStats({ pageviews: -1, visitors: 2, visits: 3 }),
 		).toBeNull();
 	});
 

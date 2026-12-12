@@ -1,6 +1,12 @@
 import { siteConfig } from "@/config";
 import type { ContentStore } from "@/services/core/types";
 import { getContentStore } from "@/services/core/content-store";
+import {
+	loadBuildDatasetSnapshots,
+	parseUmamiStats,
+	readBuildDatasetSnapshotForRender,
+	type UmamiStatsSnapshot,
+} from "@/services/build-datasets";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 
@@ -20,9 +26,11 @@ export type FooterViewModel = {
 	siteStartDate: string;
 	lastActivityDate: string | null;
 	traffic: {
+		initialStats: UmamiStatsSnapshot | null;
 		pageViewsLabel: string;
 		visitorsLabel: string;
 		visitsLabel: string;
+		loadingLabel: string;
 		unavailableLabel: string;
 	};
 };
@@ -76,14 +84,26 @@ export function buildFooterViewModel(
 			},
 		],
 		traffic: {
+			initialStats: null,
 			pageViewsLabel: i18n(I18nKey.profileStatsPageViews),
 			visitorsLabel: i18n(I18nKey.profileStatsVisitors),
 			visitsLabel: i18n(I18nKey.profileStatsVisits),
+			loadingLabel: i18n(I18nKey.profileStatsLoading),
 			unavailableLabel: i18n(I18nKey.profileStatsUnavailable),
 		},
 	};
 }
 
 export async function getFooterViewModel(): Promise<FooterViewModel> {
-	return buildFooterViewModel(await getContentStore());
+	const [store, datasets] = await Promise.all([
+		getContentStore(),
+		loadBuildDatasetSnapshots([]),
+	]);
+	const site = datasets.enabled
+		? datasets.site
+		: (await readBuildDatasetSnapshotForRender()).site;
+	const model = buildFooterViewModel(store);
+	model.traffic.initialStats = parseUmamiStats(site["umami-stats"]?.value);
+	model.traffic.loadingLabel = i18n(I18nKey.profileStatsLoading);
+	return model;
 }

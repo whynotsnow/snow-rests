@@ -403,7 +403,9 @@
 				"lint",
 				"type",
 				"declaration-type",
+				"svelte-type",
 				"astro",
+				"astro-build",
 				"home",
 				"post-list",
 				"archive",
@@ -641,6 +643,19 @@
 				"scripts/**/*.mjs"
 			],
 			"groups": ["lint", "script-type"]
+		},
+		{
+			"patterns": ["src/services/build-datasets.ts"],
+			"groups": [
+				"lint",
+				"type",
+				"declaration-type",
+				"astro",
+				"unit",
+				"astro-build",
+				"post-detail",
+				"page-support"
+			]
 		}
 	],
 	"fallback": [],

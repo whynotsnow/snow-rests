@@ -133,7 +133,7 @@ Snow Rests 在 Astro 构建阶段读取数据，校验通过后将数据和 data
 
 Hydration 后 island 按文章 canonical path 调用现有 Umami 客户端进行一次后台 revalidate。构建快照是首屏数据来源：校验后的值作为 island 初始 props，在 hydration 之前就已由 Astro/Svelte 写入静态 HTML；有构建快照时，浏览器 `localStorage` 不参与首屏渲染，也不会覆盖该 props。Hydration 后，island 会把当前初始值写入 `localStorage`，后续成功的运行时响应也会更新缓存；只有初始 props 缺失时，才会从 `localStorage` 读取回退值。因此硬刷新且没有构建快照时，静态 HTML 先显示本地化的“统计加载中...”文案，hydration 后可恢复上次成功值并继续请求更新数据。请求等待时保留当前显示；没有构建快照和浏览器缓存的首次访问在请求成功后直接显示新值，请求失败、超时或响应无效后显示不可用。旧路由请求迟到时不覆盖当前页面。只有当前页面已有值且收到有效、不同的新值时，才滚动更新发生变化的数字：旧数字向上退出，新数字从下方进入；文章浏览量、访客数和访问次数标签、分隔符以及没有变化的数字保持不动。动画时长 360ms，并遵守 `prefers-reduced-motion`。严格构建模式若缺少初始快照，静态 HTML 同样先显示加载文案，运行时请求失败后再显示不可用。当前保留 10 分钟成功 freshness TTL、60 秒失败冷却、同 path 请求去重和 8 秒客户端超时，不做轮询。首次加载、Swup 内容替换后新 island 挂载、`page-view` 和浏览器 bfcache `pageshow` 会触发或恢复刷新；刷新结果只更新统计 island，不替换完整页面。
 
-音乐列表继续使用自己的静态 props 和 `client:idle`；文章搜索、分类索引和日历数据仍由 Snow Rests 从 ContentStore 在构建时派生。本节的运行时重新验证规则只适用于文章 UV/PV，不应扩展成所有 island 的默认行为。
+音乐列表继续使用自己的静态 props 和 `client:idle`；文章搜索、分类索引和日历数据仍由 Snow Rests 从 ContentStore 在构建时派生。运行时重新验证只用于确实需要显示构建后新数据的 Umami 统计：文章统计以文章 `umami-stats` 为初始 props，公共页脚全站统计以站点接口聚合中 member key 为 `umami-stats` 的数据作为初始 props。页脚 Svelte `client:load` island 在有构建快照时由 Astro SSR 将三个数值直接写入静态 HTML；没有快照时静态 HTML 显示本地化“统计加载中...”文案。hydration 后先恢复最近成功的 `localStorage` 值（若有），再通过 Umami `getSiteStats()` 静默请求最新值；等待或失败时保留当前显示，成功且数值变化时只滚动变化的数字。站点统计使用独立缓存键和 freshness 状态，不做轮询；Swup `page-view` 与 bfcache 恢复时按同一新鲜度策略重新评估。
 
 候选快照先写入 `.astro` 临时文件，只有 Astro 构建成功后才替换 last-known-good 快照。没有配置远程数据源时，构建会尝试读取本地 last-known-good 文件：只有快照通过结构校验且包含已生成的数据记录时才启用快照模式；空的仓库模板继续保持兼容模式。远程来源暂时不可用时也可复用结构有效的本地 last-known-good 数据；鉴权失败、私有数据未列入发布白名单、JSON 或响应校验失败等情况应停止构建。不得发布半份快照；缺少文章快照时，静态 HTML 用本地化 loading 文案作为首次渲染兜底，再由运行时请求更新状态。
 

@@ -1,5 +1,6 @@
 ---
 import type { FooterViewModel } from "@/services/footer";
+import FooterTraffic from "./FooterTraffic.svelte";
 
 interface Props {
 	model: FooterViewModel;
@@ -27,15 +28,17 @@ const { model } = Astro.props;
 			))
 		}
 	</div>
-	<div
-		class="footer-stats__traffic"
-		data-footer-traffic
-		data-page-views-label={model.traffic.pageViewsLabel}
-		data-visitors-label={model.traffic.visitorsLabel}
-		data-visits-label={model.traffic.visitsLabel}
-		data-unavailable-label={model.traffic.unavailableLabel}
-		hidden
-	></div>
+	<FooterTraffic
+		initialStats={model.traffic.initialStats}
+		labels={{
+			pageViews: model.traffic.pageViewsLabel,
+			visitors: model.traffic.visitorsLabel,
+			visits: model.traffic.visitsLabel,
+			loading: model.traffic.loadingLabel,
+			unavailable: model.traffic.unavailableLabel,
+		}}
+		client:load
+	/>
 </section>
 
 <script>
@@ -75,7 +78,4 @@ const { model } = Astro.props;
 		color: var(--text-muted);
 	}
 
-	.footer-stats__traffic {
-		color: var(--text-muted);
-	}
 </style>

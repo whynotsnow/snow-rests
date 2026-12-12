@@ -634,29 +634,37 @@ function applyPublicationAllowlist(
 	return snapshot;
 }
 
+export type UmamiStatsSnapshot = Readonly<{
+	pageviews: number;
+	visitors: number;
+	visits: number;
+}>;
+
+export function parseUmamiStats(value: unknown): UmamiStatsSnapshot | null {
+	if (!value || typeof value !== "object" || Array.isArray(value))
+		return null;
+	const stats = value as Record<string, unknown>;
+	const values = [stats.pageviews, stats.visitors, stats.visits];
+	if (
+		!values.every(
+			(item) =>
+				typeof item === "number" && Number.isFinite(item) && item >= 0,
+		)
+	)
+		return null;
+	return {
+		pageviews: stats.pageviews as number,
+		visitors: stats.visitors as number,
+		visits: stats.visits as number,
+	};
+}
+
 export function readUmamiStats(
 	slots: Readonly<Record<string, readonly BuildDatasetItem[]>>,
-): Readonly<{ pageviews: number; visitors: number; visits: number }> | null {
-	const candidates = slots["umami-stats"] ?? [];
-	for (const item of candidates) {
-		if (
-			!item.value ||
-			typeof item.value !== "object" ||
-			Array.isArray(item.value)
-		)
-			continue;
-		const value = item.value as Record<string, unknown>;
-		if (
-			[value.pageviews, value.visitors, value.visits].every(
-				Number.isFinite,
-			)
-		) {
-			return {
-				pageviews: value.pageviews as number,
-				visitors: value.visitors as number,
-				visits: value.visits as number,
-			};
-		}
+): UmamiStatsSnapshot | null {
+	for (const item of slots["umami-stats"] ?? []) {
+		const stats = parseUmamiStats(item.value);
+		if (stats) return stats;
 	}
 	return null;
 }

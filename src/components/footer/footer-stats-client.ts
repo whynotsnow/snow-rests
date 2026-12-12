@@ -34,35 +34,11 @@ function updateDateStats(root: HTMLElement) {
 	}
 }
 
-async function updateTrafficStats(root: HTMLElement) {
-	const traffic = root.querySelector<HTMLElement>("[data-footer-traffic]");
-	if (!traffic) return;
-	if (!window.umamiStats) {
-		traffic.textContent = traffic.dataset.unavailableLabel ?? "";
-		traffic.hidden = false;
-		return;
-	}
-
-	try {
-		const stats = await window.umamiStats.getSiteStats();
-		const pageViewsLabel = traffic.dataset.pageViewsLabel ?? "";
-		const visitorsLabel = traffic.dataset.visitorsLabel ?? "";
-		const visitsLabel = traffic.dataset.visitsLabel ?? "";
-		const number = (value?: number) => Number(value ?? 0).toLocaleString();
-		traffic.textContent = `${pageViewsLabel} ${number(stats.pageviews)} · ${visitorsLabel} ${number(stats.visitors)} · ${visitsLabel} ${number(stats.visits)}`;
-		traffic.hidden = false;
-	} catch {
-		traffic.textContent = traffic.dataset.unavailableLabel ?? "";
-		traffic.hidden = false;
-	}
-}
-
 function initFooterStats() {
 	const root = document.querySelector<HTMLElement>(".footer-stats");
 	if (!root) return;
 
 	updateDateStats(root);
-	void updateTrafficStats(root);
 }
 
 onPageLifecycle("first-load", initFooterStats);
