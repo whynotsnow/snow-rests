@@ -131,7 +131,7 @@ Snow Rests 在 Astro 构建阶段读取数据，校验通过后将数据和 data
 
 文章 UV/PV 统计使用 Astro Svelte `client:load` island。项目当前是 `output: "static"`：构建阶段根据本地 last-known-good 数据集生成文章页面，并把校验后的统计对象作为 island 初始 props。Svelte island 的服务端渲染会把数值直接写入构建产物 HTML，浏览器拿到文档时即可显示快照，不需要等待 hydration 才获得首屏值。这是构建时 SSG/prerender，不是请求到达时的动态 SSR。`client:load` 负责文档加载后立即 hydration；它本身不会获取 Snow Base 数据，也不会让数据在浏览器里自动出现。
 
-Hydration 后 island 按文章 canonical path 调用现有 Umami 客户端进行一次后台 revalidate。构建快照和浏览器 `localStorage` 都缓存上次成功值：硬刷新后 island hydration 会立即恢复缓存，同时请求更新数据；刷新中、失败、超时、响应无效或旧路由请求迟到都保留当前显示。没有构建快照和浏览器缓存的首次访问先留空，首次请求成功后直接显示。只有当前页面已有值且收到有效、不同的新值时，才滚动更新发生变化的数字；文章浏览量、访客数和访问次数标签及分隔符保持不动。动画时长 360ms，并遵守 `prefers-reduced-motion`。严格构建模式若缺少初始快照，则静态 HTML 直接显示不可用，同时仍尝试运行时请求。当前保留 10 分钟成功 freshness TTL、60 秒失败冷却、同 path 请求去重和 8 秒客户端超时，不做轮询。首次加载、Swup 内容替换后新 island 挂载、`page-view` 和浏览器 bfcache `pageshow` 会触发或恢复刷新；刷新结果只更新统计 island，不替换完整页面。
+Hydration 后 island 按文章 canonical path 调用现有 Umami 客户端进行一次后台 revalidate。构建快照和浏览器 `localStorage` 都缓存上次成功值：硬刷新后 island hydration 会立即恢复缓存，同时请求更新数据；刷新中、失败、超时、响应无效或旧路由请求迟到都保留当前显示。没有构建快照和浏览器缓存的首次访问先留空，首次请求成功后直接显示。只有当前页面已有值且收到有效、不同的新值时，才滚动更新发生变化的数字：旧数字向上退出，新数字从下方进入；文章浏览量、访客数和访问次数标签、分隔符以及没有变化的数字保持不动。动画时长 360ms，并遵守 `prefers-reduced-motion`。严格构建模式若缺少初始快照，则静态 HTML 直接显示不可用，同时仍尝试运行时请求。当前保留 10 分钟成功 freshness TTL、60 秒失败冷却、同 path 请求去重和 8 秒客户端超时，不做轮询。首次加载、Swup 内容替换后新 island 挂载、`page-view` 和浏览器 bfcache `pageshow` 会触发或恢复刷新；刷新结果只更新统计 island，不替换完整页面。
 
 音乐列表继续使用自己的静态 props 和 `client:idle`；文章搜索、分类索引和日历数据仍由 Snow Rests 从 ContentStore 在构建时派生。本节的运行时重新验证规则只适用于文章 UV/PV，不应扩展成所有 island 的默认行为。
 

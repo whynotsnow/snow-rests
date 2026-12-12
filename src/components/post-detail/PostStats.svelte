@@ -24,6 +24,14 @@
 	let pageviewsVersion = 0;
 	let visitorsVersion = 0;
 	let visitsVersion = 0;
+	let outgoingStats: PageStats | null = null;
+	let outgoingStatsTimer: ReturnType<typeof setTimeout> | undefined;
+
+	function numberRollDuration() {
+		return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+			? 0
+			: 360;
+	}
 
 	function statsChanged(current: PageStats | null, next: PageStats): boolean {
 		return (
@@ -36,9 +44,15 @@
 
 	function applyFreshStats(next: PageStats) {
 		if (stats) {
+			outgoingStats = stats;
 			if (stats.pageviews !== next.pageviews) pageviewsVersion += 1;
 			if (stats.visitors !== next.visitors) visitorsVersion += 1;
 			if (stats.visits !== next.visits) visitsVersion += 1;
+			if (outgoingStatsTimer) clearTimeout(outgoingStatsTimer);
+			outgoingStatsTimer = setTimeout(() => {
+				outgoingStats = null;
+				outgoingStatsTimer = undefined;
+			}, numberRollDuration());
 		}
 		stats = next;
 	}
@@ -68,6 +82,7 @@
 		window.addEventListener("pageshow", onPageShow);
 		return () => {
 			active = false;
+			if (outgoingStatsTimer) clearTimeout(outgoingStatsTimer);
 			unsubscribe();
 			window.removeEventListener("pageshow", onPageShow);
 		};
@@ -80,37 +95,61 @@
 			<span>{labels.pageViews}&nbsp;</span><span
 				class="post-stats__number-window"
 			>
-				{#key pageviewsVersion}
-					<span
-						class={pageviewsVersion > 0
-							? "post-stats__number-roll"
-							: "post-stats__number"}
-						>{stats.pageviews.toLocaleString()}</span
+				{#if outgoingStats && outgoingStats.pageviews !== stats.pageviews}
+					<span class="post-stats__number-exit" aria-hidden="true"
+						>{outgoingStats.pageviews.toLocaleString()}</span
 					>
+				{/if}
+				{#key pageviewsVersion}
+					{#if pageviewsVersion > 0}
+						<span class="post-stats__number-roll"
+							>{stats.pageviews.toLocaleString()}</span
+						>
+					{:else}
+						<span class="post-stats__number"
+							>{stats.pageviews.toLocaleString()}</span
+						>
+					{/if}
 				{/key}
 			</span>
 			<span> · {labels.visitors}&nbsp;</span><span
 				class="post-stats__number-window"
 			>
-				{#key visitorsVersion}
-					<span
-						class={visitorsVersion > 0
-							? "post-stats__number-roll"
-							: "post-stats__number"}
-						>{stats.visitors.toLocaleString()}</span
+				{#if outgoingStats && outgoingStats.visitors !== stats.visitors}
+					<span class="post-stats__number-exit" aria-hidden="true"
+						>{outgoingStats.visitors.toLocaleString()}</span
 					>
+				{/if}
+				{#key visitorsVersion}
+					{#if visitorsVersion > 0}
+						<span class="post-stats__number-roll"
+							>{stats.visitors.toLocaleString()}</span
+						>
+					{:else}
+						<span class="post-stats__number"
+							>{stats.visitors.toLocaleString()}</span
+						>
+					{/if}
 				{/key}
 			</span>
 			<span> · {labels.visits}&nbsp;</span><span
 				class="post-stats__number-window"
 			>
-				{#key visitsVersion}
-					<span
-						class={visitsVersion > 0
-							? "post-stats__number-roll"
-							: "post-stats__number"}
-						>{stats.visits.toLocaleString()}</span
+				{#if outgoingStats && outgoingStats.visits !== stats.visits}
+					<span class="post-stats__number-exit" aria-hidden="true"
+						>{outgoingStats.visits.toLocaleString()}</span
 					>
+				{/if}
+				{#key visitsVersion}
+					{#if visitsVersion > 0}
+						<span class="post-stats__number-roll"
+							>{stats.visits.toLocaleString()}</span
+						>
+					{:else}
+						<span class="post-stats__number"
+							>{stats.visits.toLocaleString()}</span
+						>
+					{/if}
 				{/key}
 			</span>
 		{:else if buildDatasetMode || requestFailed}
@@ -127,16 +166,21 @@
 	}
 
 	.post-stats__number,
-	.post-stats__number-roll {
+	.post-stats__number-roll,
+	.post-stats__number-exit {
 		display: inline-block;
 		grid-area: 1 / 1;
 	}
 
 	.post-stats__number-roll {
-		animation: post-stats-number-roll 360ms cubic-bezier(0.2, 0, 0, 1);
+		animation: post-stats-number-enter 360ms cubic-bezier(0.2, 0, 0, 1);
 	}
 
-	@keyframes post-stats-number-roll {
+	.post-stats__number-exit {
+		animation: post-stats-number-exit 360ms cubic-bezier(0.2, 0, 0, 1);
+	}
+
+	@keyframes post-stats-number-enter {
 		from {
 			opacity: 0.35;
 			transform: translateY(105%);
@@ -147,8 +191,20 @@
 		}
 	}
 
+	@keyframes post-stats-number-exit {
+		from {
+			opacity: 1;
+			transform: translateY(0);
+		}
+		to {
+			opacity: 0.35;
+			transform: translateY(-105%);
+		}
+	}
+
 	@media (prefers-reduced-motion: reduce) {
-		.post-stats__number-roll {
+		.post-stats__number-roll,
+		.post-stats__number-exit {
 			animation: none;
 		}
 	}

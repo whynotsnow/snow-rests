@@ -316,11 +316,17 @@ test("article stats survive reloads and roll only changed numbers", async ({
 			"animationstart",
 			(event) => {
 				const target = event.target as Element;
-				trackedWindow.__statsRolls.push(
-					target.classList.contains("post-stats__number-roll")
-						? (target.textContent?.trim() ?? "")
-						: `unexpected:${target.className}`,
-				);
+				if (target.classList.contains("post-stats__number-roll")) {
+					trackedWindow.__statsRolls.push(
+						`in:${target.textContent?.trim() ?? ""}`,
+					);
+				} else if (
+					target.classList.contains("post-stats__number-exit")
+				) {
+					trackedWindow.__statsRolls.push(
+						`out:${target.textContent?.trim() ?? ""}`,
+					);
+				}
 			},
 			true,
 		);
@@ -335,11 +341,11 @@ test("article stats survive reloads and roll only changed numbers", async ({
 		};
 		trackedWindow.__resolveStats[0]?.({
 			pageviews: 654,
-			visitors: 111,
-			visits: 222,
+			visitors: 123,
+			visits: 234,
 		});
 	});
-	await expect(display).toHaveText("浏览量 654 · 访客数 111 · 访问次数 222");
+	await expect(display).toHaveText("浏览量 654 · 访客数 123 · 访问次数 234");
 	await expect
 		.poll(() =>
 			page.evaluate(
@@ -348,14 +354,26 @@ test("article stats survive reloads and roll only changed numbers", async ({
 						.__statsRolls.length,
 			),
 		)
-		.toBe(3);
+		.toBe(2);
 	expect(
-		await page.evaluate(
-			() =>
-				(window as unknown as Window & { __statsRolls: string[] })
-					.__statsRolls,
+		await page.evaluate(() =>
+			(
+				window as unknown as Window & {
+					__statsRolls: string[];
+				}
+			).__statsRolls.sort(),
 		),
-	).toEqual(["654", "111", "222"]);
+	).toEqual(["in:654", "out:321"]);
+	const numberWindows = display.locator(".post-stats__number-window");
+	await expect(
+		numberWindows.nth(1).locator(".post-stats__number-roll"),
+	).toHaveCount(0);
+	await expect(
+		numberWindows.nth(2).locator(".post-stats__number-roll"),
+	).toHaveCount(0);
+	await expect(
+		numberWindows.nth(0).locator(".post-stats__number-exit"),
+	).toHaveCount(0);
 	await expect(
 		page.locator(".page-views-display > .post-stats__updated"),
 	).toHaveCount(0);
