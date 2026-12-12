@@ -79,13 +79,13 @@
 <style>
 	.post-stats__updated {
 		display: inline-block;
-		animation: post-stats-update 180ms ease-out;
+		animation: post-stats-update 420ms ease-out;
 	}
 
 	@keyframes post-stats-update {
 		from {
-			opacity: 0.45;
-			transform: translateY(1px);
+			opacity: 0.05;
+			transform: translateY(3px);
 		}
 		to {
 			opacity: 1;

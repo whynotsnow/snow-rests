@@ -337,6 +337,12 @@ test("article stats ignore a delayed response from the previous Swup route", asy
 	await expect(stats).toContainText("654");
 	await expect(stats).not.toContainText("999");
 	expect(await fadeStarted).toBe(true);
+	const animationDuration = await page
+		.locator(".post-stats__updated")
+		.evaluate((element) =>
+			parseFloat(getComputedStyle(element).animationDuration),
+		);
+	expect(animationDuration).toBeGreaterThanOrEqual(0.42);
 });
 
 test("post detail exposes one canonical route", async ({ page, request }) => {
