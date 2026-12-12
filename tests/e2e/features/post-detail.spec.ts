@@ -298,13 +298,38 @@ test("article stats ignore a delayed response from the previous Swup route", asy
 
 	const fadeStarted = stats.evaluate(
 		(element) =>
-			new Promise<boolean>((resolve) => {
-				const timeout = window.setTimeout(() => resolve(false), 1500);
+			new Promise<{
+				started: boolean;
+				backgroundColor: string;
+				color: string;
+				parentColor: string;
+				transform: string;
+			}>((resolve) => {
+				const timeout = window.setTimeout(
+					() =>
+						resolve({
+							started: false,
+							backgroundColor: "",
+							color: "",
+							parentColor: "",
+							transform: "",
+						}),
+					1500,
+				);
 				element.addEventListener(
 					"animationstart",
-					() => {
+					(event) => {
 						window.clearTimeout(timeout);
-						resolve(true);
+						const target = event.target as HTMLElement;
+						const style = getComputedStyle(target);
+						resolve({
+							started: true,
+							backgroundColor: style.backgroundColor,
+							color: style.color,
+							parentColor: getComputedStyle(target.parentElement!)
+								.color,
+							transform: style.transform,
+						});
 					},
 					{ once: true },
 				);
@@ -336,13 +361,53 @@ test("article stats ignore a delayed response from the previous Swup route", asy
 	});
 	await expect(stats).toContainText("654");
 	await expect(stats).not.toContainText("999");
-	expect(await fadeStarted).toBe(true);
+	const animationStartStyle = await fadeStarted;
+	expect(animationStartStyle.started).toBe(true);
+	expect(animationStartStyle.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+	expect(animationStartStyle.color).not.toBe(animationStartStyle.parentColor);
+	expect(animationStartStyle.transform).not.toBe("none");
 	const animationDuration = await page
 		.locator(".post-stats__updated")
 		.evaluate((element) =>
 			parseFloat(getComputedStyle(element).animationDuration),
 		);
-	expect(animationDuration).toBeGreaterThanOrEqual(0.42);
+	expect(animationDuration).toBeGreaterThanOrEqual(0.8);
+
+	await page.evaluate(() => {
+		const trackedWindow = window as unknown as Window & {
+			__postStatsAnimationCount: number;
+		};
+		trackedWindow.__postStatsAnimationCount = 0;
+		document.addEventListener(
+			"animationstart",
+			(event) => {
+				if (
+					(event.target as Element).classList.contains(
+						"post-stats__updated",
+					)
+				)
+					trackedWindow.__postStatsAnimationCount += 1;
+			},
+			true,
+		);
+	});
+	await page.goBack();
+	await expect(page).toHaveURL(/\/posts\/fixture-site-feature-guide\/$/);
+	await page
+		.locator(`.post-content a[href="${E2E_POSTS.writing.path}"]`)
+		.click();
+	await expect(page).toHaveURL(new RegExp(`${E2E_POSTS.writing.path}$`));
+	await expect(stats).toContainText("654");
+	expect(
+		await page.evaluate(
+			() =>
+				(
+					window as unknown as Window & {
+						__postStatsAnimationCount: number;
+					}
+				).__postStatsAnimationCount,
+		),
+	).toBeGreaterThan(0);
 });
 
 test("post detail exposes one canonical route", async ({ page, request }) => {

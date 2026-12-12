@@ -46,7 +46,11 @@
 	}
 
 	onMount(() => {
-		if (!stats) stats = getCachedPostStats(path);
+		if (!stats) {
+			const cachedStats = getCachedPostStats(path);
+			if (cachedStats) updateVersion += 1;
+			stats = cachedStats;
+		}
 		void revalidate();
 		const unsubscribe = onPageLifecycle(
 			"page-view",
@@ -79,17 +83,53 @@
 <style>
 	.post-stats__updated {
 		display: inline-block;
-		animation: post-stats-update 420ms ease-out;
+		margin-inline: -0.12em;
+		padding-inline: 0.12em;
+		border-radius: 0.2em;
+		animation: post-stats-update 800ms ease-out;
 	}
 
 	@keyframes post-stats-update {
-		from {
-			opacity: 0.05;
-			transform: translateY(3px);
+		0% {
+			opacity: 0.15;
+			transform: translateY(0.45em) scale(0.97);
+			color: var(--accent);
+			background-color: color-mix(
+				in srgb,
+				var(--accent) 22%,
+				transparent
+			);
+			box-shadow: 0 0 0 0.2em
+				color-mix(in srgb, var(--accent) 22%, transparent);
 		}
-		to {
+		35% {
 			opacity: 1;
-			transform: translateY(0);
+			transform: translateY(0) scale(1);
+			color: var(--accent);
+			background-color: color-mix(
+				in srgb,
+				var(--accent) 22%,
+				transparent
+			);
+			box-shadow: 0 0 0 0.2em
+				color-mix(in srgb, var(--accent) 22%, transparent);
+		}
+		65% {
+			color: var(--accent);
+			background-color: color-mix(
+				in srgb,
+				var(--accent) 14%,
+				transparent
+			);
+			box-shadow: 0 0 0 0.12em
+				color-mix(in srgb, var(--accent) 14%, transparent);
+		}
+		100% {
+			opacity: 1;
+			transform: translateY(0) scale(1);
+			color: inherit;
+			background-color: transparent;
+			box-shadow: 0 0 0 0 transparent;
 		}
 	}
 
