@@ -1,6 +1,7 @@
 const freshnessTtl = 10 * 60 * 1000;
 const failureCooldown = 60 * 1000;
 const requestTimeout = 8 * 1000;
+const persistentCachePrefix = "snow-rests:post-stats:v1:";
 
 export type PageStats = {
 	pageviews: number;
@@ -18,7 +19,33 @@ const inFlight = new Map<string, Promise<PageStats | null>>();
 const cachedStats = new Map<string, PageStats>();
 
 export function getCachedPostStats(path: string): PageStats | null {
-	return cachedStats.get(path) ?? null;
+	const memoryCache = cachedStats.get(path);
+	if (memoryCache) return memoryCache;
+	if (typeof window === "undefined") return null;
+	try {
+		const serialized = window.localStorage.getItem(
+			`${persistentCachePrefix}${path}`,
+		);
+		if (!serialized) return null;
+		const persistentCache = normalizeStats(JSON.parse(serialized));
+		if (persistentCache) cachedStats.set(path, persistentCache);
+		return persistentCache;
+	} catch {
+		return null;
+	}
+}
+
+export function rememberPostStats(path: string, stats: PageStats): void {
+	cachedStats.set(path, stats);
+	if (typeof window === "undefined") return;
+	try {
+		window.localStorage.setItem(
+			`${persistentCachePrefix}${path}`,
+			JSON.stringify(stats),
+		);
+	} catch {
+		// 存储不可用时继续使用当前页面内存缓存。
+	}
 }
 
 function normalizeStats(value: unknown): PageStats | null {
@@ -75,7 +102,7 @@ export function refreshPostStats(path: string): Promise<PageStats | null> {
 	])
 		.then((stats) => {
 			if (stats) {
-				cachedStats.set(path, stats);
+				rememberPostStats(path, stats);
 				refreshState.set(path, {
 					refreshedAt: Date.now(),
 					attemptedAt: now,

@@ -1,7 +1,11 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { onPageLifecycle } from "@/utils/page-lifecycle";
-	import { getCachedPostStats, refreshPostStats } from "./post-meta-stats";
+	import {
+		getCachedPostStats,
+		rememberPostStats,
+		refreshPostStats,
+	} from "./post-meta-stats";
 	import type { PageStats } from "./post-meta-stats";
 
 	export let path: string;
@@ -17,12 +21,9 @@
 	let stats = initialStats;
 	let requestFailed = false;
 	let active = true;
-	let updateVersion = 0;
-	$: display = stats
-		? `${labels.pageViews} ${stats.pageviews.toLocaleString()} · ${labels.visitors} ${stats.visitors.toLocaleString()} · ${labels.visits} ${stats.visits.toLocaleString()}`
-		: buildDatasetMode || requestFailed
-			? labels.unavailable
-			: "";
+	let pageviewsVersion = 0;
+	let visitorsVersion = 0;
+	let visitsVersion = 0;
 
 	function statsChanged(current: PageStats | null, next: PageStats): boolean {
 		return (
@@ -33,12 +34,20 @@
 		);
 	}
 
+	function applyFreshStats(next: PageStats) {
+		if (stats) {
+			if (stats.pageviews !== next.pageviews) pageviewsVersion += 1;
+			if (stats.visitors !== next.visitors) visitorsVersion += 1;
+			if (stats.visits !== next.visits) visitsVersion += 1;
+		}
+		stats = next;
+	}
+
 	async function revalidate() {
 		const freshStats = await refreshPostStats(path);
 		if (!active) return;
 		if (freshStats) {
-			if (statsChanged(stats, freshStats)) updateVersion += 1;
-			stats = freshStats;
+			if (statsChanged(stats, freshStats)) applyFreshStats(freshStats);
 			requestFailed = false;
 		} else if (!stats) {
 			requestFailed = true;
@@ -46,11 +55,8 @@
 	}
 
 	onMount(() => {
-		if (!stats) {
-			const cachedStats = getCachedPostStats(path);
-			if (cachedStats) updateVersion += 1;
-			stats = cachedStats;
-		}
+		if (!stats) stats = getCachedPostStats(path);
+		if (stats) rememberPostStats(path, stats);
 		void revalidate();
 		const unsubscribe = onPageLifecycle(
 			"page-view",
@@ -70,71 +76,79 @@
 
 <span>
 	<span class="page-views-display" aria-live="polite">
-		{#key updateVersion}
-			<span
-				class={updateVersion > 0
-					? "post-stats__updated"
-					: "post-stats__value"}>{display}</span
+		{#if stats}
+			<span>{labels.pageViews}&nbsp;</span><span
+				class="post-stats__number-window"
 			>
-		{/key}
+				{#key pageviewsVersion}
+					<span
+						class={pageviewsVersion > 0
+							? "post-stats__number-roll"
+							: "post-stats__number"}
+						>{stats.pageviews.toLocaleString()}</span
+					>
+				{/key}
+			</span>
+			<span> · {labels.visitors}&nbsp;</span><span
+				class="post-stats__number-window"
+			>
+				{#key visitorsVersion}
+					<span
+						class={visitorsVersion > 0
+							? "post-stats__number-roll"
+							: "post-stats__number"}
+						>{stats.visitors.toLocaleString()}</span
+					>
+				{/key}
+			</span>
+			<span> · {labels.visits}&nbsp;</span><span
+				class="post-stats__number-window"
+			>
+				{#key visitsVersion}
+					<span
+						class={visitsVersion > 0
+							? "post-stats__number-roll"
+							: "post-stats__number"}
+						>{stats.visits.toLocaleString()}</span
+					>
+				{/key}
+			</span>
+		{:else if buildDatasetMode || requestFailed}
+			{labels.unavailable}
+		{/if}
 	</span>
 </span>
 
 <style>
-	.post-stats__updated {
-		display: inline-block;
-		margin-inline: -0.12em;
-		padding-inline: 0.12em;
-		border-radius: 0.2em;
-		animation: post-stats-update 800ms ease-out;
+	.post-stats__number-window {
+		display: inline-grid;
+		overflow: hidden;
+		vertical-align: bottom;
 	}
 
-	@keyframes post-stats-update {
-		0% {
-			opacity: 0.15;
-			transform: translateY(0.45em) scale(0.97);
-			color: var(--accent);
-			background-color: color-mix(
-				in srgb,
-				var(--accent) 22%,
-				transparent
-			);
-			box-shadow: 0 0 0 0.2em
-				color-mix(in srgb, var(--accent) 22%, transparent);
+	.post-stats__number,
+	.post-stats__number-roll {
+		display: inline-block;
+		grid-area: 1 / 1;
+	}
+
+	.post-stats__number-roll {
+		animation: post-stats-number-roll 360ms cubic-bezier(0.2, 0, 0, 1);
+	}
+
+	@keyframes post-stats-number-roll {
+		from {
+			opacity: 0.35;
+			transform: translateY(105%);
 		}
-		35% {
+		to {
 			opacity: 1;
-			transform: translateY(0) scale(1);
-			color: var(--accent);
-			background-color: color-mix(
-				in srgb,
-				var(--accent) 22%,
-				transparent
-			);
-			box-shadow: 0 0 0 0.2em
-				color-mix(in srgb, var(--accent) 22%, transparent);
-		}
-		65% {
-			color: var(--accent);
-			background-color: color-mix(
-				in srgb,
-				var(--accent) 14%,
-				transparent
-			);
-			box-shadow: 0 0 0 0.12em
-				color-mix(in srgb, var(--accent) 14%, transparent);
-		}
-		100% {
-			opacity: 1;
-			transform: translateY(0) scale(1);
-			color: inherit;
-			background-color: transparent;
-			box-shadow: 0 0 0 0 transparent;
+			transform: translateY(0);
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.post-stats__updated {
+		.post-stats__number-roll {
 			animation: none;
 		}
 	}

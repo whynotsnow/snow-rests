@@ -229,6 +229,138 @@ test("article stats refresh once per freshness window and survive Swup restorati
 	).toContainText("321");
 });
 
+test("article stats survive reloads and roll only changed numbers", async ({
+	page,
+}) => {
+	await page.route("**/js/umami-share.js", (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: "text/javascript",
+			body: "",
+		}),
+	);
+	await page.addInitScript(() => {
+		const trackedWindow = window as unknown as Window & {
+			__umamiCalls: string[];
+			__resolveStats: ((stats: {
+				pageviews: number;
+				visitors: number;
+				visits: number;
+			}) => void)[];
+		};
+		trackedWindow.__umamiCalls = [];
+		trackedWindow.__resolveStats = [];
+		window.umamiStats = {
+			getSiteStats: async () => ({
+				pageviews: 0,
+				visitors: 0,
+				visits: 0,
+			}),
+			getPageStats: (path: string) => {
+				trackedWindow.__umamiCalls.push(path);
+				return new Promise((resolve) => {
+					trackedWindow.__resolveStats.push(resolve);
+				});
+			},
+			clearCache: () => {},
+		};
+	});
+
+	await gotoPage(page, E2E_POSTS.writing.path);
+	const display = page.locator(".umami-page-views .page-views-display");
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() =>
+					(window as unknown as Window & { __umamiCalls: string[] })
+						.__umamiCalls.length,
+			),
+		)
+		.toBe(1);
+	await expect(display).not.toContainText("统计加载中...");
+	await page.evaluate(() => {
+		const trackedWindow = window as unknown as Window & {
+			__resolveStats: ((stats: {
+				pageviews: number;
+				visitors: number;
+				visits: number;
+			}) => void)[];
+		};
+		trackedWindow.__resolveStats[0]?.({
+			pageviews: 321,
+			visitors: 123,
+			visits: 234,
+		});
+	});
+	await expect(display).toHaveText("浏览量 321 · 访客数 123 · 访问次数 234");
+	await expect(page.locator(".post-stats__number-roll")).toHaveCount(0);
+
+	await page.reload();
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() =>
+					(window as unknown as Window & { __umamiCalls: string[] })
+						.__umamiCalls.length,
+			),
+		)
+		.toBe(1);
+	await expect(display).toHaveText("浏览量 321 · 访客数 123 · 访问次数 234");
+
+	await page.evaluate(() => {
+		const trackedWindow = window as unknown as Window & {
+			__statsRolls: string[];
+		};
+		trackedWindow.__statsRolls = [];
+		document.addEventListener(
+			"animationstart",
+			(event) => {
+				const target = event.target as Element;
+				trackedWindow.__statsRolls.push(
+					target.classList.contains("post-stats__number-roll")
+						? (target.textContent?.trim() ?? "")
+						: `unexpected:${target.className}`,
+				);
+			},
+			true,
+		);
+	});
+	await page.evaluate(() => {
+		const trackedWindow = window as unknown as Window & {
+			__resolveStats: ((stats: {
+				pageviews: number;
+				visitors: number;
+				visits: number;
+			}) => void)[];
+		};
+		trackedWindow.__resolveStats[0]?.({
+			pageviews: 654,
+			visitors: 111,
+			visits: 222,
+		});
+	});
+	await expect(display).toHaveText("浏览量 654 · 访客数 111 · 访问次数 222");
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() =>
+					(window as unknown as Window & { __statsRolls: string[] })
+						.__statsRolls.length,
+			),
+		)
+		.toBe(3);
+	expect(
+		await page.evaluate(
+			() =>
+				(window as unknown as Window & { __statsRolls: string[] })
+					.__statsRolls,
+		),
+	).toEqual(["654", "111", "222"]);
+	await expect(
+		page.locator(".page-views-display > .post-stats__updated"),
+	).toHaveCount(0);
+});
+
 test("article stats ignore a delayed response from the previous Swup route", async ({
 	page,
 }) => {
@@ -296,45 +428,6 @@ test("article stats ignore a delayed response from the previous Swup route", asy
 		.toBe(2);
 	await expect(stats).not.toContainText("统计加载中...");
 
-	const fadeStarted = stats.evaluate(
-		(element) =>
-			new Promise<{
-				started: boolean;
-				backgroundColor: string;
-				color: string;
-				parentColor: string;
-				transform: string;
-			}>((resolve) => {
-				const timeout = window.setTimeout(
-					() =>
-						resolve({
-							started: false,
-							backgroundColor: "",
-							color: "",
-							parentColor: "",
-							transform: "",
-						}),
-					1500,
-				);
-				element.addEventListener(
-					"animationstart",
-					(event) => {
-						window.clearTimeout(timeout);
-						const target = event.target as HTMLElement;
-						const style = getComputedStyle(target);
-						resolve({
-							started: true,
-							backgroundColor: style.backgroundColor,
-							color: style.color,
-							parentColor: getComputedStyle(target.parentElement!)
-								.color,
-							transform: style.transform,
-						});
-					},
-					{ once: true },
-				);
-			}),
-	);
 	await page.evaluate(() => {
 		const resolvers = (
 			window as unknown as Window & {
@@ -361,36 +454,6 @@ test("article stats ignore a delayed response from the previous Swup route", asy
 	});
 	await expect(stats).toContainText("654");
 	await expect(stats).not.toContainText("999");
-	const animationStartStyle = await fadeStarted;
-	expect(animationStartStyle.started).toBe(true);
-	expect(animationStartStyle.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
-	expect(animationStartStyle.color).not.toBe(animationStartStyle.parentColor);
-	expect(animationStartStyle.transform).not.toBe("none");
-	const animationDuration = await page
-		.locator(".post-stats__updated")
-		.evaluate((element) =>
-			parseFloat(getComputedStyle(element).animationDuration),
-		);
-	expect(animationDuration).toBeGreaterThanOrEqual(0.8);
-
-	await page.evaluate(() => {
-		const trackedWindow = window as unknown as Window & {
-			__postStatsAnimationCount: number;
-		};
-		trackedWindow.__postStatsAnimationCount = 0;
-		document.addEventListener(
-			"animationstart",
-			(event) => {
-				if (
-					(event.target as Element).classList.contains(
-						"post-stats__updated",
-					)
-				)
-					trackedWindow.__postStatsAnimationCount += 1;
-			},
-			true,
-		);
-	});
 	await page.goBack();
 	await expect(page).toHaveURL(/\/posts\/fixture-site-feature-guide\/$/);
 	await page
@@ -398,16 +461,6 @@ test("article stats ignore a delayed response from the previous Swup route", asy
 		.click();
 	await expect(page).toHaveURL(new RegExp(`${E2E_POSTS.writing.path}$`));
 	await expect(stats).toContainText("654");
-	expect(
-		await page.evaluate(
-			() =>
-				(
-					window as unknown as Window & {
-						__postStatsAnimationCount: number;
-					}
-				).__postStatsAnimationCount,
-		),
-	).toBeGreaterThan(0);
 });
 
 test("post detail exposes one canonical route", async ({ page, request }) => {
