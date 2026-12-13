@@ -117,11 +117,10 @@ if (musicPlayerConfig.enable && musicPlayerConfig.mode === "meting") {
 
 <script>
 	import {
-		MUSIC_PLAYER_COMMAND_EVENT,
+		dispatchMusicPlayerCommand,
 		MUSIC_PLAYER_PANEL_TRANSITION_MS,
 		MUSIC_PLAYER_STATE_EVENT,
 		musicPlayerPanelEasing,
-		type MusicPlayerCommand,
 		type MusicPlayerUiState,
 	} from "@/components/modules/music-player/events";
 
@@ -322,6 +321,11 @@ if (musicPlayerConfig.enable && musicPlayerConfig.mode === "meting") {
 			root.dataset.musicPlaying = String(detail.isPlaying);
 			root.dataset.musicLoading = String(detail.isLoading);
 			root.dataset.musicVisible = String(detail.isVisible);
+			if (
+				root.dataset.musicPendingVisible === String(detail.isVisible)
+			) {
+				delete root.dataset.musicPendingVisible;
+			}
 			musicToggle.dataset.loading = String(detail.isLoading);
 			musicToggle.classList.toggle("is-active", detail.isVisible);
 			musicToggle.setAttribute("aria-pressed", String(detail.isVisible));
@@ -337,11 +341,18 @@ if (musicPlayerConfig.enable && musicPlayerConfig.mode === "meting") {
 			setFloatingToolsOpen(root.dataset.open !== "true");
 		});
 		musicToggle?.addEventListener("click", () => {
-			window.dispatchEvent(
-				new CustomEvent<MusicPlayerCommand>(MUSIC_PLAYER_COMMAND_EVENT, {
-					detail: { type: "toggle-visibility" },
-				}),
-			);
+			if (!(musicToggle instanceof HTMLButtonElement)) return;
+			const pendingVisibility = root.dataset.musicPendingVisible;
+			const visible =
+				pendingVisibility === undefined
+					? musicToggle.getAttribute("aria-pressed") === "true"
+					: pendingVisibility === "true";
+			const nextVisible = !visible;
+			root.dataset.musicPendingVisible = String(nextVisible);
+			dispatchMusicPlayerCommand({
+				type: "set-visibility",
+				visible: nextVisible,
+			});
 		});
 		settingsToggle?.addEventListener("click", () => {
 			observeSettingsPanel();

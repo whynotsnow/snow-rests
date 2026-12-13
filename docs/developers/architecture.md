@@ -113,7 +113,7 @@ Shell 自有的顶部 Navigation Progress 使用 Semantic `--accent` 与 Motion 
 6. `getContentStore()` 缓存初始化 Promise，首次并发调用共享同一次构建；初始化失败和 Vite HMR disposal 会清除缓存。
 7. 文章 static paths 携带 canonical slug 与内容索引 ID；Snow Base 逐文章附加数据使用 canonical pathname 作为 `articleKey`，路径规范由 `normalizeCanonicalPostPath()` 统一并与 Twikoo 路径键保持一致。静态 `/api/article-datasets.json` 从 ContentStore 输出已发布文章的登记清单（标题、规范路径和路由状态，不含正文）。详情 service 仍按内容索引 ID 获取 RawPost，通过有上限的共享队列生成 `Content`、headings 与详情 View Model；UI 不接触 RawPost。Snow Base dataset 构建快照保存在 `src/data/build-dataset-snapshot.json`，含 `schemaVersion`、内容 `dataVersion`、生成时间、canonical path 索引、站点数据和 revision/digest provenance。构建时完整校验远端候选后先写入 `.astro` 临时文件；只有 `astro:build:done` 才晋升替换本地 last-known-good。远端网络暂不可用时回退到校验有效的本地快照；无效响应、权限问题和不允许发布的私有数据会终止构建，且不会部分更新快照。站点组合由静态 `/api/json-datasets.json` 输出。
 8. 文章 UV/PV 首屏值来自文章 `umami-stats` dataset；浏览器只在首次加载和 Swup `page-view` 时按 10 分钟 TTL 检查 Umami Share API，不轮询，并按文章路径去重。请求失败保留静态值，过期页面的迟到响应不能覆盖当前文章。
-9. 音乐列表由站点 bundle 的 `music-playlist` dataset 提供构建快照。播放器 hydration 后立即显示曲目元数据，不再等待 Meting；音频 `<audio>` 初始无 `src` 且 `preload="none"`，只有用户播放或选曲时才加载媒体。替换列表时按曲目 ID 保留匹配曲目的播放状态和进度。
+9. 音乐列表由站点 bundle 的 `music-playlist` dataset 提供构建快照。播放器通过 `initialPlaylist` props 获得初始曲目元数据并保持 `client:idle`；浮动工具在 island hydration 前发出的显示/隐藏命令会暂存，并在播放器恢复本地显示偏好后回放。有效快照不等待 Meting；音频 `<audio>` 初始无 `src` 且 `preload="none"`，只有用户播放或选曲时才加载媒体。替换列表时按曲目 ID 保留匹配曲目的播放状态和进度；浏览器不做常规歌单 revalidation。
 10. Astro 文章卡片消费可序列化的 `PostCardViewModel`；分类 Tag JSON 使用不含重复 `meta` 的 `ClientPostCard`，Svelte 在首屏稳定后按网络条件 idle 预取，或在合法 Tag 模式立即加载这份索引。
 11. RSS 与 Atom 只从 `PostIndexEntry` 构建 `FeedItemViewModel`，正文采用 `description || excerpt || title` 摘要语义。Feed 不读取 RawPost、不渲染 Markdown；Atom 通过 XML serializer 统一转义文本和属性。
 

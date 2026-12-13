@@ -664,6 +664,72 @@ test("floating tools controls music visibility while the player owns its present
 	await expect(miniPlayer).toBeVisible();
 });
 
+test("buffers music visibility commands until client:idle hydration restores persisted state", async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		localStorage.setItem("music-player-mounted", "1");
+		const callbacks: Array<(deadline: IdleDeadline) => void> = [];
+		const testWindow = window as Window & {
+			__releaseAstroIdleCallbacks?: () => void;
+			__musicPlayerPreferenceWrites?: number;
+		};
+		Object.defineProperty(window, "requestIdleCallback", {
+			configurable: true,
+			value: (callback: (deadline: IdleDeadline) => void) => {
+				callbacks.push(callback);
+				return callbacks.length;
+			},
+		});
+		testWindow.__releaseAstroIdleCallbacks = () => {
+			for (const callback of callbacks.splice(0)) {
+				callback({ didTimeout: false, timeRemaining: () => 50 });
+			}
+		};
+		const originalSetItem = Storage.prototype.setItem;
+		Storage.prototype.setItem = function (key, value) {
+			if (key === "music-player-mounted") {
+				testWindow.__musicPlayerPreferenceWrites =
+					(testWindow.__musicPlayerPreferenceWrites ?? 0) + 1;
+			}
+			return originalSetItem.call(this, key, value);
+		};
+	});
+	await gotoPage(page, "/");
+
+	const tools = page.locator("#floating-tools");
+	await expect(tools).toHaveAttribute("data-initialized", "true");
+	const audio = page.locator("audio").first();
+	await expect(audio).toHaveAttribute("preload", "none");
+	expect(await audio.getAttribute("src")).toBeNull();
+
+	await page.locator("#floating-tools-switch").click();
+	const musicSwitch = page.locator("#music-player-switch");
+	await expect(musicSwitch).toHaveAttribute("aria-pressed", "true");
+	await musicSwitch.click();
+	await expect(tools).toHaveAttribute("data-music-pending-visible", "false");
+	await expect(musicSwitch).toHaveAttribute("aria-pressed", "true");
+
+	await page.evaluate(() => {
+		const testWindow = window as Window & {
+			__releaseAstroIdleCallbacks?: () => void;
+		};
+		testWindow.__releaseAstroIdleCallbacks?.();
+	});
+
+	await expect(musicSwitch).toHaveAttribute("aria-pressed", "false");
+	await expect(tools).not.toHaveAttribute("data-music-pending-visible");
+	await expect(page.locator(".orb-player")).toBeHidden();
+	const preferenceWrites = await page.evaluate(() => {
+		const testWindow = window as Window & {
+			__musicPlayerPreferenceWrites?: number;
+		};
+		return testWindow.__musicPlayerPreferenceWrites ?? 0;
+	});
+	expect(preferenceWrites).toBe(1);
+	expect(await audio.getAttribute("src")).toBeNull();
+});
+
 test("hidden music control moves from playlist loading fallback to the first cover", async ({
 	page,
 }) => {

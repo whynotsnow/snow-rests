@@ -7,10 +7,10 @@
 	import { i18n } from "@i18n/translation";
 	import ExpandedPlayer from "./ExpandedPlayer.svelte";
 	import {
-		MUSIC_PLAYER_COMMAND_EVENT,
 		MUSIC_PLAYER_PANEL_TRANSITION_MS,
 		MUSIC_PLAYER_STATE_EVENT,
 		musicPlayerPanelEasing,
+		subscribeMusicPlayerCommands,
 		type MusicPlayerCommand,
 		type MusicPlayerUiState,
 	} from "./events";
@@ -123,6 +123,7 @@
 	let syncMotionPreference: (() => void) | null = null;
 	let playlistInitialized = playlist.length > 0;
 	let panelTransitionStartedAt = 0;
+	let unsubscribePlayerCommands: (() => void) | null = null;
 
 	const interactionEvents = ["click", "keydown", "touchstart"];
 	$: showHiddenState = isHidden;
@@ -395,14 +396,14 @@
 		);
 	}
 
-	async function handlePlayerCommand(event: Event) {
-		const { type } =
-			(event as CustomEvent<MusicPlayerCommand>).detail ?? {};
-		if (type !== "toggle-visibility") return;
-		isVisible = !isVisible;
+	async function handlePlayerCommand(command: MusicPlayerCommand) {
+		const { type } = command;
+		if (type !== "set-visibility") return;
+		isVisible = command.visible;
 		saveStoredMusicPlayerMounted(isVisible);
 		if (isVisible) {
 			await waitForUiMount();
+			if (!isVisible) return;
 			if (playerRoot) layoutResizeObserver?.observe(playerRoot);
 			initializePlaylist();
 		}
@@ -698,10 +699,8 @@
 		layoutResizeObserver = new ResizeObserver(dispatchLayoutState);
 		if (playerRoot) layoutResizeObserver.observe(playerRoot);
 		window.addEventListener("resize", publishLayoutState);
-		window.addEventListener(
-			MUSIC_PLAYER_COMMAND_EVENT,
-			handlePlayerCommand,
-		);
+		unsubscribePlayerCommands =
+			subscribeMusicPlayerCommands(handlePlayerCommand);
 		document.addEventListener("pointerdown", handleOutsidePointerDown);
 		publishLayoutState();
 		publishUiState();
@@ -727,10 +726,8 @@
 				});
 			});
 			window.removeEventListener("resize", publishLayoutState);
-			window.removeEventListener(
-				MUSIC_PLAYER_COMMAND_EVENT,
-				handlePlayerCommand,
-			);
+			unsubscribePlayerCommands?.();
+			unsubscribePlayerCommands = null;
 			document.removeEventListener(
 				"pointerdown",
 				handleOutsidePointerDown,
