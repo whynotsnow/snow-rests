@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 780" role="img" aria-labelledby="title description">
+  <title id="title">访问网页时可能复用或介入的五种机制</title>
+  <desc id="description">HTTP 缓存保存网页资源，Service Worker 参与受控页面的请求处理，DNS 缓存保存域名解析结果，连接池复用网络连接，CDN 缓存保存边缘响应。它们可能减少下载、域名查询、连接建立或回源工作。</desc>
+  <defs>
+    <style>
+      .title { font: 700 34px system-ui, -apple-system, sans-serif; fill: #26352f; }
+      .subtitle { font: 400 18px system-ui, -apple-system, sans-serif; fill: #586a61; }
+      .card-title { font: 700 22px system-ui, -apple-system, sans-serif; fill: #26352f; }
+      .card-copy { font: 400 16px system-ui, -apple-system, sans-serif; fill: #586a61; }
+      .tag { font: 600 14px system-ui, -apple-system, sans-serif; fill: #3c6251; }
+      .foot { font: 600 17px system-ui, -apple-system, sans-serif; fill: #ffffff; }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="7" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#8a9b91" />
+    </marker>
+  </defs>
+
+  <rect width="1280" height="780" rx="28" fill="#f5f4ee" />
+  <text class="title" x="64" y="76">浏览器的“复用清单”</text>
+  <text class="subtitle" x="64" y="112">看起来都能省时间，复用的对象和参与的步骤却不同。</text>
+
+  <g transform="translate(64 154)">
+    <rect width="352" height="224" rx="20" fill="#e6efe8" />
+    <circle cx="58" cy="58" r="30" fill="#c5ddcc" />
+    <path d="M43 49h30v30H43zM49 43h30v30H49z" fill="none" stroke="#3c7655" stroke-width="4" stroke-linejoin="round" />
+    <text class="card-title" x="104" y="63">HTTP 缓存</text>
+    <text class="card-copy" x="28" y="126">保存：页面或资源的响应副本</text>
+    <text class="card-copy" x="28" y="155">可能省下：重复下载内容</text>
+    <rect x="28" y="176" width="126" height="28" rx="14" fill="#d2e4d7" />
+    <text class="tag" x="44" y="195">省下载 📄</text>
+  </g>
+
+  <g transform="translate(464 154)">
+    <rect width="352" height="224" rx="20" fill="#f3ead8" />
+    <circle cx="58" cy="58" r="30" fill="#ead4a8" />
+    <path d="M42 48h32v25H42zM48 42h32v25H48zM53 52h20M53 59h14" fill="none" stroke="#9a7135" stroke-width="3.5" stroke-linejoin="round" />
+    <text class="card-title" x="104" y="63">Service Worker</text>
+    <text class="card-copy" x="28" y="126">作用：介入受控页面的请求处理</text>
+    <text class="card-copy" x="28" y="155">可能省下：取决于脚本策略</text>
+    <rect x="28" y="176" width="150" height="28" rx="14" fill="#eddfc3" />
+    <text class="tag" x="44" y="195">请求调度 🎛️</text>
+  </g>
+
+  <g transform="translate(864 154)">
+    <rect width="352" height="224" rx="20" fill="#e6edf4" />
+    <circle cx="58" cy="58" r="30" fill="#cbdbe9" />
+    <path d="M43 47h30v28H43zM49 41h30v28H49zM54 50h17M54 57h17M54 64h11" fill="none" stroke="#476b89" stroke-width="3.5" stroke-linejoin="round" />
+    <text class="card-title" x="104" y="63">DNS 缓存</text>
+    <text class="card-copy" x="28" y="126">保存：主机名对应的解析记录</text>
+    <text class="card-copy" x="28" y="155">可能省下：再次查询网络地址</text>
+    <rect x="28" y="176" width="126" height="28" rx="14" fill="#d4e1ec" />
+    <text class="tag" x="44" y="195">省问路 🧭</text>
+  </g>
+
+  <g transform="translate(264 410)">
+    <rect width="352" height="224" rx="20" fill="#efe7f2" />
+    <circle cx="58" cy="58" r="30" fill="#ddcde5" />
+    <path d="M42 58h12l7-12 10 24 7-12h10" fill="none" stroke="#795890" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+    <text class="card-title" x="104" y="63">连接池</text>
+    <text class="card-copy" x="28" y="126">保存：仍可复用的网络连接</text>
+    <text class="card-copy" x="28" y="155">可能省下：重新建立连接</text>
+    <rect x="28" y="176" width="150" height="28" rx="14" fill="#e3d6e9" />
+    <text class="tag" x="44" y="195">省握手 🤝</text>
+  </g>
+
+  <g transform="translate(664 410)">
+    <rect width="352" height="224" rx="20" fill="#f3e4e0" />
+    <circle cx="58" cy="58" r="30" fill="#e8c9c0" />
+    <path d="M39 72V54l19-14 19 14v18H65V59H51v13zM74 44l7-5v12" fill="none" stroke="#9b5e4f" stroke-width="3.5" stroke-linejoin="round" />
+    <text class="card-title" x="104" y="63">CDN 缓存</text>
+    <text class="card-copy" x="28" y="126">保存：边缘节点上的响应副本</text>
+    <text class="card-copy" x="28" y="155">可能省下：回源获取或生成内容</text>
+    <rect x="28" y="176" width="126" height="28" rx="14" fill="#eed7d0" />
+    <text class="tag" x="44" y="195">省回源 🚚</text>
+  </g>
+
+  <path d="M64 686h1152" stroke="#b9c5bd" stroke-width="2" stroke-dasharray="7 9" marker-end="url(#arrow)" />
+  <rect x="286" y="657" width="708" height="58" rx="18" fill="#355b49" />
+  <text class="foot" x="640" y="693" text-anchor="middle">复用了某一项 ≠ 整个网页都已经准备好了</text>
+</svg>
