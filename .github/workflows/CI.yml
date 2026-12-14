@@ -299,6 +299,7 @@ jobs:
         runs-on: ubuntu-latest
         env:
             SNOW_RESTS_DATASET_SNAPSHOT_TARGET: release
+            SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST: ${{ vars.SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST }}
         steps:
             - uses: actions/checkout@v6
             - uses: actions/setup-node@v6

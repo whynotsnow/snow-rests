@@ -42,6 +42,8 @@ Snow Rests 使用以下环境变量：
 
 公开数据集可不带 token 读取。拿到私有数据的读取凭证不等于允许向访客发布；静态构建会检查每个私有数据集 ID 是否在发布白名单中，不满足时构建失败。
 
+Production 发布白名单同时配置在 Vercel Production 环境和 GitHub Actions 仓库变量 `SNOW_RESTS_DATASET_PUBLICATION_ALLOWLIST` 中：前者供候选产物构建读取，后者供 push CI 校验跟踪的 release 快照。两处都应与当前公开静态快照中的私有数据集保持一致；新增、移除或更换私有数据集时需同步更新，避免 CI 漏检或误拒绝。
+
 ## 逐文章批量读取
 
 Snow Rests 对文章键按最多 500 个一批调用通用资源快照接口。响应必须为 `schemaVersion: 1`；不支持的版本会使构建失败：
